@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "personal-finance",
+  "compatibility_date": "2026-12-19",
+  "assets": {
+    "directory": "./dist/personal-finance/browser",
+    "not_found_handling": "single-page-application",
+  },
+}
