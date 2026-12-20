@@ -1,0 +1,84 @@
+@if (saved().length) {
+  <header>
+    <div>
+      <h2 tabindex="-1">Review saved</h2>
+      <p>
+        {{ saved()[0].review_date }} · {{ saved().length }}
+        {{ saved().length === 1 ? 'item' : 'items' }}
+      </p>
+    </div>
+    <a matButton="outlined" routerLink="/review">Start another review</a>
+  </header>
+  <ul>
+    @for (item of saved(); track item.holding_id) {
+      <li>
+        <div>
+          <strong>{{ item.name }}</strong>
+          <p>{{ categories[item.category] }}</p>
+        </div>
+        <div class="amount">
+          <strong>{{ item.currency }} {{ format(item.amount) }}</strong>
+          <p>Valued {{ item.valuation_date }}</p>
+        </div>
+      </li>
+    }
+  </ul>
+} @else {
+  <header>
+    <div>
+      <h2>Review net worth</h2>
+      <p>Update balances or keep their previous values and dates.</p>
+    </div>
+    <label
+      >Review date
+      <input
+        type="date"
+        [formControl]="date"
+        (change)="changeDate()"
+        [readOnly]="saving()"
+        required
+      />
+    </label>
+  </header>
+  @if (loading()) {
+    <p role="status">Loading balances…</p>
+  } @else if (loadError()) {
+    <p role="alert">{{ loadError() }}</p>
+    <button matButton="outlined" type="button" (click)="load()">Retry</button>
+  } @else {
+    <form novalidate (submit)="$event.preventDefault(); submit()" [attr.aria-busy]="saving()">
+      <fieldset class="checklist" [disabled]="saving()">
+        @for (section of sections(); track section.title) {
+          <section [id]="section.debt ? 'debt' : 'asset'">
+            <div class="section-heading">
+              <h3>{{ section.title }}</h3>
+              <button class="add" matButton="outlined" type="button" (click)="add(section.debt)">
+                <span aria-hidden="true">+</span> {{ section.action }}
+              </button>
+            </div>
+            @for (row of section.rows; track row; let i = $index) {
+              <app-holding-row
+                [row]="row"
+                [debt]="section.debt"
+                [index]="i"
+                [date]="reviewDate()"
+                (remove)="remove(row, section.debt)"
+              />
+            } @empty {
+              <p>{{ section.empty }}</p>
+            }
+          </section>
+        }
+      </fieldset>
+      @if (saveError()) {
+        <p role="alert">{{ saveError() }}</p>
+      }
+      <footer>
+        <p>{{ rows().length }} {{ rows().length === 1 ? 'item' : 'items' }} in this review</p>
+        <button matButton="filled" type="submit" [disabled]="saving() || !rows().length">
+          {{ saving() ? 'Saving…' : 'Save review' }}
+        </button>
+      </footer>
+    </form>
+  }
+}

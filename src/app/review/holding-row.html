@@ -1,0 +1,73 @@
+@let group = row().form;
+@let source = row().source;
+<fieldset
+  tabindex="-1"
+  [formGroup]="group"
+  [attr.aria-describedby]="
+    group.invalid && group.touched ? (debt() ? 'debt-error-' : 'asset-error-') + index() : null
+  "
+>
+  <legend>{{ debt() ? 'Liability' : 'Asset' }} {{ index() + 1 }}</legend>
+  <div class="fields">
+    @if (source) {
+      <div class="identity">
+        <strong>{{ source.name }}</strong>
+        <span>{{ categories[source.category] }} · {{ source.currency }}</span>
+        @if (source.institution) {
+          <span>{{ source.institution }} · {{ source.account_type }}</span>
+        }
+        <span>Previous balance · {{ format(source.amount) }} on {{ source.valuation_date }}</span>
+      </div>
+    } @else {
+      <label
+        >Type
+        <select formControlName="category">
+          @for (option of debt() ? debtOptions : assetOptions; track option[0]) {
+            <option [value]="option[0]">{{ option[1] }}</option>
+          }
+        </select>
+      </label>
+      <label>Name<input formControlName="name" required /></label>
+      <label
+        >Currency
+        <select formControlName="currency">
+          <option>EUR</option>
+          <option>DZD</option>
+        </select>
+      </label>
+    }
+    <label
+      >{{ debt() ? 'Amount owed' : 'Balance' }}
+      <input type="text" inputmode="decimal" formControlName="amount" placeholder="0.00" required />
+    </label>
+    @if (source && carried(row())) {
+      <div class="identity">
+        <span>Carried from {{ source.valuation_date }}</span>
+        <button type="button" matButton (click)="group.markAsDirty()">
+          Confirm for this review
+        </button>
+      </div>
+    } @else {
+      <label
+        >Valuation date<input type="date" formControlName="valuationDate" [max]="date()" required
+      /></label>
+    }
+    @if (!source && group.controls.category.value === 'bank') {
+      <label>Institution<input formControlName="institution" required /></label>
+      <label>Account type<input formControlName="accountType" required /></label>
+    }
+    @if (debt()) {
+      <label>Due within a year (optional)<input inputmode="decimal" formControlName="due" /></label>
+    }
+  </div>
+  @if (group.touched && group.invalid) {
+    <p role="alert" [id]="(debt() ? 'debt-error-' : 'asset-error-') + index()">
+      {{ group.errors?.['message'] || 'Complete the required fields.' }}
+    </p>
+  }
+  @if (!source) {
+    <button matButton type="button" (click)="remove.emit()">
+      Remove {{ debt() ? 'liability' : 'asset' }}
+    </button>
+  }
+</fieldset>

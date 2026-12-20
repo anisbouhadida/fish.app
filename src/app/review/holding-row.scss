@@ -1,0 +1,66 @@
+:host {
+  display: block;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+}
+
+fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+
+legend {
+  color: var(--mat-sys-on-surface-variant);
+  margin-bottom: 0.75rem;
+  padding: 0;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 1rem;
+  align-items: end;
+}
+
+label,
+.identity {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+label {
+  font-weight: 600;
+}
+.identity span {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  height: 2.8rem;
+  padding: 0.5rem 0.65rem;
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  background: var(--mat-sys-surface-container-lowest);
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 0.5rem;
+  box-sizing: border-box;
+}
+
+input[inputmode='decimal'] {
+  text-align: right;
+}
+fieldset > button {
+  margin-top: 0.5rem;
+}
+[role='alert'] {
+  color: var(--mat-sys-error);
+}

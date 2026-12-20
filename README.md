@@ -16,7 +16,7 @@ The local Supabase project ID is `fish`, and the linked hosted project is Fish.a
 
 Create your local owner account in Supabase Studio at `http://127.0.0.1:54323` under Authentication > Users. Select Add user and create a user with an email and a password of at least 12 characters. Then sign in to the Angular app with those credentials. Studio may show a generic API error when the password is too short. Public signups are disabled in `supabase/config.toml`.
 
-Maintain the declarative schema in `supabase/schemas/`. Generate and apply local migrations with `npx supabase db schema declarative sync -f <name> --apply`. Refresh the client database types with `npx supabase gen types typescript --schema public > src/app/shared/database.types.ts`. Finance tables will use owner-only RLS.
+Apply pending migrations to the running local stack with `npx supabase migration up`. Maintain the declarative schema in `supabase/schemas/`. Generate and apply local migrations with `npx supabase db schema declarative sync -f <name> --apply`. Refresh the client database types with `npx supabase gen types typescript --schema public > src/app/shared/database.types.ts`. Finance tables use owner-only RLS in the private `finance` schema.
 
 Keep Supabase configuration, migrations, declarative schemas, Edge Functions, and synthetic seed data under `supabase/` in version control. Local CLI state such as `supabase/.temp/` and files containing secrets, including `supabase/functions/.env`, are ignored. For CLI usage, run `npx supabase --help` or read the [Supabase local development guide](https://supabase.com/docs/guides/local-development).
 
@@ -33,10 +33,13 @@ The development server is available at `http://localhost:4200/`.
 ```sh
 npm run build
 npm test -- --watch=false
+npx supabase test db supabase/tests
 ```
 
 The production build is a static Angular SPA in `dist/fish-app/browser`. The Cloudflare Workers Static Assets configuration in `wrangler.jsonc` includes SPA route fallback.
 
-## Scaffold
+## Dated balance reviews
 
-Angular Router, Angular Material and CDK, ECharts, and the Supabase JavaScript client are installed. The app has one light Material theme, a private sign-in flow, and an authenticated overview shell. Finance workflows and their database tables will be implemented in subsequent work.
+Sign in and choose **Review net worth**. Select a date before editing, add assets and liabilities, then choose **Save review**. The saved page has a reloadable link. On a subsequent review, untouched amounts retain their valuation dates. Choose **Confirm for this review** to record an unchanged amount with a fresh date.
+
+`review_balances` reads a dated checklist or a saved snapshot. `save_review` writes the snapshot and changed balances in a single transaction. Retrying the same draft after a failed response reuses its request ID.

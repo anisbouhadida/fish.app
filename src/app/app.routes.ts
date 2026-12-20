@@ -9,9 +9,16 @@ export const routes: Routes = [
   },
   {
     path: '',
-    pathMatch: 'full',
     canActivate: [authGuard],
-    loadComponent: () => import('./dashboard/overview/overview').then((module) => module.Overview),
+    loadComponent: () => import('./auth/signed-in-layout').then((m) => m.SignedInLayout),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () => import('./dashboard/overview/overview').then((m) => m.Overview),
+      },
+      { path: 'review', loadComponent: () => import('./review/review').then((m) => m.Review) },
+    ],
   },
   { path: '**', redirectTo: '' },
 ];

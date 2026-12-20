@@ -1,12 +1,8 @@
-@if (auth.session(); as session) {
-  <section aria-labelledby="overview-heading">
-    <h2 id="overview-heading">Overview</h2>
+<section aria-labelledby="overview-heading">
+  <h2 id="overview-heading">Overview</h2>
+  @if (auth.session(); as session) {
     <p>Signed in as {{ session.user.email }}.</p>
-    @if (error()) {
-      <p role="alert">{{ error() }}</p>
-    }
-    <button matButton="outlined" type="button" (click)="signOut()" [disabled]="signingOut()">
-      {{ signingOut() ? 'Signing out…' : 'Sign out' }}
-    </button>
-  </section>
-}
+  }
+  <p>Update what you own and owe in a dated review.</p>
+  <a matButton="filled" routerLink="/review">Review net worth</a>
+</section>

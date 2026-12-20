@@ -1,0 +1,262 @@
+# Fish.app V1 implementation checklist
+
+M1 is complete locally. Continue at T10. The [M0 plan](plan.md) defines the shared checks, risk cases and proposed defaults. Each task lists prerequisites, likely files, acceptance criteria and a specific check. Run the matching [verification commands](plan.md#working-and-verification-loop) before marking it complete.
+
+Paths are relative to `src/app/` unless stated otherwise. A unit includes its colocated `.spec.ts`. A database change includes the named SQL in `supabase/schemas/`, its migration, a matching test in `supabase/tests/` and refreshed `shared/database.types.ts` when the public API changes. Each checkpoint includes the full Angular suite, production build and review of the working flow.
+
+## M1 First review
+
+[Net worth review](../docs/fish-app-v1.md#net-worth-review) · [Write model](../docs/fish-app-technical-design.md#data-and-write-model)
+
+- [x] **T01 · Establish the local baseline** — No dependencies. Inspect `README.md`, `auth/auth-guard.ts` and `supabase/config.toml`.
+  - Accept when the app uses local project `fish`, sign-up is disabled and two synthetic identities are available for isolation checks.
+  - Verify the existing suite and build. Open `/` signed out, sign in, refresh and sign out. Record the baseline without credentials.
+- [x] **T02 · Parse and format monetary input** — T01. Unit `shared/money.ts`.
+  - Accept exact minor-unit values for EUR and DZD, preserve blank versus zero and reject unsupported precision, unsafe sums and mixed-currency arithmetic.
+  - Verify round trips for 0, 0.01 and 1234.56, boundary values, invalid input and an overflowing sum.
+- [x] **T03 · Protect holding history** — T02. Database change `review_storage`.
+  - Store owner-scoped `holdings` and append-only `balance_entries` in an unexposed schema. Include type, institution where relevant, currency, closure date, effective date, save order, previous and new amounts and the debt portion due within one year.
+  - Verify owner isolation, invalid currency, negative debt, excessive due portion and attempts to edit historical rows. Confirm direct Data API writes are unavailable.
+
+**Checkpoint A**
+
+- [x] Replay the migration on a disposable local stack. Check synthetic owner isolation and the existing login flow.
+
+- [x] **T04 · Save an immutable review** — T03. Database change `save_review`.
+  - Resolve the [backdating default](plan.md#decisions-to-confirm-during-implementation). Create `reviews`, `review_items` and the transactional function. Snapshot one item per included holding, original dates and ratio inputs. Support new, changed and carried amounts.
+  - Verify a foreign holding or malformed final item rolls back the whole save. Submit the same owner/request pair twice and check identical results and row counts. Reject a changed payload under that key.
+- [x] **T05 · Read dated balances** — T04. Database change `review_reads`.
+  - Return the owner's eligible holdings as of a date, latest effective amounts and source dates, plus saved snapshots by review. Resolve ties by save order. Preserve the distinction between unvalued and zero.
+  - Verify an older insert leaves the latest amount intact, same-day updates resolve deterministically and a second owner cannot read a guessed review ID.
+- [x] **T06 · Connect the review service** — T05. Unit `review/review-service.ts`.
+  - Map typed responses into draft and saved rows. Retain a logical save's request ID across transient failures, issue a fresh one for an edited payload and surface configuration or validation errors.
+  - Simulate a lost response and retry. Check the request ID and returned review. Reject unsafe amounts in responses and ignore stale reads after date changes.
+
+**Checkpoint B**
+
+- [x] Save a synthetic account and debt through the signed-in client, load the snapshot and confirm a second session cannot access it.
+
+- [x] **T07 · Share signed-in navigation** — T01. `app.routes.ts`, `auth/signed-in-layout.ts`, its spec and `dashboard/overview/overview.{ts,html}`.
+  - Keep Overview at `/`, reuse the guard and put sign-out and session-loss handling in the authenticated layout. Retain sign-out error feedback.
+  - Verify a restored session opens Overview, sign-out returns to sign-in and expired sessions clear private content.
+- [x] **T08 · Edit a holding inline** — T02. `review/holding-row.{ts,html,spec.ts}`.
+  - Use typed controls for bank accounts, cash, investments, physical gold, property and debts. Collect name, classification, currency, amount, valuation date and applicable institution, account type or debt inputs.
+  - Verify cash requires no institution, explicit zero is valid, owed amounts are positive or zero and due portions cannot exceed outstanding debt. Check accessible field errors.
+- [x] **T09 · Complete the first save** — T06, T07, T08. `app.routes.ts`, `auth/signed-in-layout.ts`, `review/review.{ts,html,spec.ts}`.
+  - Add protected lazy `/review`. Default to the local calendar date, group existing rows, allow inline additions and updates, and save with one action. Prevent repeat clicks, keep failed drafts and show the saved list after success.
+  - Verify a signed-out deep link redirects. Add EUR cash, a DZD account and a liability, fail once, retry and reload. Compare amounts and dates with the saved snapshot.
+
+**Checkpoint C**
+
+- [x] Walk through the first review by keyboard on desktop and at phone width. Confirm one saved review and one entry per changed holding after reloading.
+
+**M1 verification · 2026-12-20**
+
+- The initial build and six tests passed. T03–T05 shipped together in [one local migration](../supabase/migrations/20261220145153_dated_reviews.sql). A backdated checklist uses the most recent balance effective by that date, ordered by save sequence for ties. The Supabase shadow database replay reported no schema changes.
+- `npm test -- --watch=false` passed 17 tests, `npm run build` succeeded and `npx supabase test db supabase/tests` passed 27 checks.
+- Chrome with local Supabase verified sign-in, keyboard entry, save, refresh, carry-forward, sign-out, owner isolation and blocked direct table access. A lost response and simultaneous identical requests each produced one review. Axe reported zero violations for the empty list, validation errors, populated desktop and mobile forms, saved snapshot and carried values. Synthetic users and rows were removed.
+- The changes to routing, the signed-in layout, Review, shared money and types, SQL, tests and README are in the local working tree. Hosted deployment is tracked in M8.
+
+## M2 Overview
+
+[Net worth calculations](../docs/fish-app-v1.md#net-worth-review) · [Worked examples](../docs/fish-app-v1.md#calculation-examples)
+
+- [ ] **T10 · Calculate net worth** — T05. Unit `shared/net-worth.ts`.
+  - Group assets and positive debts by category and currency, subtract debt once, and calculate solvency and liquidity from unrounded inputs. Return unavailable with a reason for missing inputs or nonpositive denominators.
+  - Verify €10,000 assets, €3,000 liquid, €4,000 owed and €1,500 due give €6,000, 60% and 2×. Test zero denominators, negative net worth and an independent DZD holding.
+- [ ] **T11 · Explain the latest snapshot** — T09, T10. `dashboard/overview/overview.{ts,html,scss,spec.ts}`.
+  - Lead with net worth, assets and liabilities for each currency. Show review and save dates. Expand to category subtotals, formulas, valuation dates and missing inputs. Link empty and populated states to Review.
+  - Verify the T10 example after a reload. Check liquid assets, investments, property, other assets, current liabilities, open credit and long-term debt reconcile without duplicates.
+
+**Checkpoint D**
+
+- [ ] Trace each headline to its saved rows. Check first-use, loading, error and retry states and verify currency labels with a screen reader.
+
+- [ ] **T12 · Compare saved reviews** — T10. Unit `shared/review-comparison.ts`.
+  - Order by review date and save order. Compute changes in assets, liabilities and net worth separately per currency. Identify added holdings by identity and preserve gaps where a comparison is unavailable.
+  - Verify a first review, a newly tracked currency, a new account with a familiar name and an older review saved last.
+- [ ] **T13 · Show the dated timeline** — T11, T12. `shared/finance-chart.ts`, its spec and `dashboard/overview/overview.{ts,html,spec.ts}`.
+  - Feed ECharts and a readable table from the same dated series. Show changes and new items alongside the latest totals. Support inspection of earlier snapshots. Resize and dispose of the chart with the component.
+  - Compare one point and three unevenly spaced dates against the table for each currency. Check keyboard access, resize and repeated route changes.
+
+**Checkpoint E**
+
+- [ ] Save two reviews with different currencies and a new holding. Confirm the chart, accessible table and changes agree after reload.
+
+## M3 Review history
+
+[Review workflow](../docs/fish-app-v1.md#net-worth-review) · [Annual release criteria](../docs/fish-app-technical-design.md#two-week-delivery-target)
+
+- [ ] **T14 · Carry forward dated estimates** — T09, T13. `review/review.{ts,html,spec.ts}`, `review/holding-row.{ts,html}`.
+  - Mark retained values with their original dates. Allow explicit revaluation at the same amount. Refresh eligible rows on a date change while protecting unsaved edits.
+  - Verify carrying a value creates no new valuation, confirming it anew records the new date and a historical draft never silently adopts a later value.
+- [ ] **T15 · Close holdings in a review** — T14. Database change `review_closures`.
+  - Persist final amount and closure date atomically with the review. Expose owner-scoped history through the T05 reads. Exclude closed holdings from subsequent active lists and preserve existing snapshots.
+  - Verify a repaid loan with zero remaining, a review before closure and rollback of an invalid closure. Check cross-owner attempts.
+
+**Checkpoint F**
+
+- [ ] Inspect a holding before and after closure via local API reads. Compare the saved items of the original review field by field.
+
+- [ ] **T16 · Expose closure and audit details** — T15. `review/holding-row.{ts,html,spec.ts}`, `review/review-service.ts`, `review/review.ts`.
+  - Record the final amount and date inline. Show accessible history with previous and new amounts, effective dates and save times.
+  - Close a loan through the UI and revisit the earlier snapshot. Check debt totals and the next draft.
+- [ ] **T17 · Exercise retries and historical ordering** — T16. `supabase/tests/review_history.sql`, `review/review-service.spec.ts`, `review/review.spec.ts`.
+  - Cover simultaneous identical requests, a lost response, invalid nested references, same-day saves and out-of-order reviews with synthetic data.
+  - Race two local client requests using the same key. Confirm one review, one set of entries and intact history. Reload the latest dashboard after inserting an older review.
+
+**Checkpoint G · Annual review candidate**
+
+- [ ] Review every holding type, add an item, carry an estimate, close a debt and inspect both currencies. Run M8 for this candidate before real use.
+
+## M4 Paycheck plan
+
+[Monthly paycheck budget](../docs/fish-app-v1.md#monthly-paycheck-budget)
+
+- [ ] **T18 · Calculate available pay** — T02. Unit `shared/paycheck.ts`.
+  - Prefer received pay including zero, otherwise expected pay. Deduct a separately paid annual tax reserve divided by 12 once. Resolve the rounding default and show remaining money or overage.
+  - Verify €2,000 after reserve less €1,850 leaves €150. Test missing income, received zero, fractional reserve, exact allocation and overage.
+- [ ] **T19 · Calculate optional targets** — T18. Unit `shared/budget-targets.ts`.
+  - Allow adjustable targets totaling 100% of pay after reserve. Include required debt in needs and extra repayment with savings. Keep editable plan values independent.
+  - Verify €2,000 yields €1,000, €600 and €400. Check exact targets, uneven minor units, invalid splits and disabled targets.
+- [ ] **T20 · Persist a monthly plan** — T18, T19. Database change `monthly_budgets`.
+  - Create `monthly_budgets`, `budget_lines`, owner-scoped reads and atomic `save_budget`. Keep a unique owner/month, currency, both pay fields, reserve, targets, planned lines and nullable actuals. Protect existing actuals on plan edits.
+  - Verify repeat saves, simultaneous creates, foreign line IDs, one invalid line and an independent month. Check no partial writes.
+
+**Checkpoint H**
+
+- [ ] Reopen the worked plan through the local API and compare every persisted input with the calculations.
+
+- [ ] **T21 · Load and save by month** — T20. Unit `budget/budget-service.ts`.
+  - Map typed monthly plans, distinguish empty from failed reads and keep drafts on save errors. Protect the current month from stale responses.
+  - Switch rapidly between two months and simulate a failed save. Verify the selected month and all draft fields survive.
+- [ ] **T22 · Edit allocations** — T19. `budget/allocations.{ts,html,spec.ts}`.
+  - Support editable categories for essentials, discretionary and occasional spending, asset purchases, separately paid taxes, debt and savings. Display live amounts left or over and optional target differences in text.
+  - Add, change and remove rows by keyboard. Toggle targets and check the draft amounts and reserve remain correct.
+- [ ] **T23 · Open Budget from navigation** — T07, T21, T22. `app.routes.ts`, `auth/signed-in-layout.ts`, `budget/budget.{ts,html,spec.ts}`.
+  - Add protected lazy `/budget`, default to the current month, support a blank plan, expected and received net pay, currency, reserve, target controls and allocation editor. Expose the calculation inputs.
+  - Save the T18 example and refresh. Replace expected pay with a lower received amount and check the overage. Verify direct links and session expiry.
+
+**Checkpoint I**
+
+- [ ] Plan a paycheck from an empty month, turn off targets, reopen it and reconcile the displayed amount with persisted rows.
+
+## M5 Monthly comparison
+
+[Budget review](../docs/fish-app-v1.md#monthly-paycheck-budget)
+
+- [ ] **T24 · Record optional actuals** — T23. Database change `budget_actuals`.
+  - Update reported lines within the owner's month while preserving original pay and plan figures. Accept null and explicit zero. Reject unrelated lines and attempts to overwrite derived savings.
+  - Verify clearing a report, setting zero and submitting an invalid mixed-owner batch. Compare original plans before and after.
+- [ ] **T25 · Compare reported categories** — T24, T13. Unit `shared/budget-comparison.ts`, `budget/budget-service.ts`, `budget/budget.{ts,html}`.
+  - Use the shared calculation for editable monthly actuals, paired bars, matching table, partial status and variance for reported lines only.
+  - Verify €330 groceries against €300 shows €30 over. Leave a second line blank, then report zero. Reload both states.
+
+**Checkpoint J**
+
+- [ ] Confirm that missing data has no variance or implied zero bar and the original plan survives edits.
+
+- [ ] **T26 · Summarize the month on Overview** — T25. `dashboard/overview/overview.{ts,html,spec.ts}`, `budget/budget.ts`.
+  - Share pure comparison logic across both screens. Show pay, allocation and reported comparisons with month, currency, partial status and links to the relevant Budget view.
+  - Verify a partially reported month and an empty month. Follow the overage link and compare the same rows.
+- [ ] **T27 · Start from last month** — T25. `budget/budget.{ts,html,spec.ts}`, `budget/budget-service.ts`, its spec.
+  - Offer copy or blank for a new month. Copy categories and planned amounts into independent rows with stable category identifiers for historical comparisons. Start received pay and actuals blank. Preserve an existing destination plan.
+  - Copy December into January, change groceries and reload both. Verify a missing prior month still permits budgeting.
+
+**Checkpoint K**
+
+- [ ] Compare reported categories, revise the next plan and reopen the previous month. Verify no historical edits or duplicate plans.
+
+## M6 Savings
+
+[Savings entries](../docs/fish-app-v1.md#savings-and-emergency-fund)
+
+- [ ] **T28 · Store savings activity** — T16, T24. Database change `savings_entries`.
+  - Store month, contribution, withdrawal or interest, amount, destination holding and optional purpose. Validate owner, eligible destination and currency. Keep a stable entry ID on retry and preserve history when a destination closes.
+  - Verify duplicate submissions count once. Reject a foreign account, debt destination and currency mismatch. Compare balances and snapshots before and after.
+- [ ] **T29 · Summarize contributions** — T28. Unit `shared/savings.ts`.
+  - Resolve the withdrawal default. Group monthly and annual activity by currency, destination and optional purpose. Keep interest separate and exclude transfers of existing savings from new contributions.
+  - Test one purpose across bank and cash, two purposes in one account, an unlabeled entry, a withdrawal, interest and a year boundary. Reconcile each grouping to the same total.
+
+**Checkpoint L**
+
+- [ ] Use synthetic entries to reconcile each total and confirm no automatic balance updates.
+
+- [ ] **T30 · Record activity from Budget** — T29, T27. `budget/savings-service.ts`, `budget/savings.{ts,html,spec.ts}`, `budget/budget.html`.
+  - Choose bank savings, investment, cash or gold and an optional custom purpose. Record or withdraw funds, log interest separately and inspect monthly and annual breakdowns. Offer a route to Review when a destination is missing.
+  - Save €200 for emergencies and a separate gold contribution. Reload and switch months. Check failed submissions preserve input and retries show one entry.
+- [ ] **T31 · Reconcile reported savings** — T30, T26. `budget/budget.{ts,html,spec.ts}`, `dashboard/overview/overview.{ts,html}`.
+  - Derive reported savings once per currency and month from the same entries on both screens. Distinguish planned savings, reported activity and balance valuations. Keep income independent.
+  - Move €200 from checking to savings, record one contribution and update both balances in a review. Expect €200 of contributions, unchanged income and unchanged net worth. Revalue gold and confirm only wealth changes.
+
+**Checkpoint M**
+
+- [ ] Inspect the same month on Budget and Overview. Confirm reassigning existing savings through manual balance changes creates no new contribution.
+
+## M7 Emergency fund
+
+[Emergency fund inputs](../docs/fish-app-v1.md#savings-and-emergency-fund)
+
+- [ ] **T32 · Select a monthly baseline** — T25, T27. Unit `shared/expense-baseline.ts`.
+  - Resolve the median default. Sum selected expenses from a plan or compute the median across qualifying actual months. Preserve category identity on copies and explain exclusions or missing data.
+  - Verify odd and even counts, an incomplete month, explicit zero, renamed or missing categories and a different currency. Check the plan method without any actuals.
+- [ ] **T33 · Persist reserve designations** — T28, T32. Database change `emergency_fund`.
+  - Save target months (default six), baseline method, selected expenses and the accessible portion per holding. Validate ownership, currency, positive target and available balance. Exclude duplicate designations.
+  - Verify a shared account, inaccessible or closed holding, excess amount, cross-owner reference and a balance reduced after designation. Surface a stale designation for correction before counting an unsupported amount.
+
+**Checkpoint N**
+
+- [ ] Reopen the settings and inspect the eligible portions. Verify designating savings creates neither a new asset nor a contribution.
+
+- [ ] **T34 · Calculate coverage** — T33. Unit `shared/emergency-fund.ts`.
+  - Compute target, accessible reserve, months covered and a gap floored at zero per currency. Explain unavailable coverage for missing or zero baseline. Flag stale designations.
+  - Verify €1,000 monthly expenses, six months and €2,500 reserved give €6,000 target, 2.5 months covered and €3,500 needed. Test an overfunded reserve and a shared account.
+- [ ] **T35 · Explain the gap in Budget** — T34, T31. `budget/emergency-service.ts`, `budget/emergency-fund.{ts,html,spec.ts}`, `budget/budget.html`.
+  - Edit the settings, show accessible portions, qualifying months, inputs and formulas, and offer a savings allocation action beside the gap. Keep allocations editable.
+  - Start with a plan alone, switch to completed actuals, adjust the target and reload. Verify the action reaches savings planning without recording a contribution.
+
+**Checkpoint O · Full V1 candidate**
+
+- [ ] Trace the coverage and gap to selected expenses and dated holdings. Repeat the annual workflow with the monthly features enabled.
+
+## M8 Release
+
+Run T36–T39 for each candidate. Track completion separately below. Use [access and recovery guidance](../docs/fish-app-technical-design.md#access-deployment-and-recovery) and record sanitized evidence in the release review.
+
+### T36 · Audit the user journeys
+
+Requires checkpoint G for annual or O for full V1. Inspect the affected Angular routes, templates and styles.
+
+- Verify the full suite, production build and all applicable [worked examples](../docs/fish-app-v1.md#calculation-examples). Exercise desktop and narrow layouts, keyboard flow, focus after navigation and errors, contrast, screen reader names and chart tables. Require passing axe checks and WCAG AA.
+- [ ] Annual review
+- [ ] Full V1
+
+### T37 · Verify access and migrations
+
+Requires the same candidate as T36. Inspect `supabase/config.toml`, migrations, database tests and generated types.
+
+- Replay from empty and upgrade an existing synthetic dataset. Check owner, anonymous and second-user reads and writes through the Data API, including guessed IDs and every exposed function. Confirm old snapshots survive, public sign-up stays disabled and private records disappear on sign-out.
+- [ ] Annual review
+- [ ] Full V1
+
+### T38 · Rehearse recovery
+
+Requires T37 for this candidate. Record repeatable recovery steps in `README.md`.
+
+- Restore an encrypted synthetic export to a disposable database. Restore the owner identity or provision a replacement and remap ownership. Compare row counts, snapshot values and applicable monthly reports. Recheck isolation and rehearse frontend rollback with the migrated schema.
+- [ ] Annual review
+- [ ] Full V1
+
+### T39 · Deploy the reviewed candidate
+
+Requires T36 and T38 for this candidate. Check `wrangler.jsonc`, hosted Auth configuration and `dist/fish-app/browser`.
+
+- Review migration and configuration changes with the owner before the hosted push. Back up existing data before schema changes. Apply approved changes, provision or verify the owner and build with the hosted URL and publishable key. Inspect the bundle for privileged credentials or private data.
+- Deploy static assets to `fish-app`. Test signed-out and signed-in deep links, save, reload, sign-out and failure recovery on the deployed build. If verification fails, restore the compatible client and resolve database issues using the rehearsed recovery steps. Keep encrypted exports after real reviews outside the repository.
+- [ ] Annual review
+- [ ] Full V1
+
+**Release checkpoints**
+
+- [ ] Annual release meets PRD criteria 1, 2 and the balance-related parts of 7. Record the deployment and recovery evidence.
+- [ ] Full V1 meets all seven PRD criteria. Record the deployment and recovery evidence.

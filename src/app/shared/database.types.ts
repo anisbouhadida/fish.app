@@ -9,7 +9,27 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      review_balances: {
+        Args: { p_date: string; p_review_id?: string };
+        Returns: {
+          account_type: string;
+          amount: number;
+          category: string;
+          currency: string;
+          due: number;
+          entry_id: string;
+          holding_id: string;
+          institution: string;
+          name: string;
+          review_date: string;
+          saved_at: string;
+          valuation_date: string;
+        }[];
+      };
+      save_review: {
+        Args: { p_date: string; p_items: Json; p_request_id: string };
+        Returns: string;
+      };
     };
     Enums: {
       [_ in never]: never;
