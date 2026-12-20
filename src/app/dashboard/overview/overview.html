@@ -1,8 +1,211 @@
-<section aria-labelledby="overview-heading">
-  <h2 id="overview-heading">Overview</h2>
-  @if (auth.session(); as session) {
-    <p>Signed in as {{ session.user.email }}.</p>
-  }
-  <p>Update what you own and owe in a dated review.</p>
+<header>
+  <h2>Overview</h2>
   <a matButton="filled" routerLink="/review">Review net worth</a>
+</header>
+@if (history.isLoading()) {
+  <p role="status">Loading saved reviews…</p>
+} @else if (history.error()) {
+  <p role="alert">Could not load your saved reviews. Check your connection and try again.</p>
+  <button matButton="outlined" type="button" (click)="history.reload()">Retry</button>
+} @else if (latest(); as point) {
+  @let unit = currency();
+  @if (point.totals; as totals) {
+    <div class="dashboard">
+      <section class="panel summary" aria-labelledby="net-worth">
+        <div class="heading">
+          <h3 id="net-worth">Net worth</h3>
+          @if (currencies().length > 1) {
+            <div role="group" aria-label="Currency">
+              @for (choice of currencies(); track choice) {
+                <button
+                  type="button"
+                  [value]="choice"
+                  [attr.aria-pressed]="unit === choice"
+                  (click)="currency.set(choice)"
+                >
+                  {{ choice }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+          <strong class="headline">{{ money(totals.net, unit) }}</strong>
+          <p>
+            Reviewed {{ point.snapshot.date | date: 'd MMM y' }} · Saved
+            {{ point.snapshot.savedAt | date: 'd MMM y, HH:mm:ss' }}
+          </p>
+          @if (point.change; as change) {
+            <p class="change">
+              <strong>{{ money(change.net, unit, true) }}</strong> since
+              {{ change.from | date: 'd MMM y' }}
+            </p>
+          } @else {
+            <p class="change">First review in {{ unit }} · No earlier comparison</p>
+          }
+        </div>
+        <dl>
+          <div>
+            <dt>Assets</dt>
+            <dd>{{ money(totals.assets, unit) }}</dd>
+            @if (point.change; as change) {
+              <dd class="difference">
+                {{ money(change.assets, unit, true) }} since previous review
+              </dd>
+            }
+          </div>
+          <div>
+            <dt>Liabilities</dt>
+            <dd>{{ money(totals.liabilities, unit) }}</dd>
+            @if (point.change; as change) {
+              <dd class="difference">
+                {{ money(change.liabilities, unit, true) }} since previous review
+              </dd>
+            }
+          </div>
+        </dl>
+        @if (point.added.length) {
+          <p class="added">
+            New since last review ·
+            @for (item of point.added; track item.holding_id; let last = $last) {
+              {{ item.name }} ({{ money(item.amount, unit) }}){{ last ? '' : ',' }}
+            }
+          </p>
+        }
+        @defer (on immediate) {
+          <app-finance-chart [currency]="unit" [points]="points()" />
+        } @placeholder {
+          <p role="status">Loading chart…</p>
+        } @error {
+          <p>Chart unavailable. See the review history below.</p>
+        }
+      </section>
+      <app-breakdown class="panel" [totals]="totals" [currency]="unit" [added]="point.added" />
+    </div>
+    <section class="panel history" aria-labelledby="history-heading">
+      <h3 id="history-heading">Review history · {{ unit }}</h3>
+      <div class="scroll" tabindex="0" role="region" aria-label="Saved amounts by review date">
+        <table aria-labelledby="history-heading">
+          <thead>
+            <tr>
+              <th scope="col">Review date</th>
+              <th scope="col">Assets</th>
+              <th scope="col">Liabilities</th>
+              <th scope="col">Net worth</th>
+              <th scope="col">Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of recentFirst(); track row.snapshot.id) {
+              <tr>
+                <th scope="row">
+                  <a routerLink="/review" [queryParams]="{ saved: row.snapshot.id }">{{
+                    row.snapshot.date | date: 'd MMM y'
+                  }}</a>
+                  <small>Saved {{ row.snapshot.savedAt | date: 'd MMM y, HH:mm:ss' }}</small>
+                </th>
+                @if (row.totals; as values) {
+                  <td>{{ money(values.assets, unit) }}</td>
+                  <td>{{ money(values.liabilities, unit) }}</td>
+                  <td>
+                    <strong>{{ money(values.net, unit) }}</strong>
+                  </td>
+                  <td>{{ row.change ? money(row.change.net, unit, true) : 'First review' }}</td>
+                } @else {
+                  <td colspan="4">No {{ unit }} values in this review</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+} @else {
+  <section class="panel empty">
+    <h3>Start your first review</h3>
+    <p>Add what you own and owe to see your net worth in each currency.</p>
+  </section>
+}
+<section class="panel monthly" aria-labelledby="budget-heading">
+  <div class="heading">
+    <h3 id="budget-heading">Monthly budget</h3>
+    <div class="month-picker">
+      <button type="button" class="last-month" matButton (click)="selectMonth(lastMonth)">
+        Last month
+      </button>
+      <label
+        >Budget month <input type="month" [formControl]="month" (change)="selectMonth(month.value)"
+      /></label>
+    </div>
+  </div>
+  @if (budget.isLoading()) {
+    <p role="status">Loading budget…</p>
+  } @else if (budget.error()) {
+    <p role="alert">Could not load this month’s budget.</p>
+    <button matButton type="button" (click)="budget.reload()">Retry budget</button>
+  } @else if (budget.value(); as summary) {
+    @let unit = summary.plan.currency;
+    @let pay = summary.pay;
+    @let comparison = summary.comparison;
+    <dl>
+      <div>
+        <dt>{{ summary.plan.received_pay === null ? 'Expected pay' : 'Received pay' }}</dt>
+        <dd>{{ pay.pay === null ? 'Missing' : money(pay.pay, unit) }}</dd>
+      </div>
+      <div>
+        <dt>Available after reserve</dt>
+        <dd>{{ pay.available === null ? 'Missing' : money(pay.available, unit) }}</dd>
+      </div>
+      <div>
+        <dt>Allocated</dt>
+        <dd>{{ money(pay.planned, unit) }}</dd>
+      </div>
+      @if (pay.remaining !== null) {
+        <div>
+          <dt>{{ pay.remaining < 0 ? 'Overallocated' : 'Left to allocate' }}</dt>
+          <dd>{{ money(pay.remaining < 0 ? -pay.remaining : pay.remaining, unit) }}</dd>
+        </div>
+      }
+    </dl>
+    <p>
+      {{ comparison.status }} · {{ comparison.reported }} of {{ comparison.rows.length }} reported
+    </p>
+    @if (comparison.actual !== null) {
+      <p>
+        Reported categories · {{ money(comparison.planned, unit) }} planned ·
+        {{ money(comparison.actual, unit) }} actual · {{ variance(comparison.variance, unit) }}
+      </p>
+    }
+    @for (row of comparison.over; track row.id) {
+      <p>
+        <a
+          class="overage"
+          routerLink="/budget"
+          [queryParams]="{ month: selected(), view: 'actuals' }"
+          >{{ row.category }} · {{ variance(row.variance, unit) }}</a
+        >
+      </p>
+    }
+    <details>
+      <summary>Allocations and differences · {{ unit }}</summary>
+      @for (row of comparison.rows; track row.id) {
+        <p>
+          <strong>{{ row.category }}</strong> · {{ money(row.planned, unit) }} planned
+          @if (row.actual !== null) {
+            · {{ money(row.actual, unit) }} actual
+          }
+          · {{ variance(row.variance, unit) }}
+        </p>
+      }
+    </details>
+    <a matButton routerLink="/budget" [queryParams]="{ month: selected(), view: 'actuals' }"
+      >Review actuals</a
+    >
+  } @else {
+    <p>No plan saved for {{ selected() }}.</p>
+  }
+  @if (!budget.isLoading() && !budget.error()) {
+    <a matButton routerLink="/budget" [queryParams]="{ month: selected() }">Plan this month</a>
+  }
 </section>

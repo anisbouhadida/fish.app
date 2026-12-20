@@ -1,7 +1,9 @@
+import { DatePipe } from '@angular/common';
 import {
   afterNextRender,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   Injector,
@@ -12,9 +14,13 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { formatAmount } from '../shared/money';
-import { createHolding, HoldingRow, reviewItem } from './holding-form';
+import { amountDue } from '../shared/net-worth';
+import { HistoryService } from '../dashboard/history-service';
+import { createHolding, HoldingRow, isCarried, reviewItem } from './holding-form';
 import { HoldingRowComponent } from './holding-row';
-import { categories, debts, Holding, ReviewService, ReviewValidationError } from './review-service';
+import { BalanceHistory } from './balance-history';
+import { categories, debts } from '../shared/holding-category';
+import { Holding, ReviewService, ReviewValidationError } from './review-service';
 
 function today(): string {
   const date = new Date();
@@ -24,13 +30,22 @@ function today(): string {
 }
 
 @Component({
-  imports: [HoldingRowComponent, MatButtonModule, ReactiveFormsModule, RouterLink],
+  imports: [
+    DatePipe,
+    BalanceHistory,
+    HoldingRowComponent,
+    MatButtonModule,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   providers: [ReviewService],
   styleUrl: './review.scss',
   templateUrl: './review.html',
 })
 export class Review {
   private readonly service = inject(ReviewService);
+  private readonly history = inject(HistoryService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -38,12 +53,15 @@ export class Review {
   protected readonly date = new FormControl(today(), { nonNullable: true });
   protected readonly reviewDate = signal(this.date.value);
   protected readonly rows = signal<HoldingRow[]>([]);
+  protected readonly unvalued = signal<Holding[]>([]);
   protected readonly saved = signal<Holding[]>([]);
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly loadError = signal('');
   protected readonly saveError = signal('');
   protected readonly categories = categories;
+  protected readonly debts = debts;
+  protected readonly amountDue = amountDue;
   protected readonly format = formatAmount;
   protected readonly sections = computed(() => {
     const rows = this.rows();
@@ -82,16 +100,22 @@ export class Review {
     this.saveError.set('');
     this.saved.set([]);
     this.rows.set([]);
+    this.unvalued.set([]);
     const date = this.reviewDate();
     try {
       const items = await this.service.load(date, this.reviewId);
-      if (request !== this.request) return;
+      if (this.destroyRef.destroyed || request !== this.request) return;
       if (this.reviewId) {
         if (!items.length) throw new Error('Review not found.');
         this.saved.set(items);
         this.focusAfterRender('h2');
       } else {
-        this.rows.set(items.map((item) => createHolding(item.category, date, item)));
+        this.unvalued.set(items.filter((item) => item.amount === null));
+        this.rows.set(
+          items
+            .filter((item) => item.amount !== null)
+            .map((item) => createHolding(item.category, date, item)),
+        );
       }
     } catch {
       if (request === this.request)
@@ -107,7 +131,7 @@ export class Review {
       this.date.setValue(this.reviewDate());
       return;
     }
-    const edited = this.rows().some((row) => !row.source || row.form.dirty);
+    const edited = this.rows().some((row) => !isCarried(row));
     if (edited && !window.confirm('Changing the review date will discard your edits. Continue?')) {
       this.date.setValue(this.reviewDate());
       return;
@@ -116,13 +140,22 @@ export class Review {
     void this.load();
   }
 
-  protected add(debt: boolean) {
-    const row = createHolding(debt ? 'long_term_debt' : 'cash', this.reviewDate());
+  protected add(debt: boolean, source?: Holding) {
+    const row = createHolding(
+      source?.category ?? (debt ? 'long_term_debt' : 'cash'),
+      this.reviewDate(),
+      source,
+    );
+    if (source) this.unvalued.update((items) => items.filter((item) => item !== source));
     this.rows.update((rows) => [...rows, row]);
-    this.focusAfterRender(`#${debt ? 'debt' : 'asset'} app-holding-row:last-of-type select`);
+    this.focusAfterRender(
+      `#${debt ? 'debt' : 'asset'} app-holding-row:last-of-type ${source ? 'input' : 'select'}`,
+    );
   }
 
   protected remove(row: HoldingRow, debt: boolean) {
+    const source = row.source;
+    if (source) this.unvalued.update((items) => [...items, source]);
     this.rows.update((rows) => rows.filter((item) => item !== row));
     this.focusAfterRender(`#${debt ? 'debt' : 'asset'} .add`);
   }
@@ -137,8 +170,13 @@ export class Review {
       return;
     }
     this.saving.set(true);
+    const request = this.request;
     try {
-      const id = await this.service.save(this.reviewDate(), rows.map(reviewItem));
+      const expected = rows.flatMap((row) => (row.source?.entry_id ? [row.source.entry_id] : []));
+      const id = await this.service.save(this.reviewDate(), rows.map(reviewItem), expected);
+      // Overview may already be visible if navigation beat the save response.
+      this.history.revision.update((value) => value + 1);
+      if (this.destroyRef.destroyed || request !== this.request) return;
       await this.router.navigate(['/review'], { queryParams: { saved: id } });
     } catch (error) {
       this.saveError.set(
@@ -149,6 +187,10 @@ export class Review {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  protected include(item: Holding) {
+    this.add(Object.hasOwn(debts, item.category), item);
   }
 
   private focusAfterRender(selector: string) {

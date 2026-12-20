@@ -7,6 +7,7 @@ export class Auth {
   private readonly supabase = inject(SupabaseClient).client;
   private readonly destroyRef = inject(DestroyRef);
   private readonly currentSession = signal<Session | null>(null);
+  private expiry?: ReturnType<typeof setTimeout>;
   readonly session = this.currentSession.asReadonly();
   readonly configured = this.supabase !== null;
 
@@ -17,12 +18,20 @@ export class Auth {
     }
 
     const { data } = this.supabase.auth.onAuthStateChange((event, session) => {
-      this.currentSession.set(session);
+      clearTimeout(this.expiry);
+      const expiresIn = session?.expires_at ? session.expires_at * 1000 - Date.now() : null;
+      this.currentSession.set(expiresIn !== null && expiresIn <= 0 ? null : session);
+      if (expiresIn !== null && expiresIn > 0) {
+        this.expiry = setTimeout(() => this.currentSession.set(null), expiresIn);
+      }
       if (event === 'INITIAL_SESSION') {
         resolve();
       }
     });
-    this.destroyRef.onDestroy(() => data.subscription.unsubscribe());
+    this.destroyRef.onDestroy(() => {
+      clearTimeout(this.expiry);
+      data.subscription.unsubscribe();
+    });
   });
 
   async signIn(email: string, password: string): Promise<void> {

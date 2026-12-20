@@ -1,0 +1,160 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { routes } from '../app.routes';
+import { Auth } from '../auth/auth';
+import { Budget } from './budget';
+import { blankPlan } from './budget-model';
+import { BudgetService } from './budget-service';
+
+describe('Budget route', () => {
+  const session = signal<object | null>(null);
+  const load = vi.fn();
+  const save = vi.fn();
+  beforeEach(() => {
+    session.set(null);
+    load.mockReset().mockResolvedValue(null);
+    save.mockReset();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        { provide: Auth, useValue: { session, ready: Promise.resolve(), configured: true } },
+      ],
+    }).overrideComponent(Budget, {
+      set: { providers: [{ provide: BudgetService, useValue: { load, save } }] },
+    });
+  });
+  it('protects the direct link', async () => {
+    await RouterTestingHarness.create('/budget');
+    expect(TestBed.inject(Router).url).toBe('/sign-in');
+    expect(load).not.toHaveBeenCalled();
+  });
+  it('follows same-route query changes and keeps the active month when discard is cancelled', async () => {
+    session.set({ user: { id: 'a' } });
+    const harness = await RouterTestingHarness.create('/budget?month=2025-12');
+    await harness.navigateByUrl('/budget?month=2026-01');
+    await harness.fixture.whenStable();
+    expect(load).toHaveBeenLastCalledWith('2026-01-01');
+    const input = harness.routeNativeElement!.querySelector<HTMLInputElement>(
+      '[formcontrolname=expected]',
+    )!;
+    input.value = '300';
+    input.dispatchEvent(new Event('input'));
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    try {
+      await harness.navigateByUrl('/budget?month=2026-02');
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toContain('month=2026-01');
+      expect(input.value).toBe('300');
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+  it('counts required and extra debt toward different targets and focuses malformed amounts', async () => {
+    session.set({ user: { id: 'a' } });
+    const line = {
+      id: 'r',
+      category_id: 'c',
+      category: 'Loan',
+      kind: 'required_debt',
+      planned: 100000,
+      actual: 0,
+    };
+    load.mockResolvedValue({
+      ...blankPlan('2025-12-01'),
+      expected_pay: 200000,
+      version: 1,
+      lines: [line, { ...line, id: 'b', kind: 'extra_debt', planned: 40000, actual: null }],
+    });
+    const harness = await RouterTestingHarness.create('/budget?month=2025-12');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    const groups = page.querySelectorAll('.target-grid > div');
+    expect(groups[0].textContent).toContain('Planned EUR 1,000.00');
+    expect(groups[2].textContent).toContain('EUR 0.00 vs target');
+    expect(page.querySelector('select[formcontrolname=currency]:enabled')).toBeNull();
+    expect(
+      page.querySelector('fieldset.allocation input[formcontrolname=category]:read-only'),
+    ).toBeTruthy();
+    const input = page.querySelectorAll<HTMLInputElement>('[formcontrolname=planned]')[1];
+    input.value = '1.234';
+    input.dispatchEvent(new Event('input'));
+    page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await harness.fixture.whenStable();
+    expect(document.activeElement).toBe(input);
+    expect(page.querySelector('[role=alert]')?.textContent).toContain('Allocation 2');
+    input.value = '0';
+    input.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    expect(page.querySelector('[role=alert]')).toBeNull();
+  });
+  it('ignores a stale month response and clears the view on sign out', async () => {
+    session.set({ user: { id: 'a' } });
+    let resolve!: (value: unknown) => void;
+    load
+      .mockReturnValueOnce(new Promise((r) => (resolve = r)))
+      .mockResolvedValueOnce({ ...blankPlan('2026-01-01'), expected_pay: 100, version: 1 });
+    const harness = await RouterTestingHarness.create('/budget?month=2025-12');
+    const page = harness.routeNativeElement!;
+    expect(load).toHaveBeenCalledWith('2025-12-01');
+    const month = page.querySelector<HTMLInputElement>('input[type=month]')!;
+    month.value = '2026-01';
+    month.dispatchEvent(new Event('input'));
+    month.dispatchEvent(new Event('change'));
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/budget?month=2026-01');
+    resolve({ ...blankPlan('2025-01-01'), expected_pay: 999 });
+    await harness.fixture.whenStable();
+    expect(page.querySelector<HTMLInputElement>('[formcontrolname=expected]')!.value).toBe('1.00');
+    session.set(null);
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/sign-in');
+  });
+  it('keeps the worked plan and disables targets without changing amounts after a failed save', async () => {
+    session.set({ user: { id: 'a' } });
+    const plan = {
+      ...blankPlan('2026-01-01'),
+      expected_pay: 220000,
+      annual_tax: 240000,
+      version: 1,
+      lines: [
+        {
+          id: 'r',
+          category_id: 'c',
+          category: 'Rent',
+          kind: 'essentials',
+          planned: 185000,
+          actual: null,
+        },
+      ],
+    };
+    load.mockResolvedValue(plan);
+    save.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(2);
+    const harness = await RouterTestingHarness.create('/budget');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.textContent).toContain('EUR 150.00');
+    expect(page.textContent).toContain('EUR 1,000.00');
+    page.querySelector<HTMLInputElement>('[formcontrolname=targetsEnabled]')!.click();
+    await harness.fixture.whenStable();
+    expect(page.textContent).toContain('EUR 150.00');
+    expect(page.textContent).not.toContain('EUR 1,000.00');
+    page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('[role=alert]')?.textContent).toContain('Could not save');
+    expect(page.querySelector<HTMLInputElement>('[formcontrolname=planned]')!.value).toBe(
+      '1850.00',
+    );
+    page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await harness.fixture.whenStable();
+    expect(save.mock.calls[0][0]).toEqual(save.mock.calls[1][0]);
+    expect(page.textContent).toContain('Plan saved.');
+    const received = page.querySelector<HTMLInputElement>('[formcontrolname=received]')!;
+    received.value = '1900';
+    received.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    expect(page.textContent).toContain('Overallocated');
+    expect(page.textContent).toContain('EUR 150.00');
+  });
+});

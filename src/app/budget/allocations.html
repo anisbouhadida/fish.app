@@ -1,0 +1,49 @@
+<div class="section-heading">
+  <h3>Allocations</h3>
+  <button class="add-allocation" matButton="outlined" type="button" (click)="add()">
+    Add allocation
+  </button>
+</div>
+@for (line of lines().controls; track line; let index = $index) {
+  <fieldset class="allocation" [formGroup]="line">
+    <legend>Allocation {{ index + 1 }}</legend>
+    <label
+      >Category<input
+        [id]="'category-' + index"
+        [readOnly]="line.controls.actual.value !== null"
+        formControlName="category"
+        placeholder="e.g. Groceries"
+        required
+    /></label>
+    <label
+      >Type
+      <select formControlName="kind">
+        @for (kind of kinds; track kind[0]) {
+          <option [value]="kind[0]">{{ kind[1].label }}</option>
+        }
+      </select>
+    </label>
+    <label
+      >Planned amount<input
+        [id]="'planned-' + index"
+        inputmode="decimal"
+        formControlName="planned"
+        placeholder="0.00"
+        required
+    /></label>
+    @if (line.controls.actual.value === null) {
+      <button
+        matButton
+        type="button"
+        [attr.aria-label]="'Remove allocation ' + (index + 1)"
+        (click)="remove(index)"
+      >
+        Remove
+      </button>
+    } @else {
+      <small>Clear the actual to change the category or type.</small>
+    }
+  </fieldset>
+} @empty {
+  <p>Add categories to allocate the month's pay.</p>
+}

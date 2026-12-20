@@ -1,6 +1,6 @@
 # Fish.app V1 implementation checklist
 
-M1 is complete locally. Continue at T10. The [M0 plan](plan.md) defines the shared checks, risk cases and proposed defaults. Each task lists prerequisites, likely files, acceptance criteria and a specific check. Run the matching [verification commands](plan.md#working-and-verification-loop) before marking it complete.
+M1–M5 are complete locally. Run M8 before using real data. The next V1 feature is T28. The [M0 plan](plan.md) defines the shared checks, risk cases and proposed defaults. Each task lists prerequisites, likely files, acceptance criteria and a specific check. Run the matching [verification commands](plan.md#working-and-verification-loop) before marking it complete.
 
 Paths are relative to `src/app/` unless stated otherwise. A unit includes its colocated `.spec.ts`. A database change includes the named SQL in `supabase/schemas/`, its migration, a matching test in `supabase/tests/` and refreshed `shared/database.types.ts` when the public API changes. Each checkpoint includes the full Angular suite, production build and review of the working flow.
 
@@ -57,115 +57,156 @@ Paths are relative to `src/app/` unless stated otherwise. A unit includes its co
 - Chrome with local Supabase verified sign-in, keyboard entry, save, refresh, carry-forward, sign-out, owner isolation and blocked direct table access. A lost response and simultaneous identical requests each produced one review. Axe reported zero violations for the empty list, validation errors, populated desktop and mobile forms, saved snapshot and carried values. Synthetic users and rows were removed.
 - The changes to routing, the signed-in layout, Review, shared money and types, SQL, tests and README are in the local working tree. Hosted deployment is tracked in M8.
 
+**Independent M1 review follow-up**
+
+- Fresh-context Astra review identified six issues. The fixes retain holding identities when entering historical values, reject a changed retry of an already committed draft, destroy private views on owner changes, hide expired sessions, ignore late saves after navigation and retrieve all pages of review data.
+- Regression tests cover the six findings. Chrome with local Supabase reproduced the two duplicate-holding scenarios and confirmed one holding remained. The original M1 browser and accessibility checks also passed. The user selected the independent Astra review for this round.
+- [Review draft migration](../supabase/migrations/20261220152034_review_drafts.sql) adds a draft identifier and preserves existing reviews.
+
 ## M2 Overview
 
 [Net worth calculations](../docs/fish-app-v1.md#net-worth-review) · [Worked examples](../docs/fish-app-v1.md#calculation-examples)
 
-- [ ] **T10 · Calculate net worth** — T05. Unit `shared/net-worth.ts`.
+- [x] **T10 · Calculate net worth** — T05. Unit `shared/net-worth.ts`.
   - Group assets and positive debts by category and currency, subtract debt once, and calculate solvency and liquidity from unrounded inputs. Return unavailable with a reason for missing inputs or nonpositive denominators.
   - Verify €10,000 assets, €3,000 liquid, €4,000 owed and €1,500 due give €6,000, 60% and 2×. Test zero denominators, negative net worth and an independent DZD holding.
-- [ ] **T11 · Explain the latest snapshot** — T09, T10. `dashboard/overview/overview.{ts,html,scss,spec.ts}`.
+- [x] **T11 · Explain the latest snapshot** — T09, T10. `dashboard/overview/overview.{ts,html,scss,spec.ts}`.
   - Lead with net worth, assets and liabilities for each currency. Show review and save dates. Expand to category subtotals, formulas, valuation dates and missing inputs. Link empty and populated states to Review.
   - Verify the T10 example after a reload. Check liquid assets, investments, property, other assets, current liabilities, open credit and long-term debt reconcile without duplicates.
 
 **Checkpoint D**
 
-- [ ] Trace each headline to its saved rows. Check first-use, loading, error and retry states and verify currency labels with a screen reader.
+- [x] Trace each headline to its saved rows. Check first-use, loading, error and retry states and verify currency labels with a screen reader.
 
-- [ ] **T12 · Compare saved reviews** — T10. Unit `shared/review-comparison.ts`.
+- [x] **T12 · Compare saved reviews** — T10. Unit `shared/review-comparison.ts`.
   - Order by review date and save order. Compute changes in assets, liabilities and net worth separately per currency. Identify added holdings by identity and preserve gaps where a comparison is unavailable.
   - Verify a first review, a newly tracked currency, a new account with a familiar name and an older review saved last.
-- [ ] **T13 · Show the dated timeline** — T11, T12. `shared/finance-chart.ts`, its spec and `dashboard/overview/overview.{ts,html,spec.ts}`.
+- [x] **T13 · Show the dated timeline** — T11, T12. `shared/finance-chart.ts`, its spec and `dashboard/overview/overview.{ts,html,spec.ts}`.
   - Feed ECharts and a readable table from the same dated series. Show changes and new items alongside the latest totals. Support inspection of earlier snapshots. Resize and dispose of the chart with the component.
   - Compare one point and three unevenly spaced dates against the table for each currency. Check keyboard access, resize and repeated route changes.
 
 **Checkpoint E**
 
-- [ ] Save two reviews with different currencies and a new holding. Confirm the chart, accessible table and changes agree after reload.
+- [x] Save two reviews with different currencies and a new holding. Confirm the chart, accessible table and changes agree after reload.
+
+**M2 verification**
+
+- The worked example reconciles to EUR 6,000 net worth, 60% solvency and 2× liquidity. Calculations treat bank accounts and cash as liquid, include current liabilities in full and use recorded portions for credit and long-term debt. Missing portions make liquidity unavailable. The exact monetary change uses integer arithmetic even across opposite signed extremes.
+- [Review history migration](../supabase/migrations/20261220152322_review_history.sql) exposes frozen rows to their owner. All three migrations replay with no declarative schema differences.
+- The Angular suite has 30 passing tests and local pgTAP has 36 passing checks. Production build passes within the initial bundle budget. Chrome exercised an empty dashboard, one review, multiple unevenly spaced dates, a backdated save, currency switching, narrow layouts, reopening snapshots and returning to Overview. Axe reported zero violations across five dashboard states. Synthetic users and data were removed.
+- Changes are local and pending commit. Hosted deployment is tracked in M8.
 
 ## M3 Review history
 
 [Review workflow](../docs/fish-app-v1.md#net-worth-review) · [Annual release criteria](../docs/fish-app-technical-design.md#two-week-delivery-target)
 
-- [ ] **T14 · Carry forward dated estimates** — T09, T13. `review/review.{ts,html,spec.ts}`, `review/holding-row.{ts,html}`.
+- [x] **T14 · Carry forward dated estimates** — T09, T13. `review/review.{ts,html,spec.ts}`, `review/holding-row.{ts,html}`.
   - Mark retained values with their original dates. Allow explicit revaluation at the same amount. Refresh eligible rows on a date change while protecting unsaved edits.
   - Verify carrying a value creates no new valuation, confirming it anew records the new date and a historical draft never silently adopts a later value.
-- [ ] **T15 · Close holdings in a review** — T14. Database change `review_closures`.
+- [x] **T15 · Close holdings in a review** — T14. Database change `review_closures`.
   - Persist final amount and closure date atomically with the review. Expose owner-scoped history through the T05 reads. Exclude closed holdings from subsequent active lists and preserve existing snapshots.
   - Verify a repaid loan with zero remaining, a review before closure and rollback of an invalid closure. Check cross-owner attempts.
 
 **Checkpoint F**
 
-- [ ] Inspect a holding before and after closure via local API reads. Compare the saved items of the original review field by field.
+- [x] Inspect a holding before and after closure via local API reads. Compare the saved items of the original review field by field.
 
-- [ ] **T16 · Expose closure and audit details** — T15. `review/holding-row.{ts,html,spec.ts}`, `review/review-service.ts`, `review/review.ts`.
+- [x] **T16 · Expose closure and audit details** — T15. `review/holding-row.{ts,html,spec.ts}`, `review/review-service.ts`, `review/review.ts`.
   - Record the final amount and date inline. Show accessible history with previous and new amounts, effective dates and save times.
   - Close a loan through the UI and revisit the earlier snapshot. Check debt totals and the next draft.
-- [ ] **T17 · Exercise retries and historical ordering** — T16. `supabase/tests/review_history.sql`, `review/review-service.spec.ts`, `review/review.spec.ts`.
+- [x] **T17 · Exercise retries and historical ordering** — T16. `supabase/tests/review_history.sql`, `review/review-service.spec.ts`, `review/review.spec.ts`.
   - Cover simultaneous identical requests, a lost response, invalid nested references, same-day saves and out-of-order reviews with synthetic data.
   - Race two local client requests using the same key. Confirm one review, one set of entries and intact history. Reload the latest dashboard after inserting an older review.
 
 **Checkpoint G · Annual review candidate**
 
-- [ ] Review every holding type, add an item, carry an estimate, close a debt and inspect both currencies. Run M8 for this candidate before real use.
+- [x] Review every holding type, add an item, carry an estimate, close a debt and inspect both currencies.
+
+- [ ] Complete [M8](plan.md#task-index) for this candidate before using real data.
+
+**Independent M2 review and M3 verification**
+
+- A stale browser draft could omit a newly added holding or overwrite a newer valuation. The browser now submits its original entry IDs and the database checks them under the owner lock after resolving retries. A save that finishes during navigation refreshes Overview.
+- The dashboard and saved review distinguish carries from same-day confirmations. They preserve any explicitly recorded historical portion due for current liabilities. New current liabilities are due in full. The chart uses integer minor units with dated, exact tooltips. Added holdings are identified in the breakdown even when names match.
+- [Review closures](../supabase/migrations/20261220211125_review_closures.sql) adds owner-scoped balance history and atomic closure. Repaid debts require zero. Final asset balances remain visible in history and are excluded from the closing review's totals. The closure date must be on or after the last valuation and no later than the review date.
+- Local verification passed with `npm test -- --watch=false` (36 tests), `npm run build` and `npx supabase test db supabase/tests` (63 checks). All four migrations replayed without schema differences. Two local clients submitted the same key and produced one review and nine entries. Tests covered lost responses, invalid references, rollback, owner isolation, backdating and same-day ordering.
+- In Chrome, a synthetic review covered every category in EUR and DZD, an added item with a duplicate name, a carried estimate, a fresh confirmation and repayment of a loan. The original API snapshot matched field by field. The loan appeared before its closure date and disappeared on that date. Reloading after an older save preserved the latest totals. Axe reported no violations in the tested desktop and mobile states. Synthetic accounts were removed.
+- T17 is complete. Changes are local and pending commit. Hosted migration, deployment and restore verification remain in M8.
 
 ## M4 Paycheck plan
 
 [Monthly paycheck budget](../docs/fish-app-v1.md#monthly-paycheck-budget)
 
-- [ ] **T18 · Calculate available pay** — T02. Unit `shared/paycheck.ts`.
+- [x] **T18 · Calculate available pay** — T02. Unit `shared/paycheck.ts`.
   - Prefer received pay including zero, otherwise expected pay. Deduct a separately paid annual tax reserve divided by 12 once. Resolve the rounding default and show remaining money or overage.
   - Verify €2,000 after reserve less €1,850 leaves €150. Test missing income, received zero, fractional reserve, exact allocation and overage.
-- [ ] **T19 · Calculate optional targets** — T18. Unit `shared/budget-targets.ts`.
+- [x] **T19 · Calculate optional targets** — T18. Unit `shared/budget-targets.ts`.
   - Allow adjustable targets totaling 100% of pay after reserve. Include required debt in needs and extra repayment with savings. Keep editable plan values independent.
   - Verify €2,000 yields €1,000, €600 and €400. Check exact targets, uneven minor units, invalid splits and disabled targets.
-- [ ] **T20 · Persist a monthly plan** — T18, T19. Database change `monthly_budgets`.
+- [x] **T20 · Persist a monthly plan** — T18, T19. Database change `monthly_budgets`.
   - Create `monthly_budgets`, `budget_lines`, owner-scoped reads and atomic `save_budget`. Keep a unique owner/month, currency, both pay fields, reserve, targets, planned lines and nullable actuals. Protect existing actuals on plan edits.
   - Verify repeat saves, simultaneous creates, foreign line IDs, one invalid line and an independent month. Check no partial writes.
 
 **Checkpoint H**
 
-- [ ] Reopen the worked plan through the local API and compare every persisted input with the calculations.
+- [x] Reopen the worked plan through the local API and compare every persisted input with the calculations.
 
-- [ ] **T21 · Load and save by month** — T20. Unit `budget/budget-service.ts`.
+- [x] **T21 · Load and save by month** — T20. Unit `budget/budget-service.ts`.
   - Map typed monthly plans, distinguish empty from failed reads and keep drafts on save errors. Protect the current month from stale responses.
   - Switch rapidly between two months and simulate a failed save. Verify the selected month and all draft fields survive.
-- [ ] **T22 · Edit allocations** — T19. `budget/allocations.{ts,html,spec.ts}`.
+- [x] **T22 · Edit allocations** — T19. `budget/allocations.{ts,html,spec.ts}`.
   - Support editable categories for essentials, discretionary and occasional spending, asset purchases, separately paid taxes, debt and savings. Display live amounts left or over and optional target differences in text.
   - Add, change and remove rows by keyboard. Toggle targets and check the draft amounts and reserve remain correct.
-- [ ] **T23 · Open Budget from navigation** — T07, T21, T22. `app.routes.ts`, `auth/signed-in-layout.ts`, `budget/budget.{ts,html,spec.ts}`.
+- [x] **T23 · Open Budget from navigation** — T07, T21, T22. `app.routes.ts`, `auth/signed-in-layout.ts`, `budget/budget.{ts,html,spec.ts}`.
   - Add protected lazy `/budget`, default to the current month, support a blank plan, expected and received net pay, currency, reserve, target controls and allocation editor. Expose the calculation inputs.
   - Save the T18 example and refresh. Replace expected pay with a lower received amount and check the overage. Verify direct links and session expiry.
 
 **Checkpoint I**
 
-- [ ] Plan a paycheck from an empty month, turn off targets, reopen it and reconcile the displayed amount with persisted rows.
+- [x] Plan a paycheck from an empty month, turn off targets, reopen it and reconcile the displayed amount with persisted rows.
+
+**M4 verification**
+
+- Pay uses received income when present, including zero, and otherwise expected income. Tax reserve is rounded half up per month. Whole-percentage targets use the largest fractional remainder to preserve the exact amount available. Occasional and asset purchases default to wants through their allocation types. Required debt and separate taxes count as needs. Savings and extra debt share the third target.
+- [Monthly budgets migration](../supabase/migrations/20261220212141_monthly_budgets.sql) adds owner-scoped reads and atomic versioned saves. Each owner/month is unique. Identical retries return the version already saved, and stale drafts are rejected. Plan edits preserve existing actuals including zero. Lines with actuals cannot be deleted, and currency cannot change once any actual is reported.
+- Local verification passed with 48 Angular tests, 94 pgTAP checks, a production build and a five-migration replay without schema differences. Database tests cover invalid and foreign lines, target splits, rollback, safe sums, retries and actuals preservation.
+- Chrome verified an empty month, keyboard add/remove, the worked example with EUR 150 left, disabling targets, a committed save with a lost response, refresh of the selected month, and a lower received paycheck with EUR 150 overallocated. Two clients raced to create an independent DZD month and exactly one succeeded. Other-owner reads returned no plan. Axe found no violations in the four tested Budget states, including the 320px layout. Synthetic users and fixtures were removed.
+- T23 is complete. The independent Astra review and corrections are recorded below.
 
 ## M5 Monthly comparison
 
 [Budget review](../docs/fish-app-v1.md#monthly-paycheck-budget)
 
-- [ ] **T24 · Record optional actuals** — T23. Database change `budget_actuals`.
+- [x] **T24 · Record optional actuals** — T23. Database change `budget_actuals`.
   - Update reported lines within the owner's month while preserving original pay and plan figures. Accept null and explicit zero. Reject unrelated lines and attempts to overwrite derived savings.
   - Verify clearing a report, setting zero and submitting an invalid mixed-owner batch. Compare original plans before and after.
-- [ ] **T25 · Compare reported categories** — T24, T13. Unit `shared/budget-comparison.ts`, `budget/budget-service.ts`, `budget/budget.{ts,html}`.
+- [x] **T25 · Compare reported categories** — T24, T13. Unit `shared/budget-comparison.ts`, `budget/budget-service.ts`, `budget/budget.{ts,html}`.
   - Use the shared calculation for editable monthly actuals, paired bars, matching table, partial status and variance for reported lines only.
   - Verify €330 groceries against €300 shows €30 over. Leave a second line blank, then report zero. Reload both states.
 
 **Checkpoint J**
 
-- [ ] Confirm that missing data has no variance or implied zero bar and the original plan survives edits.
+- [x] Confirm that missing data has no variance or implied zero bar and the original plan survives edits.
 
-- [ ] **T26 · Summarize the month on Overview** — T25. `dashboard/overview/overview.{ts,html,spec.ts}`, `budget/budget.ts`.
+- [x] **T26 · Summarize the month on Overview** — T25. `dashboard/overview/overview.{ts,html,spec.ts}`, `budget/budget.ts`.
   - Share pure comparison logic across both screens. Show pay, allocation and reported comparisons with month, currency, partial status and links to the relevant Budget view.
   - Verify a partially reported month and an empty month. Follow the overage link and compare the same rows.
-- [ ] **T27 · Start from last month** — T25. `budget/budget.{ts,html,spec.ts}`, `budget/budget-service.ts`, its spec.
+- [x] **T27 · Start from last month** — T25. `budget/budget.{ts,html,spec.ts}`, `budget/budget-service.ts`, its spec.
   - Offer copy or blank for a new month. Copy categories and planned amounts into independent rows with stable category identifiers for historical comparisons. Start received pay and actuals blank. Preserve an existing destination plan.
   - Copy December into January, change groceries and reload both. Verify a missing prior month still permits budgeting.
 
 **Checkpoint K**
 
-- [ ] Compare reported categories, revise the next plan and reopen the previous month. Verify no historical edits or duplicate plans.
+- [x] Compare reported categories, revise the next plan and reopen the previous month. Verify no historical edits or duplicate plans.
+
+**Independent M4 review and M5 verification**
+
+- The month selector and same-route navigation now share the URL as the source of the active month. Cancelling a switch keeps the draft. Validation identifies the incorrect amount, moves focus to the field and clears the alert on correction. Tests cover required versus extra debt payments at their exact targets.
+- The [actuals migration](../supabase/migrations/20261220213023_budget_actuals.sql) protects a reported line from reclassification and limits report updates to the owner's selected month. The editor locks category and type on reported lines and currency on reported plans. The invoker RPC has column-level update permission on the private table under owner RLS. Saved pay and allocations survive report edits.
+- The comparison includes only reported categories in both totals. Blank amounts have no actual bar or variance. Explicit zero is labeled. Savings reporting comes from M6, so a plan with an unreported savings line remains partial. Copying starts an unsaved draft with the previous currency, categories and planned amounts. The draft starts with empty income, tax reserve and actuals and the default targets.
+- `npm test -- --watch=false` passed 57 tests. `npm run build` passed. `npx supabase test db supabase/tests` passed 117 checks. Six migrations replayed without schema differences. Two local clients retried the same report successfully and a competing plan/report write rejected one stale version.
+- Chrome verified the EUR 300/330 grocery example, blank, zero and cleared amounts after reload, the Overview overage link, independent December to January copying, a missing previous plan and validation focus. Axe reported zero violations on the partial report, Overview and 320px report, and the M2 and M4 regression runs passed. Synthetic accounts were removed.
+- T27 is complete locally and pending commit. Next is T28 after M5 review. Hosted deployment and recovery testing remain in M8.
 
 ## M6 Savings
 

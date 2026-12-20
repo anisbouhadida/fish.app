@@ -1,0 +1,65 @@
+@let values = totals();
+@let unit = currency();
+<h3>Balance breakdown</h3>
+@for (group of values.groups; track group.label) {
+  <details>
+    <summary>
+      <span>{{ group.label }}</span>
+      <strong>{{ money(group.amount, unit) }}</strong>
+    </summary>
+    @for (item of group.items; track item.holding_id) {
+      <div class="item">
+        <span>{{ item.name }}{{ added().includes(item) ? ' · New' : '' }}</span>
+        <span>{{ money(item.amount, unit) }}</span>
+        <small
+          >{{ item.carried ? 'Carried from' : 'Valued' }}
+          {{ item.valuation_date | date: 'd MMM y' }}</small
+        >
+        @if (group.debt) {
+          @let due = portion(item);
+          <small>Due within a year · {{ due === null ? 'Missing' : money(due, unit) }}</small>
+          @if (item.category === 'current_debt' && due !== item.amount) {
+            <small>This review recorded only part of the current liability as due.</small>
+          }
+        }
+      </div>
+    }
+  </details>
+}
+@for (item of values.closed; track item.holding_id) {
+  <p>
+    {{ item.name }} closed {{ item.valuation_date | date: 'd MMM y' }} · Final balance
+    {{ money(item.amount, unit) }} excluded from totals
+  </p>
+}
+<details class="formulas">
+  <summary>How it’s calculated</summary>
+  <h4>Net worth</h4>
+  <p>Assets minus liabilities</p>
+  <p>
+    {{ money(values.assets, unit) }} − {{ money(values.liabilities, unit) }} =
+    {{ money(values.net, unit) }}
+  </p>
+  <h4>Solvency</h4>
+  <p>Net worth divided by assets</p>
+  @if (values.solvency !== null) {
+    <p>
+      {{ money(values.net, unit) }} ÷ {{ money(values.assets, unit) }} =
+      {{ values.solvency | percent: '1.0-2' }}
+    </p>
+  } @else {
+    <p>Unavailable because total assets are zero.</p>
+  }
+  <h4>Liquidity</h4>
+  <p>Liquid assets divided by debt due within a year</p>
+  @if (values.liquidity !== null && values.due !== null) {
+    <p>
+      {{ money(values.liquid, unit) }} ÷ {{ money(values.due, unit) }} =
+      {{ values.liquidity | number: '1.0-2' }}×
+    </p>
+  } @else if (values.due === null) {
+    <p>Unavailable because the amount due within a year is missing for at least one debt.</p>
+  } @else {
+    <p>Unavailable because no debt is due within a year.</p>
+  }
+</details>

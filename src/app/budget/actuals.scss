@@ -1,0 +1,120 @@
+section {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-lowest);
+  border-radius: 1rem;
+}
+h3 {
+  margin: 0;
+}
+p {
+  line-height: 1.5;
+  color: var(--mat-sys-on-surface-variant);
+}
+.status {
+  font-weight: 600;
+  color: var(--mat-sys-on-surface);
+}
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 1.25rem;
+}
+.legend span::before {
+  content: '';
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  background: #66758c;
+  margin-right: 0.4rem;
+}
+.legend span + span::before {
+  background: #005bb6;
+}
+.scroll {
+  overflow: auto;
+  margin: 1rem 0;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+caption {
+  text-align: left;
+  font-weight: 600;
+  padding: 0.75rem 0;
+}
+th,
+td {
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  padding: 0.75rem 0.45rem;
+  text-align: right;
+  overflow-wrap: anywhere;
+  min-width: 6rem;
+}
+th:first-child {
+  text-align: left;
+}
+input {
+  box-sizing: border-box;
+  width: 9rem;
+  padding: 0.65rem;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 0.5rem;
+  font: inherit;
+  text-align: right;
+  color: inherit;
+  background: inherit;
+}
+.over,
+[role='alert'] {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}
+button {
+  display: block;
+  margin-left: auto;
+}
+@media (max-width: 42rem) {
+  .scroll table,
+  .scroll caption,
+  .scroll tbody,
+  .scroll tr,
+  .scroll th {
+    display: block;
+  }
+  .scroll thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .scroll tr {
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+  .scroll th,
+  .scroll td {
+    padding: 0.4rem 0;
+    border: none;
+    min-width: 0;
+  }
+  .scroll td {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .scroll td::before {
+    content: attr(data-label);
+    font-weight: 400;
+    color: var(--mat-sys-on-surface-variant);
+  }
+  .scroll input {
+    justify-self: end;
+    max-width: 100%;
+    min-width: 0;
+  }
+}

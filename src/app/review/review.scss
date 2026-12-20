@@ -93,4 +93,17 @@ li + li {
 }
 .amount {
   text-align: right;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 32rem) {
+  li {
+    gap: 0.6rem;
+  }
+
+  .amount {
+    flex-basis: 100%;
+    text-align: left;
+  }
 }

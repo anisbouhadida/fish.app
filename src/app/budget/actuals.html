@@ -1,0 +1,90 @@
+@let currency = plan().currency;
+@let comparison = result().comparison;
+<section>
+  <h3>Planned and actual amounts · {{ currency }}</h3>
+  <p>Leave unreported amounts blank. Enter zero for a category with no spending.</p>
+  @if (comparison) {
+    <p class="status" aria-live="polite">
+      {{ comparison.status }} · {{ comparison.reported }} of {{ comparison.rows.length }} reported
+    </p>
+    @if (comparison.actual !== null) {
+      <p>
+        Reported categories · {{ money(comparison.planned, currency) }} planned ·
+        {{ money(comparison.actual, currency) }} actual ·
+        <strong>{{ variance(comparison.variance, currency) }}</strong>
+      </p>
+      <div class="legend" aria-hidden="true"><span>Planned</span><span>Actual</span></div>
+      @defer (on immediate) {
+        <app-finance-chart [bars]="comparison.rows" [currency]="currency" />
+      } @error {
+        <p>Chart unavailable. See the amounts below.</p>
+      }
+    }
+  } @else {
+    <p role="alert">{{ result().message }}</p>
+  }
+  <form
+    (submit)="$event.preventDefault(); submit()"
+    [attr.aria-busy]="saving()"
+    (input)="saved.set(false)"
+  >
+    <div class="scroll" tabindex="0" role="region" aria-label="Monthly comparison">
+      <table>
+        <caption>
+          Category comparison ·
+          {{
+            plan().month.slice(0, 7)
+          }}
+          ·
+          {{
+            currency
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Category</th>
+            <th scope="col">Planned</th>
+            <th scope="col">Actual</th>
+            <th scope="col">Difference</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of plan().lines; track line.id; let i = $index) {
+            @let difference = comparison?.rows?.[i]?.variance ?? null;
+            <tr>
+              <th scope="row">{{ line.category }}</th>
+              <td data-label="Planned">{{ money(line.planned, currency) }}</td>
+              <td data-label="Actual">
+                @if (line.kind === 'savings') {
+                  <small>From savings entries</small>
+                } @else {
+                  <input
+                    [id]="'actual-' + i"
+                    [formControl]="fields.at(i)"
+                    inputmode="decimal"
+                    [readOnly]="saving()"
+                    [attr.aria-invalid]="result().index === i"
+                    [attr.aria-label]="'Actual for ' + line.category + ' in ' + currency"
+                    placeholder="Unreported"
+                  />
+                }
+              </td>
+              <td data-label="Difference" [class.over]="difference !== null && difference > 0">
+                {{ comparison ? variance(difference, currency) : '—' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    @if (saved()) {
+      <p role="status">Actuals saved.</p>
+    }
+    <button matButton="filled" type="submit" [disabled]="saving() || !dirty()">
+      {{ saving() ? 'Saving…' : 'Save actuals' }}
+    </button>
+  </form>
+</section>

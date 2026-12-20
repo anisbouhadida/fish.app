@@ -55,13 +55,25 @@ select throws_ok($$select pg_temp.save(jsonb_build_array(jsonb_build_object(
   'P0001', 'Carried balance has changed. Reload the review.', 'obsolete carry is rejected');
 select pg_temp.save(jsonb_build_array(jsonb_build_object('holding_id',holding_id,'amount',0)), '2025-01-01') from original;
 select is((select amount from public.review_balances('2026-03-01') where category='cash'),200::bigint,'same day order survives backdating');
-select is((select amount from public.review_balances('2025-01-01')),0::bigint,'backdated zero');
-select is((select count(*) from public.review_balances('2024-01-01')),0::bigint,'no future leaks');
+select is((select amount from public.review_balances('2025-01-01') where category='cash'),0::bigint,'backdated zero');
+select is((select count(*) from public.review_balances('2024-01-01')
+  where amount is null and entry_id is null and valuation_date is null),2::bigint,
+  'earlier checklist retains both identities without exposing future balances');
+select is((select holding_id from public.review_balances('2024-01-01') where category='cash'),
+  (select holding_id from original),'historical input uses the same holding');
 select is((select amount from public.review_balances(null,(select id from first_save)) where category='cash'),100::bigint,'snapshot unchanged');
 select pg_temp.save(jsonb_build_array(jsonb_build_object('holding_id',holding_id,'entry_id',entry_id)), '2026-04-01')
 from public.review_balances('2026-03-01') where category='cash';
 select is((select count(*) from finance.balance_entries),4::bigint,'carry preserves entry');
 select is((select valuation_date from finance.review_items where review_id=(select id from finance.reviews where review_date='2026-04-01')),date '2026-03-01','carry preserves date');
+select public.save_review('2026-05-01', gen_random_uuid(),
+  '[{"name":"Wallet","category":"cash","currency":"EUR","amount":100}]',
+  'aaaaaaaa-aaaa-4000-8000-000000000002');
+select throws_ok($$select public.save_review('2026-05-01', gen_random_uuid(),
+  '[{"name":"Wallet","category":"cash","currency":"EUR","amount":110}]',
+  'aaaaaaaa-aaaa-4000-8000-000000000002')$$,
+  'P0001', 'Draft already saved', 'editing a committed draft after a lost response cannot duplicate a holding');
+select is((select count(*) from finance.holdings where name='Wallet'),1::bigint,'one wallet');
 set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
 select is((select count(*) from public.review_balances('2026-03-01')),0::bigint,'other owner sees nothing');
 select is((select count(*) from public.review_balances(null,(select id from first_save))),0::bigint,'guessed review hidden');

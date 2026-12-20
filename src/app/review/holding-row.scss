@@ -61,6 +61,9 @@ input[inputmode='decimal'] {
 fieldset > button {
   margin-top: 0.5rem;
 }
+app-balance-history:not(:has([aria-expanded='true'])) {
+  display: inline-block;
+}
 [role='alert'] {
   color: var(--mat-sys-error);
 }

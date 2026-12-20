@@ -20,6 +20,21 @@ export function formatAmount(amount: number): string {
   return digits.slice(0, -2) + '.' + digits.slice(-2);
 }
 
+const wholeUnits = new Intl.NumberFormat('en-GB');
+
+export function displayMoney(
+  amount: number | bigint,
+  currency: Currency | null,
+  signed = false,
+): string {
+  const units = BigInt(amount);
+  const magnitude = units < 0n ? -units : units;
+  const sign = units < 0n ? '−' : signed && units > 0n ? '+' : '';
+  const fraction = (magnitude % 100n).toString().padStart(2, '0');
+  const unit = currency ? currency + ' ' : '';
+  return `${sign}${unit}${wholeUnits.format(magnitude / 100n)}.${fraction}`;
+}
+
 export function sumAmounts(rows: readonly { currency: Currency; amount: number }[]): number {
   let total = 0;
   for (const row of rows) {

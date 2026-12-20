@@ -6,7 +6,7 @@ import { Auth } from './auth';
 @Component({
   imports: [MatButtonModule, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
-    @if (auth.session()) {
+    @if (auth.session(); as session) {
       <nav aria-label="Main">
         <a
           routerLink="/"
@@ -16,6 +16,7 @@ import { Auth } from './auth';
           >Overview</a
         >
         <a routerLink="/review" routerLinkActive="active" ariaCurrentWhenActive="page">Review</a>
+        <a routerLink="/budget" routerLinkActive="active" ariaCurrentWhenActive="page">Budget</a>
         <button matButton type="button" [disabled]="signingOut()" (click)="signOut()">
           Sign out
         </button>
@@ -23,7 +24,10 @@ import { Auth } from './auth';
       @if (error()) {
         <p role="alert">{{ error() }}</p>
       }
-      <router-outlet />
+      <!-- Destroy private views and pending drafts if another tab switches users. -->
+      @for (owner of [session.user.id]; track owner) {
+        <router-outlet />
+      }
     }
   `,
   styles: `
@@ -31,6 +35,7 @@ import { Auth } from './auth';
       display: flex;
       align-items: center;
       gap: clamp(12px, 4vw, 32px);
+      flex-wrap: wrap;
       border-bottom: 1px solid var(--mat-sys-outline-variant);
       margin-bottom: 2rem;
     }

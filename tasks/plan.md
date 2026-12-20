@@ -1,6 +1,6 @@
 # Fish.app V1 implementation plan
 
-M0 turns the [PRD](../docs/fish-app-prd.md#acceptance-criteria), [V1 workflows](../docs/fish-app-v1.md) and [technical design](../docs/fish-app-technical-design.md) into an [ordered checklist](todo.md). Use the checklist to track progress. M1 is complete locally. Continue with T10.
+M0 turns the [PRD](../docs/fish-app-prd.md#acceptance-criteria), [V1 workflows](../docs/fish-app-v1.md) and [technical design](../docs/fish-app-technical-design.md) into an [ordered checklist](todo.md). Use the checklist to track progress. M1–M5 are complete locally. Run M8 before using the annual review with real data. Continue V1 feature work at T28 after M5 review.
 
 ## First usable release
 
@@ -27,7 +27,7 @@ Work in milestone order by default. Pure calculation tests can proceed alongside
 
 - Extend [the lazy routes](../src/app/app.routes.ts) with protected `/review` and `/budget`. Keep `/` for [Overview](../src/app/dashboard/overview/overview.ts). Move its sign-out and session-loss handling into the shared authenticated layout so direct links behave consistently. Reuse [Auth](../src/app/auth/auth.ts) and [SupabaseClient](../src/app/shared/supabase-client.ts).
 - Follow [AGENTS.md](../AGENTS.md) for Angular 22. Use typed reactive forms for drafts, signals for view state and typed feature services for persistence. Keep pure functions under `src/app/shared/`. Each detail view and chart uses the same calculated rows as its headline and readable table. Keep savings and emergency controls reachable from Budget or Overview.
-- Follow [local setup](../README.md#supabase-development) for project `fish`. The schema currently has a placeholder and the generated public types contain no finance objects. Add declarative SQL under `supabase/schemas/`, migrations under `supabase/migrations/` and synthetic pgTAP cases under `supabase/tests/`.
+- Follow [local setup](../README.md#supabase-development) for project `fish`. Keep the generated public types in sync with the review functions. Maintain declarative SQL under `supabase/schemas/`, migrations under `supabase/migrations/` and synthetic pgTAP cases under `supabase/tests/`.
 
 ## Data contracts and failure cases
 

@@ -1,5 +1,6 @@
 @let group = row().form;
 @let source = row().source;
+@let closing = group.controls.closing.value;
 <fieldset
   tabindex="-1"
   [formGroup]="group"
@@ -16,7 +17,11 @@
         @if (source.institution) {
           <span>{{ source.institution }} · {{ source.account_type }}</span>
         }
-        <span>Previous balance · {{ format(source.amount) }} on {{ source.valuation_date }}</span>
+        @if (source.amount !== null) {
+          <span>Previous balance · {{ format(source.amount) }} on {{ source.valuation_date }}</span>
+        } @else {
+          <span>First historical value</span>
+        }
       </div>
     } @else {
       <label
@@ -36,28 +41,70 @@
         </select>
       </label>
     }
-    <label
-      >{{ debt() ? 'Amount owed' : 'Balance' }}
-      <input type="text" inputmode="decimal" formControlName="amount" placeholder="0.00" required />
-    </label>
-    @if (source && carried(row())) {
-      <div class="identity">
-        <span>Carried from {{ source.valuation_date }}</span>
-        <button type="button" matButton (click)="group.markAsDirty()">
-          Confirm for this review
-        </button>
-      </div>
+    @if (closing) {
+      <label
+        >Final balance
+        <input #nextField type="text" inputmode="decimal" formControlName="finalAmount" required />
+      </label>
+      <label
+        >Closure date
+        <input
+          type="date"
+          formControlName="closedOn"
+          [min]="source?.valuation_date ?? ''"
+          [max]="date()"
+          required
+        />
+      </label>
+      <span>{{
+        debt()
+          ? 'Enter zero for a repaid liability.'
+          : 'The final balance stays in history and is excluded from totals.'
+      }}</span>
     } @else {
       <label
-        >Valuation date<input type="date" formControlName="valuationDate" [max]="date()" required
-      /></label>
-    }
-    @if (!source && group.controls.category.value === 'bank') {
-      <label>Institution<input formControlName="institution" required /></label>
-      <label>Account type<input formControlName="accountType" required /></label>
-    }
-    @if (debt()) {
-      <label>Due within a year (optional)<input inputmode="decimal" formControlName="due" /></label>
+        >{{ debt() ? 'Amount owed' : 'Balance' }}
+        <input
+          type="text"
+          inputmode="decimal"
+          formControlName="amount"
+          placeholder="0.00"
+          required
+        />
+      </label>
+      @if (source && carried(row())) {
+        <div class="identity">
+          <span>Carried from {{ source.valuation_date }}</span>
+          <button type="button" matButton (click)="confirmAmount()">Confirm for this review</button>
+        </div>
+      } @else {
+        <label
+          >Valuation date<input
+            #nextField
+            type="date"
+            formControlName="valuationDate"
+            [max]="date()"
+            required
+        /></label>
+      }
+      @if (!source && group.controls.category.value === 'bank') {
+        <label>Institution<input formControlName="institution" required /></label>
+        <label>Account type<input formControlName="accountType" required /></label>
+      }
+      @if (group.controls.category.value === 'current_debt') {
+        @if (source && carried(row()) && source.due !== null && source.due !== source.amount) {
+          <span
+            >Recorded due within a year · {{ format(source.due) }}. Confirming or editing counts the
+            full balance as due.</span
+          >
+        } @else {
+          <span>The full balance is due within a year.</span>
+        }
+      } @else if (debt()) {
+        <label
+          >Due within a year (optional)<input inputmode="decimal" formControlName="due"
+        /></label>
+      }
     }
   </div>
   @if (group.touched && group.invalid) {
@@ -65,9 +112,14 @@
       {{ group.errors?.['message'] || 'Complete the required fields.' }}
     </p>
   }
-  @if (!source) {
+  @if (!source || source.amount === null) {
     <button matButton type="button" (click)="remove.emit()">
       Remove {{ debt() ? 'liability' : 'asset' }}
     </button>
+  } @else {
+    <button matButton type="button" (click)="toggleClosure()">
+      {{ closing ? 'Cancel closure' : debt() ? 'Close liability' : 'Close asset' }}
+    </button>
+    <app-balance-history [holding]="source" />
   }
 </fieldset>

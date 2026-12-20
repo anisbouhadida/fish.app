@@ -5,6 +5,7 @@
       <p>
         {{ saved()[0].review_date }} · {{ saved().length }}
         {{ saved().length === 1 ? 'item' : 'items' }}
+        · Saved {{ saved()[0].saved_at | date: 'd MMM y, HH:mm:ss' }}
       </p>
     </div>
     <a matButton="outlined" routerLink="/review">Start another review</a>
@@ -15,11 +16,26 @@
         <div>
           <strong>{{ item.name }}</strong>
           <p>{{ categories[item.category] }}</p>
+          @if (item.institution) {
+            <p>{{ item.institution }} · {{ item.account_type }}</p>
+          }
         </div>
         <div class="amount">
-          <strong>{{ item.currency }} {{ format(item.amount) }}</strong>
-          <p>Valued {{ item.valuation_date }}</p>
+          <strong>{{ item.currency }} {{ format(item.amount!) }}</strong>
+          @if (item.is_closure) {
+            <p>Closed {{ item.valuation_date }} · Final balance excluded from totals</p>
+          } @else {
+            <p>{{ item.carried ? 'Carried from' : 'Valued' }} {{ item.valuation_date }}</p>
+            @if (item.category in debts) {
+              @let due = amountDue(item);
+              <p>
+                Due within a year ·
+                {{ due === null ? 'Missing' : item.currency + ' ' + format(due) }}
+              </p>
+            }
+          }
         </div>
+        <app-balance-history [holding]="item" />
       </li>
     }
   </ul>
@@ -48,6 +64,19 @@
   } @else {
     <form novalidate (submit)="$event.preventDefault(); submit()" [attr.aria-busy]="saving()">
       <fieldset class="checklist" [disabled]="saving()">
+        @if (unvalued().length) {
+          <section>
+            <h3>Holdings first valued later</h3>
+            <p>
+              Include a holding only if you owned or owed it on this date. Enter its value then.
+            </p>
+            @for (item of unvalued(); track item.holding_id) {
+              <button type="button" matButton (click)="include(item)">
+                Include {{ item.name }} · {{ categories[item.category] }} · {{ item.currency }}
+              </button>
+            }
+          </section>
+        }
         @for (section of sections(); track section.title) {
           <section [id]="section.debt ? 'debt' : 'asset'">
             <div class="section-heading">

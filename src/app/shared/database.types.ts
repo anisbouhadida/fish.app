@@ -9,25 +9,88 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      balance_history: {
+        Args: { p_holding_id: string };
+        Returns: {
+          amount: number;
+          effective_date: string;
+          is_closure: boolean;
+          previous_amount: number;
+          saved_at: string;
+        }[];
+      };
+      get_budget: {
+        Args: { p_month: string };
+        Returns: {
+          annual_tax: number;
+          currency: string;
+          expected_pay: number;
+          lines: Json;
+          month: string;
+          received_pay: number;
+          targets: number[];
+          version: number;
+        }[];
+      };
       review_balances: {
         Args: { p_date: string; p_review_id?: string };
         Returns: {
           account_type: string;
           amount: number;
+          carried: boolean;
           category: string;
           currency: string;
           due: number;
           entry_id: string;
           holding_id: string;
           institution: string;
+          is_closure: boolean;
           name: string;
           review_date: string;
           saved_at: string;
           valuation_date: string;
         }[];
       };
+      review_history: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount: number;
+          carried: boolean;
+          category: string;
+          currency: string;
+          due: number;
+          holding_id: string;
+          is_closure: boolean;
+          name: string;
+          review_date: string;
+          review_id: string;
+          save_order: number;
+          saved_at: string;
+          valuation_date: string;
+        }[];
+      };
+      save_budget: {
+        Args: {
+          p_lines: Json;
+          p_month: string;
+          p_plan: Json;
+          p_request: string;
+          p_version: number;
+        };
+        Returns: number;
+      };
+      save_budget_actuals: {
+        Args: { p_changes: Json; p_month: string; p_request: string; p_version: number };
+        Returns: number;
+      };
       save_review: {
-        Args: { p_date: string; p_items: Json; p_request_id: string };
+        Args: {
+          p_date: string;
+          p_draft_id?: string;
+          p_expected_entries?: string[];
+          p_items: Json;
+          p_request_id: string;
+        };
         Returns: string;
       };
     };

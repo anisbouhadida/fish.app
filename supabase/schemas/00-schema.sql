@@ -28,6 +28,7 @@ create table finance.balance_entries (
   saved_at timestamptz not null default clock_timestamp(),
   save_order bigint generated always as identity,
   previous_amount bigint,
+  is_closure boolean not null default false,
   amount bigint not null check (amount between 0 and 9007199254740991),
   due bigint check (due between 0 and amount),
   foreign key (owner_id, holding_id) references finance.holdings (owner_id, id),
@@ -44,7 +45,9 @@ create table finance.reviews (
   saved_at timestamptz not null default clock_timestamp(),
   save_order bigint generated always as identity,
   request_id uuid not null,
+  draft_id uuid,
   request_items jsonb not null,
+  unique (owner_id, draft_id),
   unique (owner_id, request_id),
   unique (owner_id, id)
 );
@@ -68,6 +71,8 @@ create table finance.review_items (
     references finance.balance_entries (owner_id, holding_id, id)
 );
 
+create index snapshots_by_entry on finance.review_items (owner_id, entry_id);
+
 alter table finance.holdings enable row level security;
 alter table finance.balance_entries enable row level security;
 alter table finance.reviews enable row level security;
@@ -84,3 +89,4 @@ create policy own_items on finance.review_items to authenticated
 
 grant select, insert on finance.holdings, finance.balance_entries,
   finance.reviews, finance.review_items to authenticated;
+grant update (closed_on) on finance.holdings to authenticated;

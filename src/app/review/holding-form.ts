@@ -1,6 +1,7 @@
 import { FormControl, FormGroup } from '@angular/forms';
 import { Currency, formatAmount, parseAmount } from '../shared/money';
-import { Category, debts, Holding, ReviewItem } from './review-service';
+import { Category, debts } from '../shared/holding-category';
+import { Holding, ReviewItem } from './review-service';
 
 function field<T>(value: T) {
   return new FormControl(value, { nonNullable: true });
@@ -13,9 +14,12 @@ export function createHolding(category: Category, date: string, source?: Holding
     currency: field<Currency>(source?.currency ?? 'EUR'),
     institution: field(source?.institution ?? ''),
     accountType: field(source?.account_type ?? ''),
-    amount: field(source ? formatAmount(source.amount) : ''),
+    amount: field(source?.amount != null ? formatAmount(source.amount) : ''),
     due: field(source?.due != null ? formatAmount(source.due) : ''),
     valuationDate: field(date),
+    closing: field(false),
+    finalAmount: field(''),
+    closedOn: field(date),
   };
   const form = new FormGroup(controls, {
     validators: () => {
@@ -27,13 +31,31 @@ export function createHolding(category: Category, date: string, source?: Holding
       ) {
         return { message: 'Enter the institution and account type.' };
       }
-      if (!controls.valuationDate.value || controls.valuationDate.value > date) {
+      const closing = controls.closing.value;
+      if (
+        closing &&
+        (!source?.valuation_date ||
+          controls.closedOn.value < source.valuation_date ||
+          controls.closedOn.value > date)
+      ) {
+        return { message: 'Choose a closure date between the last valuation and this review.' };
+      }
+      if (!closing && (!controls.valuationDate.value || controls.valuationDate.value > date)) {
         return { message: 'Choose a valuation date on or before the review.' };
       }
       try {
-        const amount = parseAmount(controls.amount.value);
+        const amount = parseAmount(closing ? controls.finalAmount.value : controls.amount.value);
         if (amount === null) return { message: 'Enter the amount, including zero if applicable.' };
-        if (Object.hasOwn(debts, value) && (parseAmount(controls.due.value) ?? 0) > amount) {
+        if (closing) {
+          return Object.hasOwn(debts, value) && amount !== 0
+            ? { message: 'A repaid liability must have a final balance of zero.' }
+            : null;
+        }
+        if (
+          Object.hasOwn(debts, value) &&
+          value !== 'current_debt' &&
+          (parseAmount(controls.due.value) ?? 0) > amount
+        ) {
           return { message: 'The portion due cannot exceed the outstanding amount.' };
         }
       } catch {
@@ -50,17 +72,32 @@ export function createHolding(category: Category, date: string, source?: Holding
 export type HoldingRow = ReturnType<typeof createHolding>;
 
 export function isCarried(row: HoldingRow) {
-  return !!row.source && row.form.pristine;
+  return row.source?.amount != null && !row.form.controls.closing.value && row.form.pristine;
 }
 
 export function reviewItem(row: HoldingRow): ReviewItem {
   const { source, form } = row;
-  if (source && isCarried(row)) return { holding_id: source.holding_id, entry_id: source.entry_id };
+  if (source?.entry_id && isCarried(row))
+    return { holding_id: source.holding_id, entry_id: source.entry_id };
   const value = form.getRawValue();
+  if (source && value.closing) {
+    return {
+      holding_id: source.holding_id,
+      is_closure: true,
+      valuation_date: value.closedOn,
+      amount: parseAmount(value.finalAmount) ?? undefined,
+      due: Object.hasOwn(debts, value.category) ? 0 : null,
+    };
+  }
   const amounts = {
     valuation_date: value.valuationDate,
     amount: parseAmount(value.amount) ?? undefined,
-    due: Object.hasOwn(debts, value.category) ? parseAmount(value.due) : null,
+    due:
+      value.category === 'current_debt'
+        ? parseAmount(value.amount)
+        : Object.hasOwn(debts, value.category)
+          ? parseAmount(value.due)
+          : null,
   };
   if (source) return { ...amounts, holding_id: source.holding_id };
   return {

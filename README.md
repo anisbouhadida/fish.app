@@ -42,4 +42,24 @@ The production build is a static Angular SPA in `dist/fish-app/browser`. The Clo
 
 Sign in and choose **Review net worth**. Select a date before editing, add assets and liabilities, then choose **Save review**. The saved page has a reloadable link. On a subsequent review, untouched amounts retain their valuation dates. Choose **Confirm for this review** to record an unchanged amount with a fresh date.
 
-`review_balances` reads a dated checklist or a saved snapshot. `save_review` writes the snapshot and changed balances in a single transaction. Retrying the same draft after a failed response reuses its request ID.
+Select **Close asset** or **Close liability** on an existing holding to record a final balance and closure date. Repaid liabilities require a final zero. The closing review keeps the final amount for reference and excludes it from net worth. Record any transferred proceeds in the receiving account. Drafts before the closure date still show the holding. Saved reviews remain unchanged.
+
+Choose **Balance history** on an active or saved holding to see all recorded updates, including effective dates, save times, and previous and new amounts. Carrying a balance leaves its original entry intact.
+
+`review_balances` reads a dated checklist or a saved snapshot. `balance_history` lists the owner’s updates for one holding. `save_review` writes the snapshot and changed balances in a single transaction. If another save changed the checklist, reload before editing again. Retrying the same draft after a failed response reuses its request ID.
+
+## Net worth overview
+
+The Overview displays the latest saved review for the selected currency, with assets, liabilities and changes from the preceding review in that currency. Expand the balance breakdown to see each holding and its valuation date. Current liabilities count in full toward debt due within a year. Earlier reviews with an explicit partial amount keep that recorded input. Open credit and long-term debts use their recorded portions due. Liquidity is unavailable when a required portion is missing or the denominator is zero.
+
+The history chart and table use frozen review items returned by `review_history`. Select a review date in the table to reopen the saved snapshot.
+
+## Monthly budget
+
+Open **Budget** and select a month. A month link can be reopened at `/budget?month=YYYY-MM`. Enter expected and optional received take-home pay, an optional annual tax reserve, and editable allocations. The monthly reserve is rounded to the nearest minor unit (half up). Received pay, including zero, takes precedence over expected pay. The optional targets default to 50/30/20 and use available pay after the reserve.
+
+Save to reopen the plan later. Each month has one currency and one owner-scoped plan. The database saves the header and lines together and rejects conflicting edits. For an empty month, choose **Copy last month** before entering any values to reuse the previous currency, categories and planned amounts. The new draft starts with blank income, reserve and actuals and the default 50/30/20 targets.
+
+Open **Budget → Actuals** to compare reported amounts with the saved plan. Leave an amount blank when unknown, enter zero for no spending, or clear a prior amount and save to remove its report. The chart and table show each category. The totals compare only categories with reported amounts. Savings actuals are reserved for the savings entries in M6.
+
+A reported amount locks that line’s category and type. Clear the amount and save before reclassifying the line. The plan currency is locked while any report exists. Use **Last month** on Overview or select a month to inspect allocations and follow an overage link to the corresponding report.
