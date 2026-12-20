@@ -1,12 +1,17 @@
 {
-  "name": "personal-finance",
+  "name": "fish-app",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "configure": "node --env-file-if-exists=.env.local scripts/generate-environment.mjs",
+    "prestart": "npm run configure",
+    "prebuild": "npm run configure",
+    "prewatch": "npm run configure",
+    "pretest": "npm run configure"
   },
   "private": true,
   "packageManager": "npm@11.19.1",
@@ -30,6 +35,7 @@
     "@angular/compiler-cli": "^22.2.0",
     "jsdom": "^30.0.0",
     "prettier": "^3.8.1",
+    "supabase": "^3.7.0",
     "typescript": "~6.0.2",
     "vitest": "^5.0.0",
     "wrangler": "^4.176.0"

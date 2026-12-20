@@ -53,3 +53,6 @@ Thumbs.db
 .wrangler/
 supabase/.temp/
 supabase/.branches/
+
+# Generated Angular public configuration
+/src/environments/environment.generated.ts

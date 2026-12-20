@@ -1,0 +1,18 @@
+section {
+  max-width: 24rem;
+  margin: 3rem auto;
+}
+
+form {
+  display: grid;
+  gap: 1rem;
+}
+
+h2 {
+  font: var(--mat-sys-headline-medium);
+}
+
+.error {
+  color: var(--mat-sys-error);
+  margin: 0;
+}

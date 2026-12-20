@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "personal-finance": {
+    "fish-app": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -59,10 +59,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "personal-finance:build:production"
+              "buildTarget": "fish-app:build:production"
             },
             "development": {
-              "buildTarget": "personal-finance:build:development"
+              "buildTarget": "fish-app:build:development"
             }
           },
           "defaultConfiguration": "development"

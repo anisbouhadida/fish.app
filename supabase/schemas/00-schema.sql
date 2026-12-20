@@ -1,0 +1,1 @@
+-- Declarative application schema. Add finance tables here as features are implemented.

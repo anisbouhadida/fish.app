@@ -1,0 +1,1 @@
+-- Local synthetic fixtures will be added with the finance tables.

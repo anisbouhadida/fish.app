@@ -1,6 +1,6 @@
-# Personal Finance V1
+# Fish.app V1
 
-V1 has two main actions. **Review net worth** when balances need a refresh, typically every six to twelve months. **Plan this month's pay** when salary arrives, then optionally compare the plan with the month's actual totals. Savings can be recorded by destination and purpose as part of the monthly workflow. See the [app brief](personal-finance-app-brief.md) and [product requirements](personal-finance-prd.md).
+V1 has two main actions. **Review net worth** when balances need a refresh, typically every six to twelve months. **Plan this month's pay** when salary arrives, then optionally compare the plan with the month's actual totals. Savings can be recorded by destination and purpose as part of the monthly workflow. See the [app brief](fish-app-brief.md) and [product requirements](fish-app-prd.md).
 
 ## Net worth review
 

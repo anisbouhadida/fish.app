@@ -1,6 +1,6 @@
-# Personal finance app brief
+# Fish.app brief
 
-The app helps me answer three questions. What do I own and owe today? How should I allocate this month's pay? Over time, am I earning, spending, saving, and building wealth?
+Fish.app helps me answer three questions. What do I own and owe today? How should I allocate this month's pay? Over time, am I earning, spending, saving, and building wealth?
 
 ## How I use it
 
@@ -22,4 +22,4 @@ The app follows the course's planning cycle. Take a snapshot of what you own and
 
 Use the tasks as screen labels, such as **Review net worth** and **Plan this month's pay**. Show the answer for the task first and put formulas, detailed ratios, and the dates behind the figures alongside it. Explain when a figure is based on a plan, a reported amount, or an estimate.
 
-See the [product requirements](personal-finance-prd.md) for scope and acceptance criteria and the [V1 spec](personal-finance-v1.md) for workflow and calculation details. The product draws on the three reviewed workbooks and the [course notes](knowledge/).
+See the [product requirements](fish-app-prd.md) for scope and acceptance criteria and the [V1 spec](fish-app-v1.md) for workflow and calculation details. The product draws on the three reviewed workbooks and the [course notes](knowledge/).

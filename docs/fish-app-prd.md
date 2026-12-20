@@ -1,4 +1,4 @@
-# Personal Finance App PRD
+# Fish.app PRD
 
 ## Goal
 
@@ -52,4 +52,4 @@ Use plain-language labels such as **Left to allocate**, **Over plan**, and **Mon
 6. I can see the emergency fund coverage and shortfall from my designated balance and expense baseline. The app can calculate these figures without transaction history.
 7. I can inspect how the app calculated a headline amount and tell which inputs I entered, which came from an older review, and which are missing. A transfer between holdings changes where the money is shown and leaves total net worth and income unchanged when there are no fees or valuation changes.
 
-The [app brief](personal-finance-app-brief.md) describes the product direction. The [V1 spec](personal-finance-v1.md) defines the workflows and workbook-derived calculations. The [technical design](personal-finance-technical-design.md) covers platform choices and the two-week delivery target.
+The [app brief](fish-app-brief.md) describes the product direction. The [V1 spec](fish-app-v1.md) defines the workflows and workbook-derived calculations. The [technical design](fish-app-technical-design.md) covers platform choices and the two-week delivery target.

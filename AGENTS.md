@@ -2,7 +2,9 @@
 
 ## Project Structure
 
-Start with the [PRD](docs/personal-finance-prd.md) for scope, the [V1 spec](docs/personal-finance-v1.md) for workflows and calculations, and the [technical design](docs/personal-finance-technical-design.md) for stack decisions. The original course notes live in `docs/knowledge/`.
+Use **Fish.app** as the product name and `fish-app` as the package, Angular project, and Cloudflare Worker identifier. The local Supabase project ID is `fish`.
+
+Start with the [PRD](docs/fish-app-prd.md) for scope, the [V1 spec](docs/fish-app-v1.md) for workflows and calculations, and the [technical design](docs/fish-app-technical-design.md) for stack decisions. The original course notes live in `docs/knowledge/`.
 
 Organize Angular features under `src/app/` by auth, review, dashboard, and budget. Keep shared money calculations separate from UI and Supabase calls. Place unit tests beside their source and database migrations in `supabase/migrations/`.
 
@@ -25,7 +27,7 @@ Name colocated unit tests `*.spec.ts`. Use the worked examples in the V1 spec to
 
 ## Commits and Pull Requests
 
-No Git history is available in this workspace. Use short, imperative commit subjects such as `Add dated balance reviews`. In pull requests, describe the workflow affected, report verification, and flag migration or configuration changes. Link the relevant issue when one exists and include screenshots for visible UI changes.
+Use short, imperative commit subjects such as `Add dated balance reviews`. In pull requests, describe the workflow affected, report verification, and flag migration or configuration changes. Link the relevant issue when one exists and include screenshots for visible UI changes.
 
 ## Security
 
