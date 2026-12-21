@@ -2,6 +2,8 @@
 
 Fish.app is a private personal finance application built with Angular 22. See the [PRD](docs/fish-app-prd.md), [V1 spec](docs/fish-app-v1.md), and [technical design](docs/fish-app-technical-design.md) for the planned workflows and architecture.
 
+The [hosted application](https://fish-app.anisbouhadida-dev.workers.dev/) requires an owner login. In the linked production project, open **Authentication → Users → Add user → Create new user**. Enter the owner's email and a unique password and confirm the account. Keep public sign-ups disabled. The local account and the release test identity are separate from the permanent hosted login.
+
 ## Development
 
 Use Node.js 24 LTS (24.15.0 or later within 24.x).
@@ -20,7 +22,7 @@ Apply pending migrations to the running local stack with `npx supabase migration
 
 Keep Supabase configuration, migrations, declarative schemas, Edge Functions, and synthetic seed data under `supabase/` in version control. Local CLI state such as `supabase/.temp/` and files containing secrets, including `supabase/functions/.env`, are ignored. For CLI usage, run `npx supabase --help` or read the [Supabase local development guide](https://supabase.com/docs/guides/local-development).
 
-Local development uses the Docker stack; hosted changes require an approved migration and configuration push. Before a future hosted build, provide the hosted project URL and publishable key to the build environment.
+Local development uses the Docker stack. Review and approve the target, migrations and configuration before every hosted push. Never copy hosted credentials into local fixtures or source control.
 
 ## Run and verify
 
@@ -66,8 +68,55 @@ A reported spending amount locks that line’s category, type and planned amount
 
 ## Savings
 
-Open **Budget → Savings** and choose a month. Select a bank account, investment, cash or gold holding open at month end. Enter a positive amount in its currency, choose contribution, withdrawal or interest, and optionally add a purpose. You can record activity without a budget plan. If a save cannot be confirmed, retry the same draft to avoid recording it twice.
+Open **Budget → Savings** and choose a month. Select a bank account, investment, cash or gold holding open at month end. Enter a positive amount in its currency, choose contribution, withdrawal or interest, and optionally add a purpose. You can record activity without a budget plan. If a save cannot be confirmed, retry the same draft to avoid recording it twice. If an edited retry finds a previously saved entry, check the report before starting a new one. A holding must stay open through the end of its last recorded savings month.
 
 Budget and Overview show monthly net savings by currency against the combined savings allocations. Withdrawals reduce contributions. Interest appears separately. With only interest or no entries, net savings remain unreported. Expand the breakdowns in Savings to see monthly and annual totals by destination and purpose.
 
 Update balances in **Review**. Moving existing savings between holdings or revaluing gold changes the balances you report there. Record a contribution only when setting aside new money.
+
+## Emergency fund
+
+Open **Budget → Emergency fund** for a saved plan with spending categories. Choose expenses you would keep paying during an interruption and set a target in whole months. The default is six. The plan method works without any actuals. The median method uses earlier budgets in the same currency where every selected expense has an actual, including zero. Expand **How it’s calculated** to see which months qualified.
+
+Settings apply across budgets in the same currency. **Copy last month** retains category identity even when you rename an expense. If a selected expense is missing, review the selection before saving.
+
+Enter only the portion of each bank or cash balance you can use for emergencies. The database uses the browser’s time zone to determine today’s date, even when viewing an earlier budget. Closed holdings and portions above the available balance are excluded until corrected. Saving the settings leaves balances and savings entries unchanged.
+
+**Plan savings** opens the selected month’s editable Emergency fund allocation or starts a blank one. Choose an amount and save the plan. Record actual contributions separately in **Savings**.
+
+## Release and recovery
+
+Run the local stack and the checks above, followed by the two release checks below. Use OpenSSL with CMS and AES-256-GCM support and Docker with the local `supabase_db_fish` container. Keep the repository root as the working directory.
+
+```sh
+npm run verify:api
+npm run verify:recovery
+```
+
+The [API check](scripts/verify-data-api.mjs) requires the local API on port 54321. It provisions two synthetic Auth users, checks each exposed application function and removes those users and their rows. The [recovery rehearsal](scripts/rehearse-recovery.mjs) creates two uniquely named disposable databases inside the local container. It upgrades annual fixtures, encrypts a finance-only data dump, replays all migrations into the other database and remaps the owner while restoring. It compares counts and reports, checks isolation, writes a new review and removes its databases and temporary files. The rehearsal uses a minimal Auth identity table. The API check covers real Supabase Auth.
+
+### Back up and restore owner data
+
+1. After real reviews and before schema changes, record the migration revision and owner UUID privately. In a protected directory outside the checkout, use a restricted file creation mask such as `umask 077`. Use a trusted recovery certificate whose private key is backed up separately. Test the certificate and key before relying on them.
+2. Export the linked project's `finance` data with COPY and sequence state. The example assumes `BACKUP` is a fresh absolute filename and `CERT` points to the public recovery certificate. Run from the linked checkout. The encrypted pre-launch public schema backup predates the finance tables and cannot recover later reviews.
+
+   ```sh
+   set -o pipefail
+   npx supabase db dump --remote --schema finance --data-only --use-copy |
+     openssl cms -encrypt -binary -aes-256-gcm -outform DER -out "$BACKUP" "$CERT"
+   ```
+
+3. Verify successful exit of both commands. Decrypt into a private temporary file on an encrypted volume. Confirm authenticated decryption succeeds before executing any SQL. Keep the original encrypted backup intact.
+
+   ```sh
+   openssl cms -decrypt -binary -inform DER -in "$BACKUP" -recip "$CERT" -inkey "$KEY" -out "$RESTORE_SQL"
+   ```
+
+4. Apply the matching migrations to an empty disposable Supabase project. Restore the owner using a supported Auth backup or provision a replacement through Auth administration. For a replacement, remap only the original UUID in the `owner_id` column of each finance COPY block, preserving all other IDs, text and sequence values. The rehearsal's `remap` function demonstrates the single-owner check. Stop for unexpected owners or a different dump format.
+5. Inspect the SQL, confirm the target is disposable and use `psql -X -v ON_ERROR_STOP=1 --single-transaction -d "$RESTORE_DB" -f "$RESTORE_SQL"` with a protected connection configuration. Compare table counts, dated snapshots, budgets, reported zeroes, savings and emergency portions. Verify a second identity cannot read or change the restored records. Check the next save, remove plaintext and release the recovery environment when finished. Require a separate reviewed cutover before changing production.
+
+### Publish or roll back the frontend
+
+Use a clean build directory with only the hosted `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` as application configuration. Run `npm ci`, `npm run build` and `node scripts/verify-build.mjs --hosted` with the linked project reference available. The build checks asset types and common credential patterns and generates Cloudflare [static asset headers](https://developers.cloudflare.com/workers/static-assets/headers/). Review the resulting bundle, then run `npx wrangler deploy --dry-run`. After approval and database checks, deploy with `npx wrangler deploy`. Record the Worker version and test sign-in, deep links, retry, reload and sign-out.
+
+For a regression, select a known compatible Worker version from `npx wrangler deployments list` and use the [Cloudflare rollback procedure](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/). On a first deployment with no previous Worker version, rebuild a tested compatible client with hosted public configuration and redeploy it. Keep the migrated database in place. Recheck saved snapshots and monthly reports before reopening the app.

@@ -1,6 +1,6 @@
 # Fish.app V1 implementation plan
 
-M0 turns the [PRD](../docs/fish-app-prd.md#acceptance-criteria), [V1 workflows](../docs/fish-app-v1.md) and [technical design](../docs/fish-app-technical-design.md) into an [ordered checklist](todo.md). Use the checklist to track progress. M1–M6 are complete locally. Run M8 before using the annual review with real data. Continue V1 feature work at T32 after M6 review.
+M0 turns the [PRD](../docs/fish-app-prd.md#acceptance-criteria), [V1 workflows](../docs/fish-app-v1.md) and [technical design](../docs/fish-app-technical-design.md) into an [ordered checklist](todo.md). Use the checklist to track progress. The full V1 candidate is deployed. See the [M8 release record](todo.md#m8-release-record) for verification, recovery and the permanent owner handoff.
 
 ## First usable release
 
@@ -40,11 +40,11 @@ Work in milestone order by default. Pure calculation tests can proceed alongside
 | A plan loses its original figures   | Save one header and its lines per owner and calendar month atomically via `save_budget`. Copy planned values into independent rows. Limit actuals edits to reported fields.                                                               | Load two months, revise the second, then verify the first. Fail one line and reload the full prior version.                    |
 | Savings counted twice               | Derive reported savings from entries by month and currency. Preserve holdings as manual valuations. Count only designated accessible portions toward emergency coverage.                                                                  | Transfer €200, revalue gold and record interest separately. Check income, contributions, coverage and net worth independently. |
 
-## Decisions to confirm during implementation
+## Implementation decisions
 
-T04, T18 and T29 use the defaults below. The T32 median rule remains a proposal. Resolve each before its listed task and record any change in the relevant spec.
+T04, T18, T29 and T32 use the defaults below. For an even count, the median of monthly sums rounds a half minor unit up.
 
-| Before | Question                                           | Proposed behavior                                                                                                                                                                          |
+| Before | Question                                           | Adopted behavior                                                                                                                                                                           |
 | ------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | T04    | Which balances belong in a backdated review?       | Offer the latest entry effective on or before the selected date. Require explicit historical input for an item with only later values if included. Order same-day reviews by save order.   |
 | T18    | How should fractional minor units be allocated?    | Round the monthly tax reserve to the nearest minor unit, half up. Distribute target remainders by largest fractional share with stable group order for ties. Preserve the available total. |
