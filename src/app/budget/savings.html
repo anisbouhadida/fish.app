@@ -11,7 +11,7 @@
     <button matButton type="button" (click)="destinations.reload()">Retry destinations</button>
   } @else if (options().length) {
     <form [formGroup]="form" (ngSubmit)="submit()" (input)="edit()" [attr.aria-busy]="saving()">
-      <fieldset [disabled]="saving()">
+      <fieldset [disabled]="saving() || committed()">
         <label
           >Destination
           <select
@@ -63,9 +63,13 @@
         Net savings are contributions minus withdrawals. Interest is shown separately. Balances
         change only in Review.
       </p>
-      <button matButton="filled" type="submit" [disabled]="saving()">
-        {{ saving() ? 'Saving…' : 'Save entry' }}
-      </button>
+      @if (committed()) {
+        <button matButton="filled" type="button" (click)="startEntry()">Start a new entry</button>
+      } @else {
+        <button matButton="filled" type="submit" [disabled]="saving()">
+          {{ saving() ? 'Saving…' : 'Save entry' }}
+        </button>
+      }
     </form>
   } @else {
     <p>

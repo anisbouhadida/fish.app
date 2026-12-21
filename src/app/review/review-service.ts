@@ -125,6 +125,11 @@ export class ReviewService {
         'A balance changed in another review. Reload to see the latest values before saving.',
       );
     }
+    if (error?.message === 'Closure conflicts with savings activity') {
+      throw new ReviewValidationError(
+        'A holding must stay open through its last month of recorded savings. Check the closure date.',
+      );
+    }
     if (error?.message === 'Invalid closure') {
       throw new ReviewValidationError(
         'Check that each closure follows the latest balance and any repaid debt is zero. A later update or closure may already exist.',

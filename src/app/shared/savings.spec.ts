@@ -50,6 +50,9 @@ it('distinguishes identical holding names throughout the year', () => {
   const { month, year } = savingsSummary([entry, other], '2026-01', 'EUR');
   expect(year.destinations[0].label).not.toEqual(year.destinations[1].label);
   expect(month.destinations[0].label).toEqual(year.destinations[0].label);
+  expect(savingsSummary([entry], '2026-01', 'EUR').month.destinations[0].label).toEqual(
+    year.destinations[0].label,
+  );
 });
 it('separates missing, interest only, net zero and net withdrawals', () => {
   const net = (rows: SavingsEntry[]) => savingsSummary(rows, '2026-01', 'EUR').month.total.net;

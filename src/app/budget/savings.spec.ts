@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { Savings } from './savings';
-import { SavingsService } from './savings-service';
+import { SavingsService, SavingsError } from './savings-service';
+import { BudgetService } from './budget-service';
 import { blankPlan } from './budget-model';
 import { provideRouter } from '@angular/router';
 
 describe('Savings', () => {
   const destinations = vi.fn(),
+    load = vi.fn(),
     activity = vi.fn(),
     save = vi.fn();
   beforeEach(() => {
@@ -14,9 +16,11 @@ describe('Savings', () => {
       .mockResolvedValue([{ holding_id: 'h', name: 'Vault', category: 'bank', currency: 'EUR' }]);
     activity.mockReset().mockResolvedValue([]);
     save.mockReset();
+    load.mockReset().mockResolvedValue(null);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        { provide: BudgetService, useValue: { load } },
         { provide: SavingsService, useValue: { destinations, activity, save } },
       ],
     });
@@ -66,6 +70,10 @@ describe('Savings', () => {
     expect(save).not.toHaveBeenCalled();
   });
   it('keeps inputs on failure, reuses the entry ID and reloads totals', async () => {
+    load.mockResolvedValue({
+      ...blankPlan('2026-01-01'),
+      lines: [{ kind: 'savings', planned: 30000 }],
+    });
     save.mockRejectedValueOnce(new Error('lost')).mockResolvedValueOnce('saved');
     const { fixture, page } = await render();
     const holding = page.querySelector<HTMLSelectElement>('select[formcontrolname=destination]')!;
@@ -91,6 +99,28 @@ describe('Savings', () => {
     });
     expect(amount.value).toBe('');
     expect(activity).toHaveBeenCalledTimes(2);
+    expect(page.textContent).toContain('Planned savings EUR 300.00');
+  });
+  it('requires an explicit new entry after an edited retry finds the prior save', async () => {
+    const conflict = new SavingsError('Already saved', true);
+    save.mockRejectedValueOnce(new Error('lost')).mockRejectedValueOnce(conflict);
+    const { fixture, page } = await render();
+    const holding = page.querySelector('select')!;
+    holding.value = 'h';
+    holding.dispatchEvent(new Event('change'));
+    const amount = page.querySelector('input')!;
+    for (const value of ['200', '210']) {
+      amount.value = value;
+      amount.dispatchEvent(new Event('input'));
+      page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+      await fixture.whenStable();
+    }
+    expect(save.mock.calls[1][0].id).toBe(save.mock.calls[0][0].id);
+    expect(page.querySelector('button[type=submit]:enabled')).toBeNull();
+    expect(page.textContent).toContain('Start a new entry');
+    page.querySelector<HTMLButtonElement>('button[type=button]')!.click();
+    await fixture.whenStable();
+    expect(page.querySelector('input')?.value).toBe('');
   });
   it('keeps withdrawals signed, counts multiple allocations once and separates interest', async () => {
     const line = {

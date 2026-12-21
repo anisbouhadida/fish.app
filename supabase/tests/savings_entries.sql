@@ -53,6 +53,12 @@ select throws_ok($$select pg_temp.record_saving()$$,'P0001','Invalid savings des
 select is((select count(*) from public.savings_activity('2026-01-01')),0::bigint,'other owner sees nothing');
 select is((select count(*) from public.savings_destinations('2026-01-01')),0::bigint,'other destinations hidden');
 set local request.jwt.claim.sub = '60000000-0000-4000-8000-000000000001';
+select throws_ok($$select public.save_review('2025-12-20',gen_random_uuid(),jsonb_build_array(jsonb_build_object(
+  'holding_id',holding_id,'amount',0,'is_closure',true))) from initial where name='Wallet'$$,
+  'P0001','Closure conflicts with savings activity');
+select throws_ok($$select public.save_review('2026-01-31',gen_random_uuid(),jsonb_build_array(jsonb_build_object(
+  'holding_id',holding_id,'amount',0,'is_closure',true))) from initial where name='Reserve'$$,
+  'P0001','Closure conflicts with savings activity');
 select public.save_review('2026-02-15',gen_random_uuid(),jsonb_build_array(jsonb_build_object(
   'holding_id',holding_id,'amount',0,'is_closure',true))) from initial where name='Reserve';
 select throws_ok($$select pg_temp.record_saving(month=>'2026-03-01')$$,'P0001','Invalid savings destination');

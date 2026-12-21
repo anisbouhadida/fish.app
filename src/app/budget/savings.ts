@@ -34,6 +34,7 @@ export class Savings {
   readonly saving = signal(false);
   protected readonly error = signal('');
   protected readonly saved = signal(false);
+  protected readonly committed = signal(false);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly invalid = signal<'amount' | 'destination' | null>(null);
   protected readonly kinds = Object.entries(savingsKinds);
@@ -73,11 +74,18 @@ export class Savings {
   }
 
   dirty() {
-    return this.form.dirty;
+    return !this.committed() && this.form.dirty;
+  }
+
+  protected startEntry() {
+    this.entryId = crypto.randomUUID();
+    this.form.reset();
+    this.error.set('');
+    this.committed.set(false);
   }
 
   protected async submit() {
-    if (this.saving() || !this.destinations.hasValue()) return;
+    if (this.saving() || this.committed() || !this.destinations.hasValue()) return;
     this.invalid.set(null);
     this.error.set('');
     this.saved.set(false);
@@ -113,8 +121,7 @@ export class Savings {
         purpose: value.purpose.trim() || null,
       });
       if (this.destroyRef.destroyed) return;
-      this.entryId = crypto.randomUUID();
-      this.form.reset();
+      this.startEntry();
       this.saved.set(true);
       this.report().reload();
     } catch (error) {
@@ -123,7 +130,7 @@ export class Savings {
         this.error.set(error.message);
         this.report().reload();
         this.destinations.reload();
-        this.entryId = crypto.randomUUID();
+        this.committed.set(error.committed);
       } else {
         this.error.set(
           'Could not confirm the save. Your entry is here. Retry to check or complete it.',

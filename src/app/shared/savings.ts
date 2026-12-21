@@ -33,21 +33,14 @@ function totals(rows: SavingsEntry[]) {
 type Holding = Pick<SavingsEntry, 'holding_id' | 'name' | 'category' | 'currency'>;
 
 export function destinationLabels(rows: Holding[]) {
-  const holdings = new Map(rows.map((row) => [row.holding_id, row]));
-  const groups = new Map<string, Holding[]>();
-  for (const holding of holdings.values()) {
-    const key = JSON.stringify([holding.currency, holding.name, holding.category]);
-    const group = groups.get(key);
-    if (group) group.push(holding);
-    else groups.set(key, [holding]);
-  }
+  // The picker includes all eligible holdings, the report only those with activity.
+  // Use the same reference in both even if a namesake has no entries yet.
   const labels = new Map<string, string>();
-  for (const group of groups.values()) {
-    for (const { name, category, holding_id } of group) {
-      const type = categories[category];
-      const label = name === type ? name : name + ' · ' + type;
-      labels.set(holding_id, group.length === 1 ? label : label + ' · ' + holding_id.slice(0, 8));
-    }
+  for (const { holding_id, name, category } of rows) {
+    if (labels.has(holding_id)) continue;
+    const type = categories[category];
+    const label = name === type ? name : name + ' · ' + type;
+    labels.set(holding_id, label + ' · ' + holding_id.slice(0, 8));
   }
   return labels;
 }

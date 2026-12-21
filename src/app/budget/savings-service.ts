@@ -23,7 +23,14 @@ export type SavingsDraft = Pick<
   'id' | 'month' | 'holding_id' | 'currency' | 'kind' | 'amount' | 'purpose'
 >;
 
-export class SavingsError extends Error {}
+export class SavingsError extends Error {
+  constructor(
+    message: string,
+    readonly committed = false,
+  ) {
+    super(message);
+  }
+}
 
 @Service()
 export class SavingsService {
@@ -73,6 +80,7 @@ export class SavingsService {
     if (error?.message === 'Savings entry already used')
       throw new SavingsError(
         'The earlier entry was saved. Check the activity below before starting another entry.',
+        true,
       );
     if (error || data !== entry.id) throw error ?? new Error('Unconfirmed entry.');
   }

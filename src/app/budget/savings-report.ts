@@ -4,6 +4,7 @@ import { displayMoney, sumAmounts } from '../shared/money';
 import { savingsKinds, savingsSummary } from '../shared/savings';
 import { SavingsService } from './savings-service';
 import { MonthlyPlan } from './budget-model';
+import { BudgetService } from './budget-service';
 
 @Component({
   selector: 'app-savings-report',
@@ -16,17 +17,24 @@ export class SavingsReport {
   readonly plan = input.required<MonthlyPlan | null>();
   readonly detailed = input(false);
   private readonly service = inject(SavingsService);
+  private readonly budgets = inject(BudgetService);
   protected readonly money = displayMoney;
   protected readonly kinds = savingsKinds;
   private readonly revision = signal(0);
   protected readonly activity = resource({
     params: () => ({ month: this.month(), revision: this.revision() }),
-    loader: ({ params }) => this.service.activity(params.month),
+    loader: async ({ params }) => {
+      const [entries, plan] = await Promise.all([
+        this.service.activity(params.month),
+        params.revision && this.detailed() ? this.budgets.load(params.month) : this.plan(),
+      ]);
+      return { entries, plan };
+    },
   });
 
   protected readonly reports = computed(() => {
-    const entries = this.activity.hasValue() ? this.activity.value() : [];
-    const plan = this.plan();
+    if (!this.activity.hasValue()) return [];
+    const { entries, plan } = this.activity.value();
     return (['EUR', 'DZD'] as const).flatMap((currency) => {
       const summary = savingsSummary(entries, this.month(), currency);
       const plannedLines =
