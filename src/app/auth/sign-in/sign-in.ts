@@ -6,8 +6,10 @@ import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { Auth } from '../auth';
 
+import { PageHeading } from '../../shared/page-heading';
+
 @Component({
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [PageHeading, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   selector: 'app-sign-in',
   styleUrl: './sign-in.scss',
   templateUrl: './sign-in.html',

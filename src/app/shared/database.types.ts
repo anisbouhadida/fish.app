@@ -19,6 +19,14 @@ export type Database = {
           saved_at: string;
         }[];
       };
+      expense_history: {
+        Args: { p_month: string };
+        Returns: {
+          currency: string;
+          lines: Json;
+          month: string;
+        }[];
+      };
       get_budget: {
         Args: { p_month: string };
         Returns: {
@@ -29,6 +37,18 @@ export type Database = {
           month: string;
           received_pay: number;
           targets: number[];
+          version: number;
+        }[];
+      };
+      get_emergency_fund: {
+        Args: { p_currency: string; p_month?: string; p_time_zone?: string };
+        Returns: {
+          as_of: string;
+          categories: string[];
+          holdings: Json;
+          method: string;
+          plan_version: number;
+          target_months: number;
           version: number;
         }[];
       };
@@ -81,6 +101,21 @@ export type Database = {
       };
       save_budget_actuals: {
         Args: { p_changes: Json; p_month: string; p_request: string; p_version: number };
+        Returns: number;
+      };
+      save_emergency_fund: {
+        Args: {
+          p_categories: string[];
+          p_currency: string;
+          p_method: string;
+          p_month: string;
+          p_plan_version: number;
+          p_portions: Json;
+          p_request: string;
+          p_target_months: number;
+          p_time_zone?: string;
+          p_version: number;
+        };
         Returns: number;
       };
       save_review: {

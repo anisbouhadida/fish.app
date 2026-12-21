@@ -29,8 +29,11 @@ function today(): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+import { PageHeading } from '../shared/page-heading';
+
 @Component({
   imports: [
+    PageHeading,
     DatePipe,
     BalanceHistory,
     HoldingRowComponent,

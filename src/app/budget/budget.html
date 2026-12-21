@@ -1,6 +1,6 @@
 <header>
   <div>
-    <h2>Monthly budget</h2>
+    <h2 appPageHeading>Monthly budget</h2>
     @if (view() === 'plan') {
       <p>Plan your take-home pay and see how much remains to allocate.</p>
     }
@@ -47,8 +47,35 @@
     >
       Savings
     </button>
+    <button
+      matButton
+      type="button"
+      [attr.aria-pressed]="view() === 'emergency'"
+      (click)="navigate(month.value, 'emergency')"
+    >
+      Emergency fund
+    </button>
   </div>
-  @if (view() === 'savings') {
+  @if (view() === 'emergency') {
+    @if (snapshot(); as plan) {
+      @if (hasSpending()) {
+        @for (current of [plan]; track current.month) {
+          <app-emergency-fund [plan]="current" (allocate)="planSavings()" (reloadPlan)="load()" />
+        }
+      } @else {
+        <section>
+          <h3>Emergency fund</h3>
+          <p>
+            Save a plan with the expenses you would keep paying during an interruption. You can
+            calculate coverage before reporting any actuals.
+          </p>
+          <button matButton type="button" (click)="navigate(month.value, 'plan')">
+            Plan this month
+          </button>
+        </section>
+      }
+    }
+  } @else if (view() === 'savings') {
     @if (snapshot(); as plan) {
       @for (entryPlan of [plan]; track entryPlan.month) {
         <app-savings [plan]="entryPlan" />

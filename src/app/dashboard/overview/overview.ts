@@ -14,8 +14,11 @@ import { timeline } from '../../shared/review-comparison';
 import { HistoryService } from '../history-service';
 import { Breakdown } from './breakdown';
 
+import { PageHeading } from '../../shared/page-heading';
+
 @Component({
   imports: [
+    PageHeading,
     RouterLink,
     MatButtonModule,
     DatePipe,

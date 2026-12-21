@@ -1,9 +1,11 @@
 import {
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
   ElementRef,
   inject,
+  Injector,
   signal,
   viewChild,
 } from '@angular/core';
@@ -18,7 +20,8 @@ import { Allocations } from './allocations';
 import { Actuals } from './actuals';
 import { Savings } from './savings';
 import { SavingsReport } from './savings-report';
-import { budgetForm, PlanInputError, readPlan } from './budget-form';
+import { budgetForm, lineForm, PlanInputError, readPlan } from './budget-form';
+import { EmergencyFund } from './emergency-fund';
 import {
   allocationKinds,
   blankPlan,
@@ -30,8 +33,21 @@ import {
 } from './budget-model';
 import { BudgetConflict, BudgetService } from './budget-service';
 
+type BudgetView = 'plan' | 'actuals' | 'savings' | 'emergency';
+
+import { PageHeading } from '../shared/page-heading';
+
 @Component({
-  imports: [ReactiveFormsModule, MatButtonModule, Allocations, Actuals, Savings, SavingsReport],
+  imports: [
+    PageHeading,
+    ReactiveFormsModule,
+    MatButtonModule,
+    Allocations,
+    Actuals,
+    Savings,
+    SavingsReport,
+    EmergencyFund,
+  ],
   providers: [BudgetService],
   templateUrl: './budget.html',
   styleUrl: './budget.scss',
@@ -45,9 +61,12 @@ export class Budget {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly actuals = viewChild(Actuals);
   private readonly savings = viewChild(Savings);
+  private readonly emergency = viewChild(EmergencyFund);
+  private readonly injector = inject(Injector);
+  private allocationSource: MonthlyPlan | null = null;
   protected readonly month = new FormControl(currentMonth(), { nonNullable: true });
   protected readonly selected = signal(this.month.value + '-01');
-  protected readonly view = signal<'plan' | 'actuals' | 'savings'>('plan');
+  protected readonly view = signal<BudgetView>('plan');
   protected readonly snapshot = signal<MonthlyPlan | null>(null);
   protected readonly hasSpending = computed(() =>
     this.snapshot()?.lines.some((line) => line.kind !== 'savings'),
@@ -106,7 +125,10 @@ export class Budget {
       const raw = params.get('month');
       const month = validMonth(raw) ? raw : currentMonth();
       const requested = params.get('view');
-      const view = requested === 'actuals' || requested === 'savings' ? requested : 'plan';
+      const view =
+        requested === 'actuals' || requested === 'savings' || requested === 'emergency'
+          ? requested
+          : 'plan';
       if (this.request && month + '-01' === this.selected() && view === this.view()) return;
       if (this.request && !this.canLeave()) {
         this.navigate(this.selected().slice(0, 7), this.view());
@@ -120,13 +142,13 @@ export class Budget {
   }
 
   canLeave() {
-    const editor = this.savings() ?? this.actuals();
+    const editor = this.savings() ?? this.actuals() ?? this.emergency();
     if (this.saving() || editor?.saving()) return false;
     const dirty = this.view() === 'plan' ? this.form.dirty : editor?.dirty();
     return !dirty || window.confirm('Discard your unsaved budget edits?');
   }
 
-  protected navigate(month: string, view: 'plan' | 'actuals' | 'savings') {
+  protected navigate(month: string, view: BudgetView) {
     const selected = this.selected().slice(0, 7);
     this.month.setValue(selected);
     if (!validMonth(month)) return;
@@ -135,6 +157,31 @@ export class Budget {
       queryParams: { month, view: view === 'plan' ? null : view },
       replaceUrl: true,
     });
+  }
+
+  protected planSavings() {
+    this.allocationSource = this.snapshot();
+    this.navigate(this.month.value, 'plan');
+  }
+
+  private focusSavings() {
+    const lines = this.form.controls.lines;
+    let index = lines.controls.findIndex(
+      (row) =>
+        row.controls.kind.value === 'savings' &&
+        row.controls.category.value.trim().toLowerCase() === 'emergency fund',
+    );
+    if (index < 0) {
+      const line = lineForm();
+      line.patchValue({ category: 'Emergency fund', kind: 'savings' });
+      index = lines.length;
+      lines.push(line);
+      lines.markAsDirty();
+    }
+    afterNextRender(
+      () => this.host.nativeElement.querySelector<HTMLInputElement>('#planned-' + index)?.focus(),
+      { injector: this.injector },
+    );
   }
 
   private populate(plan: MonthlyPlan) {
@@ -179,6 +226,8 @@ export class Budget {
 
   protected async load() {
     const request = ++this.request;
+    const source = this.allocationSource;
+    this.allocationSource = null;
     this.loading.set(true);
     this.snapshot.set(null);
     this.copied.set(false);
@@ -191,6 +240,13 @@ export class Budget {
       if (this.destroyRef.destroyed || request !== this.request) return;
       this.populate(plan);
       this.snapshot.set(plan);
+      if (
+        source &&
+        this.view() === 'plan' &&
+        source.month === plan.month &&
+        source.currency === plan.currency
+      )
+        this.focusSavings();
     } catch {
       if (request === this.request) this.loadError.set(true);
     } finally {

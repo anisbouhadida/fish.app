@@ -7,6 +7,7 @@ import { Auth } from '../auth/auth';
 import { Budget } from './budget';
 import { blankPlan } from './budget-model';
 import { BudgetService } from './budget-service';
+import { EmergencyService } from './emergency-service';
 
 describe('Budget route', () => {
   const session = signal<object | null>(null);
@@ -19,11 +20,68 @@ describe('Budget route', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
+        {
+          provide: EmergencyService,
+          useValue: {
+            load: async () => ({
+              version: 1,
+              plan_version: 1,
+              method: 'plan',
+              categories: ['rent'],
+              holdings: [],
+              history: [],
+              target_months: 6,
+            }),
+          },
+        },
         { provide: Auth, useValue: { session, ready: Promise.resolve(), configured: true } },
       ],
     }).overrideComponent(Budget, {
       set: { providers: [{ provide: BudgetService, useValue: { load, save } }] },
     });
+  });
+  it('opens an editable emergency allocation without saving, reusing an existing one', async () => {
+    session.set({ user: { id: 'a' } });
+    const line = {
+      id: '1',
+      category_id: 'rent',
+      category: 'Rent',
+      kind: 'essentials',
+      planned: 100000,
+      actual: null,
+    };
+    const plan = { ...blankPlan('2026-02-01'), version: 1, lines: [line] };
+    load.mockResolvedValue(plan);
+    const harness = await RouterTestingHarness.create('/budget?month=2026-02&view=emergency');
+    const page = harness.routeNativeElement!;
+    for (const existing of [false, true]) {
+      if (existing) {
+        plan.lines.push({
+          ...line,
+          id: '2',
+          category_id: 'fund',
+          category: 'Emergency fund',
+          kind: 'savings',
+          planned: 1000,
+        });
+        vi.spyOn(window, 'confirm').mockReturnValueOnce(true);
+        await harness.navigateByUrl('/budget?month=2026-02&view=emergency');
+        vi.restoreAllMocks();
+      }
+      await harness.fixture.whenStable();
+      page.querySelector<HTMLButtonElement>('.gap button')!.click();
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/budget?month=2026-02');
+      expect(page.querySelectorAll('.allocation')).toHaveLength(2);
+      expect(page.querySelector<HTMLSelectElement>('.allocation:last-of-type select')?.value).toBe(
+        'savings',
+      );
+      const input = page.querySelector<HTMLInputElement>('#planned-1')!;
+      expect(input.value).toBe(existing ? '10.00' : '');
+      expect(input.readOnly).toBe(false);
+      expect(document.activeElement).toBe(input);
+      expect(save).not.toHaveBeenCalled();
+    }
   });
   it('protects the direct link', async () => {
     await RouterTestingHarness.create('/budget');

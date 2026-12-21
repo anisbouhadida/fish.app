@@ -1,0 +1,233 @@
+import {
+  afterNextRender,
+  Injector,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  OnInit,
+  output,
+  signal,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
+import { DecimalPipe } from '@angular/common';
+import { emergencyFund } from '../shared/emergency-fund';
+import { expenseBaseline, type BaselineMethod } from '../shared/expense-baseline';
+import { displayMoney, formatAmount, parseAmount } from '../shared/money';
+import { destinationLabels } from '../shared/savings';
+import { MonthlyPlan, spendingLines } from './budget-model';
+import { EmergencyService, FundConflict, type FundSettings } from './emergency-service';
+
+@Component({
+  imports: [ReactiveFormsModule, MatButtonModule, RouterLink, DecimalPipe],
+  selector: 'app-emergency-fund',
+  styleUrl: './emergency-fund.scss',
+  templateUrl: './emergency-fund.html',
+})
+export class EmergencyFund implements OnInit {
+  readonly plan = input.required<MonthlyPlan>();
+  readonly allocate = output<void>();
+  readonly reloadPlan = output<void>();
+  readonly saving = signal(false);
+  private readonly service = inject(EmergencyService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private pending?: { payload: string; id: string };
+  protected readonly settings = signal<FundSettings | null>(null);
+  protected readonly loadError = signal(false);
+  protected readonly saved = signal(false);
+  protected readonly error = signal('');
+  protected readonly conflict = signal(false);
+  protected readonly invalid = signal('');
+  protected readonly money = displayMoney;
+  protected readonly expenses = computed(() => spendingLines(this.plan().lines));
+  protected readonly labels = computed(() => destinationLabels(this.settings()?.holdings ?? []));
+  protected readonly missing = computed(() => {
+    const present = new Set(this.expenses().map((line) => line.category_id));
+    return this.settings()?.categories.filter((id) => !present.has(id)).length ?? 0;
+  });
+  protected readonly form = new FormGroup({
+    months: new FormControl<number | null>(6),
+    method: new FormControl<BaselineMethod>('plan', { nonNullable: true }),
+    removeMissing: new FormControl(false, { nonNullable: true }),
+    expenses: new FormArray<FormControl<boolean>>([]),
+    amounts: new FormArray<FormControl<string>>([]),
+  });
+  private readonly changes = toSignal(this.form.valueChanges);
+  protected readonly preview = computed(() => {
+    this.changes();
+    const settings = this.settings();
+    if (!settings) return null;
+    const value = this.form.getRawValue();
+    const months = value.months ?? 0;
+    if (!Number.isInteger(months) || months < 1 || months > 2147483647) {
+      return {
+        field: 'months',
+        message: 'Enter a positive whole number of months up to 2,147,483,647.',
+      };
+    }
+    const unresolved = this.missing() > 0 && !value.removeMissing;
+    const selected = this.expenses().flatMap((row, i) =>
+      value.expenses[i] && row.category_id ? [row.category_id] : [],
+    );
+    let field = '';
+    try {
+      const baseline = expenseBaseline(
+        this.plan(),
+        unresolved ? settings.categories : selected,
+        value.method,
+        settings.history,
+      );
+      const holdings = settings.holdings.map((row, i) => {
+        field = 'portion-' + i;
+        return { ...row, reserved: parseAmount(value.amounts[i]) ?? 0 };
+      });
+      field = '';
+      const fund = emergencyFund(this.plan().currency, baseline.amount, holdings, months);
+      const stale = holdings.findIndex((row) => fund.stale.includes(row.holding_id));
+      const calculation = { baseline, fund, selected, holdings, months };
+      if (stale >= 0)
+        return {
+          calculation,
+          field: 'portion-' + stale,
+          message: 'Reduce or clear the excluded portion before saving.',
+        };
+      if (unresolved)
+        return {
+          calculation,
+          field: 'remove-missing',
+          message: 'Review missing expenses before replacing the selection.',
+        };
+      if (!selected.length)
+        return { calculation, field: 'expense-0', message: 'Choose at least one expense.' };
+      return { calculation, field: '', message: '' };
+    } catch {
+      return {
+        field: field || 'months',
+        message: field
+          ? 'Enter a non-negative amount with up to two decimal places.'
+          : 'The target or total exceeds the supported amount.',
+      };
+    }
+  });
+
+  ngOnInit() {
+    void this.load();
+  }
+
+  dirty() {
+    return this.form.dirty;
+  }
+
+  protected async load() {
+    this.loadError.set(false);
+    this.settings.set(null);
+    try {
+      const data = await this.service.load(this.plan());
+      if (this.destroyRef.destroyed) return;
+      if (data.plan_version !== this.plan().version) {
+        this.reloadPlan.emit();
+        return;
+      }
+      this.form.setControl(
+        'expenses',
+        new FormArray(
+          this.expenses().map(
+            (line) =>
+              new FormControl(data.categories.includes(line.category_id!), { nonNullable: true }),
+          ),
+        ),
+      );
+      this.form.setControl(
+        'amounts',
+        new FormArray(
+          data.holdings.map(
+            (row) =>
+              new FormControl(row.reserved ? formatAmount(row.reserved) : '', {
+                nonNullable: true,
+              }),
+          ),
+        ),
+      );
+      this.form.reset({
+        ...this.form.getRawValue(),
+        months: data.target_months,
+        method: data.method,
+        removeMissing: false,
+      });
+      this.settings.set(data);
+    } catch {
+      this.loadError.set(true);
+    }
+  }
+
+  protected edit() {
+    this.saved.set(false);
+    this.invalid.set('');
+    if (!this.conflict()) this.error.set('');
+  }
+
+  protected reload() {
+    if (!this.dirty() || window.confirm('Discard unsaved emergency fund edits and reload?'))
+      this.reloadPlan.emit();
+  }
+
+  protected async submit() {
+    const data = this.settings(),
+      result = this.preview();
+    if (!data || !result || this.saving() || this.conflict()) return;
+    this.edit();
+    if (result.message || !result.calculation) {
+      this.error.set(result.message);
+      this.invalid.set(result.field);
+      this.host.nativeElement.querySelector<HTMLElement>('#' + result.field)?.focus();
+      return;
+    }
+    const { months, selected, holdings } = result.calculation;
+    const plan = this.plan();
+    const args = {
+      p_month: plan.month,
+      p_currency: plan.currency,
+      p_plan_version: plan.version,
+      p_version: data.version,
+      p_target_months: months,
+      p_method: this.form.controls.method.value,
+      p_categories: selected,
+      p_portions: holdings
+        .filter((row) => row.reserved > 0)
+        .map((row) => ({ holding_id: row.holding_id, amount: row.reserved })),
+    };
+    const payload = JSON.stringify(args);
+    if (payload !== this.pending?.payload) this.pending = { payload, id: crypto.randomUUID() };
+    this.saving.set(true);
+    try {
+      await this.service.save({ ...args, p_request: this.pending.id });
+      if (this.destroyRef.destroyed) return;
+      this.pending = undefined;
+      this.saved.set(true);
+      this.form.markAsPristine();
+      await this.load();
+      if (!this.destroyRef.destroyed) {
+        afterNextRender(
+          () => this.host.nativeElement.querySelector<HTMLElement>('#fund-saved')?.focus(),
+          { injector: this.injector },
+        );
+      }
+    } catch (error) {
+      this.conflict.set(error instanceof FundConflict);
+      this.error.set(
+        error instanceof FundConflict
+          ? error.message
+          : 'Could not confirm the save. Retry with the same settings.',
+      );
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}

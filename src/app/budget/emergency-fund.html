@@ -1,0 +1,229 @@
+@let unit = plan().currency;
+@if (saved()) {
+  <p id="fund-saved" role="status" tabindex="-1">Emergency fund settings saved.</p>
+}
+@if (loadError()) {
+  <p role="alert">Could not load the emergency fund.</p>
+  <button matButton="outlined" type="button" (click)="load()">Retry</button>
+} @else if (settings(); as data) {
+  @let result = preview();
+  <form [formGroup]="form" (ngSubmit)="submit()" (input)="edit()" [attr.aria-busy]="saving()">
+    <section aria-labelledby="emergency-heading" class="summary">
+      <h3 id="emergency-heading">Emergency fund · {{ unit }}</h3>
+      @if (form.dirty) {
+        <p>Preview · Unsaved changes</p>
+      }
+      @if (result?.calculation; as summary) {
+        @let fund = summary.fund;
+        @let baseline = summary.baseline;
+        <dl aria-live="polite">
+          <div>
+            <dt>Monthly expenses</dt>
+            <dd>{{ baseline.amount === null ? 'Unavailable' : money(baseline.amount, unit) }}</dd>
+          </div>
+          <div>
+            <dt>{{ summary.months }}-month target</dt>
+            <dd>{{ fund.target === null ? '—' : money(fund.target, unit) }}</dd>
+          </div>
+          <div>
+            <dt>Accessible reserve</dt>
+            <dd>{{ money(fund.reserve, unit) }}</dd>
+          </div>
+          <div>
+            <dt>Months covered</dt>
+            <dd>
+              {{ fund.monthsCovered === null ? '—' : (fund.monthsCovered | number: '1.0-2') }}
+            </dd>
+          </div>
+        </dl>
+        @if (fund.stale.length) {
+          <p class="warning">
+            Excluded {{ fund.stale.length }}
+            {{ fund.stale.length === 1 ? 'portion' : 'portions' }} from the reserve. Check the
+            balances below.
+          </p>
+        }
+        @if (fund.gap !== null) {
+          <div class="gap">
+            <strong>{{
+              fund.gap === 0 ? 'Target reached' : money(fund.gap, unit) + ' still needed'
+            }}</strong>
+            @if (fund.gap > 0) {
+              <button
+                matButton="filled"
+                type="button"
+                [disabled]="form.dirty || saving() || !!result?.message || conflict()"
+                (click)="allocate.emit()"
+              >
+                Plan savings
+              </button>
+            }
+          </div>
+          @if (fund.gap > 0) {
+            <p>
+              @if (form.dirty) {
+                Save changes first.
+              }
+              Plan savings opens an editable allocation. It won’t record a contribution.
+            </p>
+          }
+        } @else {
+          <p>{{ baseline.reason || fund.reason }} Coverage and gap are unavailable.</p>
+        }
+        <details>
+          <summary>How it’s calculated</summary>
+          @if (form.controls.method.value === 'median') {
+            <p>
+              Median of earlier monthly totals with every selected expense reported in {{ unit }}.
+              Zero counts. With an even number of months, we average the two middle totals and round
+              half a minor unit up.
+            </p>
+          } @else {
+            <p>
+              Monthly expenses add up the selected planned amounts for
+              {{ plan().month.slice(0, 7) }}.
+            </p>
+          }
+          <ul>
+            @for (row of baseline.included; track row.month) {
+              <li>
+                {{ row.month.slice(0, 7) }} · {{ money(row.amount, unit) }}
+                <ul>
+                  @for (item of row.items; track $index) {
+                    <li>{{ item.category }} · {{ money(item.amount, unit) }}</li>
+                  }
+                </ul>
+              </li>
+            }
+            @for (row of baseline.excluded; track row.month) {
+              <li>
+                {{ row.month.slice(0, 7) }} · Excluded · {{ row.reason }}
+                @if (row.missing.length) {
+                  · {{ row.missing.join(', ') }}
+                }
+              </li>
+            }
+          </ul>
+          <p>
+            Target = monthly expenses × {{ summary.months }}. Months covered = accessible reserve ÷
+            monthly expenses. Still needed = target minus reserve, with a minimum of zero.
+          </p>
+        </details>
+      } @else {
+        <p>{{ result?.message }}</p>
+      }
+    </section>
+
+    <fieldset class="editor" [disabled]="saving()">
+      <section aria-labelledby="expenses-heading">
+        <h3 id="expenses-heading">Expenses to maintain</h3>
+        <p>
+          These settings apply across {{ unit }} budgets. Copy last month’s plan to keep the same
+          categories.
+        </p>
+        <div class="fields">
+          <label
+            >Target months<input
+              id="months"
+              type="number"
+              min="1"
+              step="1"
+              required
+              formControlName="months"
+              [attr.aria-invalid]="invalid() === 'months'"
+          /></label>
+          <label
+            >Expense baseline<select formControlName="method">
+              <option value="plan">Selected plan</option>
+              <option value="median">Median of prior actuals</option>
+            </select></label
+          >
+        </div>
+        @if (missing()) {
+          <p class="warning">
+            {{ missing() }} saved {{ missing() === 1 ? 'expense is' : 'expenses are' }} missing from
+            this plan. Choose another month or confirm removal.
+          </p>
+          <label class="check"
+            ><input
+              id="remove-missing"
+              type="checkbox"
+              formControlName="removeMissing"
+              [attr.aria-invalid]="invalid() === 'remove-missing'"
+            />Remove missing expenses from settings</label
+          >
+        }
+        <fieldset formArrayName="expenses">
+          <legend>Include in monthly expenses</legend>
+          @for (line of expenses(); track line.id; let i = $index) {
+            <label class="check"
+              ><input
+                type="checkbox"
+                [id]="'expense-' + i"
+                [formControlName]="i"
+                [attr.aria-invalid]="invalid() === 'expense-' + i"
+              />{{ line.category }}<span>{{ money(line.planned, unit) }} planned</span></label
+            >
+          }
+        </fieldset>
+      </section>
+      <section aria-labelledby="portions-heading" formArrayName="amounts">
+        <h3 id="portions-heading">Accessible portions</h3>
+        <p>
+          Enter only the bank or cash amounts available for emergencies as of {{ data.as_of }}.
+          Leave blank to exclude a holding. Update balances in <a routerLink="/review">Review</a>.
+        </p>
+        @for (row of data.holdings; track row.holding_id; let i = $index) {
+          @let excluded = result?.calculation?.fund?.stale?.includes(row.holding_id);
+          <div class="holding">
+            <div [id]="'balance-' + i">
+              <strong>{{ labels().get(row.holding_id) }}</strong>
+              @if (row.institution) {
+                <p>{{ row.institution }} · {{ row.account_type }}</p>
+              }
+              <p>
+                @if (row.closed_on) {
+                  Closed {{ row.closed_on }}
+                } @else if (row.balance !== null) {
+                  {{ money(row.balance, unit) }} · Valued {{ row.valuation_date }}
+                }
+              </p>
+              @if (excluded) {
+                <p class="warning">
+                  Excluded ·
+                  {{ row.closed_on ? 'Clear this closed holding.' : 'Amount exceeds the balance.' }}
+                </p>
+              }
+            </div>
+            <label
+              >Reserved ({{ unit }})<input
+                [id]="'portion-' + i"
+                [formControlName]="i"
+                inputmode="decimal"
+                placeholder="0.00"
+                [attr.aria-label]="'Reserved (' + unit + ') for ' + labels().get(row.holding_id)"
+                [attr.aria-describedby]="'balance-' + i"
+                [attr.aria-invalid]="excluded || invalid() === 'portion-' + i"
+            /></label>
+          </div>
+        } @empty {
+          <p>No bank or cash balances in {{ unit }}. <a routerLink="/review">Add a holding</a></p>
+        }
+      </section>
+    </fieldset>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    @if (conflict()) {
+      <button matButton="outlined" type="button" (click)="reload()">
+        Reload settings and plan
+      </button>
+    } @else {
+      <button matButton="filled" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : 'Save fund settings' }}
+      </button>
+    }
+  </form>
+} @else {
+  <p role="status">Loading emergency fund…</p>
+}

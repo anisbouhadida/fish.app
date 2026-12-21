@@ -13,7 +13,7 @@ function nullableAmount(value: Json | undefined): number | null {
   return checkedAmount(value);
 }
 
-function budgetLine(row: Json): BudgetLine {
+export function budgetLine(row: Json): BudgetLine {
   if (
     !row ||
     typeof row !== 'object' ||
