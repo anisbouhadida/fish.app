@@ -1,0 +1,137 @@
+<section>
+  <h3>Savings · {{ month().slice(0, 7) }}</h3>
+  @if (activity.isLoading()) {
+    <p role="status">Loading savings…</p>
+  } @else if (activity.error()) {
+    <p role="alert">Could not load savings.</p>
+    <button type="button" (click)="reload()">Retry savings</button>
+  } @else {
+    @for (report of reports(); track report.currency) {
+      @let unit = report.currency;
+      @let totals = report.month.total;
+      <article>
+        <h4>
+          {{ unit }} · Net savings
+          {{ totals.net === null ? 'unreported' : money(totals.net, null) }}
+        </h4>
+        @if (report.planned !== null) {
+          <p>
+            Planned savings {{ money(report.planned, unit) }}
+            @if (report.difference !== null) {
+              · {{ money(report.difference, unit, true) }} vs plan
+            }
+          </p>
+        }
+        @if (report.month.rows.length) {
+          <dl>
+            <div>
+              <dt>Contributions</dt>
+              <dd>{{ money(totals.contribution, unit) }}</dd>
+            </div>
+            <div>
+              <dt>Withdrawals</dt>
+              <dd>{{ money(totals.withdrawal, unit) }}</dd>
+            </div>
+            <div>
+              <dt>Interest</dt>
+              <dd>{{ money(totals.interest, unit) }}</dd>
+            </div>
+          </dl>
+        }
+        @if (detailed()) {
+          @for (period of report.periods; track period.label) {
+            <details [open]="period.label.length === 7">
+              <summary>{{ period.label }} · {{ unit }} breakdown</summary>
+              @if (period.rows.length) {
+                @if (period.label.length === 4) {
+                  <p>
+                    Yearly net savings ·
+                    {{ period.total.net === null ? 'Unreported' : money(period.total.net, unit) }}
+                  </p>
+                  <p>
+                    Contributions {{ money(period.total.contribution, unit) }} · Withdrawals
+                    {{ money(period.total.withdrawal, unit) }} · Interest
+                    {{ money(period.total.interest, unit) }}
+                  </p>
+                }
+                @for (
+                  group of [
+                    { title: 'Destination', items: period.destinations },
+                    { title: 'Purpose', items: period.purposes },
+                  ];
+                  track group.title
+                ) {
+                  <div
+                    class="scroll"
+                    role="region"
+                    tabindex="0"
+                    [attr.aria-label]="period.label + ' savings by ' + group.title + ' in ' + unit"
+                  >
+                    <table>
+                      <caption>
+                        {{
+                          period.label
+                        }}
+                        · By
+                        {{
+                          group.title.toLowerCase()
+                        }}
+                        ·
+                        {{
+                          unit
+                        }}
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">{{ group.title }}</th>
+                          <th scope="col">In</th>
+                          <th scope="col">Out</th>
+                          <th scope="col">Net</th>
+                          <th scope="col">Interest</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (item of group.items; track item.id) {
+                          <tr>
+                            <th scope="row">{{ item.label }}</th>
+                            <td>{{ money(item.total.contribution, null) }}</td>
+                            <td>{{ money(item.total.withdrawal, null) }}</td>
+                            <td>
+                              {{ item.total.net === null ? '—' : money(item.total.net, null) }}
+                            </td>
+                            <td>{{ money(item.total.interest, null) }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              } @else {
+                <p>No entries in {{ period.label }}.</p>
+              }
+            </details>
+          }
+          <details>
+            <summary>{{ month().slice(0, 4) }} · {{ unit }} entries</summary>
+            <ul>
+              @for (entry of report.year.rows; track entry.id) {
+                <li>
+                  {{ entry.month.slice(0, 7) }} · {{ report.labels.get(entry.holding_id) }} ·
+                  {{ entry.purpose ?? 'Unassigned' }} · {{ kinds[entry.kind] }}
+                  {{ money(entry.amount, unit) }}
+                </li>
+              }
+            </ul>
+          </details>
+        }
+      </article>
+    } @empty {
+      <p>No savings activity recorded {{ detailed() ? 'this year' : 'this month' }}.</p>
+    }
+  }
+  @if (!detailed()) {
+    <a routerLink="/budget" [queryParams]="{ month: month().slice(0, 7), view: 'savings' }"
+      >View or record savings</a
+    >
+  }
+</section>

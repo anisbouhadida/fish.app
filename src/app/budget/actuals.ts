@@ -14,7 +14,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { compareBudget, varianceLabel } from '../shared/budget-comparison';
 import { displayMoney, formatAmount, parseAmount } from '../shared/money';
 import { FinanceChart } from '../shared/finance-chart';
-import { MonthlyPlan } from './budget-model';
+import { MonthlyPlan, spendingLines } from './budget-model';
 import { BudgetConflict, BudgetService } from './budget-service';
 
 @Component({
@@ -25,6 +25,7 @@ import { BudgetConflict, BudgetService } from './budget-service';
 })
 export class Actuals implements OnInit {
   readonly plan = input.required<MonthlyPlan>();
+  protected readonly lines = computed(() => spendingLines(this.plan().lines));
   private readonly service = inject(BudgetService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -40,11 +41,11 @@ export class Actuals implements OnInit {
     this.changes();
     let index = 0;
     try {
-      const lines = this.plan().lines.map((line, i) => {
+      const lines = this.lines().map((line, i) => {
         index = i;
         return {
           ...line,
-          actual: line.kind === 'savings' ? line.actual : parseAmount(this.fields.at(i).value),
+          actual: parseAmount(this.fields.at(i).value),
         };
       });
       index = -1;
@@ -54,7 +55,7 @@ export class Actuals implements OnInit {
         index === -1
           ? 'The reported total exceeds the supported amount.'
           : 'Check the amount for ' +
-            this.plan().lines[index].category +
+            this.lines()[index].category +
             '. Enter zero or a positive amount with up to two decimal places.';
       return { comparison: null, message, index };
     }
@@ -62,7 +63,7 @@ export class Actuals implements OnInit {
 
   ngOnInit() {
     this.version = this.plan().version;
-    for (const line of this.plan().lines) {
+    for (const line of this.lines()) {
       this.fields.push(
         new FormControl(line.actual === null ? '' : formatAmount(line.actual), {
           nonNullable: true,
@@ -87,7 +88,7 @@ export class Actuals implements OnInit {
       return;
     }
     const changes = comparison.rows.flatMap((row, i) =>
-      row.kind !== 'savings' && this.fields.at(i).dirty ? [{ id: row.id, actual: row.actual }] : [],
+      this.fields.at(i).dirty ? [{ id: row.id, actual: row.actual }] : [],
     );
     if (!changes.length) return;
     this.saving.set(true);

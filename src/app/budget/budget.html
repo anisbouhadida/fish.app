@@ -1,7 +1,7 @@
 <header>
   <div>
     <h2>Monthly budget</h2>
-    @if (!comparing()) {
+    @if (view() === 'plan') {
       <p>Plan your take-home pay and see how much remains to allocate.</p>
     }
   </div>
@@ -10,7 +10,7 @@
     <input
       type="month"
       [formControl]="month"
-      (change)="navigate(month.value, comparing())"
+      (change)="navigate(month.value, view())"
       [readOnly]="saving()"
       required
     />
@@ -26,32 +26,47 @@
     <button
       matButton
       type="button"
-      [attr.aria-pressed]="!comparing()"
-      (click)="navigate(month.value, false)"
+      [attr.aria-pressed]="view() === 'plan'"
+      (click)="navigate(month.value, 'plan')"
     >
       Plan
     </button>
     <button
       matButton
       type="button"
-      [attr.aria-pressed]="comparing()"
-      (click)="navigate(month.value, true)"
+      [attr.aria-pressed]="view() === 'actuals'"
+      (click)="navigate(month.value, 'actuals')"
     >
       Actuals
     </button>
+    <button
+      matButton
+      type="button"
+      [attr.aria-pressed]="view() === 'savings'"
+      (click)="navigate(month.value, 'savings')"
+    >
+      Savings
+    </button>
   </div>
-  @if (comparing()) {
+  @if (view() === 'savings') {
     @if (snapshot(); as plan) {
-      @if (plan.lines.length) {
+      @for (entryPlan of [plan]; track entryPlan.month) {
+        <app-savings [plan]="entryPlan" />
+      }
+    }
+  } @else if (view() === 'actuals') {
+    @if (snapshot(); as plan) {
+      @if (hasSpending()) {
         @for (report of [plan]; track report.month) {
           <app-actuals [plan]="report" />
         }
       } @else {
-        <p>Save a plan with allocations to report this month’s spending.</p>
-        <button matButton="outlined" type="button" (click)="navigate(month.value, false)">
+        <p>Save a plan with spending allocations to report expenses.</p>
+        <button matButton="outlined" type="button" (click)="navigate(month.value, 'plan')">
           Plan this month
         </button>
       }
+      <app-savings-report [month]="plan.month" [plan]="plan" />
     }
   } @else {
     <form [formGroup]="form" novalidate (ngSubmit)="save()" [attr.aria-busy]="saving()">

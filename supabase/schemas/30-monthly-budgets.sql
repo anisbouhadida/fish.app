@@ -130,6 +130,10 @@ begin
         and l.actual is not null and (l.category,l.kind) is distinct from (btrim(line.category),line.kind)) then
       raise exception 'Clear the reported actual before changing its category';
     end if;
+    if exists (select 1 from finance.budget_lines l where l.budget_id=budget.id and l.id=line.id
+        and l.actual is not null and l.planned is distinct from line.planned) then
+      raise exception 'Clear the reported actual before changing its planned amount';
+    end if;
     update finance.budget_lines set category=btrim(line.category),kind=line.kind,
       planned=line.planned,position=line.position where id=line.id and budget_id=budget.id;
     if not found then

@@ -1,6 +1,6 @@
 # Fish.app V1 implementation checklist
 
-M1–M5 are complete locally. Run M8 before using real data. The next V1 feature is T28. The [M0 plan](plan.md) defines the shared checks, risk cases and proposed defaults. Each task lists prerequisites, likely files, acceptance criteria and a specific check. Run the matching [verification commands](plan.md#working-and-verification-loop) before marking it complete.
+M1–M6 are complete locally. Run M8 before using real data. Start T32 after the independent M6 review. The [M0 plan](plan.md) defines the shared checks, risk cases and proposed defaults. Each task lists prerequisites, likely files, acceptance criteria and a specific check. Run the matching [verification commands](plan.md#working-and-verification-loop) before marking it complete.
 
 Paths are relative to `src/app/` unless stated otherwise. A unit includes its colocated `.spec.ts`. A database change includes the named SQL in `supabase/schemas/`, its migration, a matching test in `supabase/tests/` and refreshed `shared/database.types.ts` when the public API changes. Each checkpoint includes the full Angular suite, production build and review of the working flow.
 
@@ -203,36 +203,46 @@ Paths are relative to `src/app/` unless stated otherwise. A unit includes its co
 
 - The month selector and same-route navigation now share the URL as the source of the active month. Cancelling a switch keeps the draft. Validation identifies the incorrect amount, moves focus to the field and clears the alert on correction. Tests cover required versus extra debt payments at their exact targets.
 - The [actuals migration](../supabase/migrations/20261220213023_budget_actuals.sql) protects a reported line from reclassification and limits report updates to the owner's selected month. The editor locks category and type on reported lines and currency on reported plans. The invoker RPC has column-level update permission on the private table under owner RLS. Saved pay and allocations survive report edits.
-- The comparison includes only reported categories in both totals. Blank amounts have no actual bar or variance. Explicit zero is labeled. Savings reporting comes from M6, so a plan with an unreported savings line remains partial. Copying starts an unsaved draft with the previous currency, categories and planned amounts. The draft starts with empty income, tax reserve and actuals and the default targets.
+- The comparison includes only reported categories in both totals. Blank amounts have no actual bar or variance. Explicit zero is labeled. M6 separates the savings report from spending completion. Copying starts an unsaved draft with the previous currency, categories and planned amounts. The draft starts with empty income, tax reserve and actuals and the default targets.
 - `npm test -- --watch=false` passed 57 tests. `npm run build` passed. `npx supabase test db supabase/tests` passed 117 checks. Six migrations replayed without schema differences. Two local clients retried the same report successfully and a competing plan/report write rejected one stale version.
 - Chrome verified the EUR 300/330 grocery example, blank, zero and cleared amounts after reload, the Overview overage link, independent December to January copying, a missing previous plan and validation focus. Axe reported zero violations on the partial report, Overview and 320px report, and the M2 and M4 regression runs passed. Synthetic accounts were removed.
-- T27 is complete locally and pending commit. Next is T28 after M5 review. Hosted deployment and recovery testing remain in M8.
+- T27 is complete. See the M5 review below. Hosted deployment and recovery testing remain in M8.
 
 ## M6 Savings
 
 [Savings entries](../docs/fish-app-v1.md#savings-and-emergency-fund)
 
-- [ ] **T28 · Store savings activity** — T16, T24. Database change `savings_entries`.
+- [x] **T28 · Store savings activity** — T16, T24. Database change `savings_entries`.
   - Store month, contribution, withdrawal or interest, amount, destination holding and optional purpose. Validate owner, eligible destination and currency. Keep a stable entry ID on retry and preserve history when a destination closes.
   - Verify duplicate submissions count once. Reject a foreign account, debt destination and currency mismatch. Compare balances and snapshots before and after.
-- [ ] **T29 · Summarize contributions** — T28. Unit `shared/savings.ts`.
+- [x] **T29 · Summarize contributions** — T28. Unit `shared/savings.ts`.
   - Resolve the withdrawal default. Group monthly and annual activity by currency, destination and optional purpose. Keep interest separate and exclude transfers of existing savings from new contributions.
   - Test one purpose across bank and cash, two purposes in one account, an unlabeled entry, a withdrawal, interest and a year boundary. Reconcile each grouping to the same total.
 
 **Checkpoint L**
 
-- [ ] Use synthetic entries to reconcile each total and confirm no automatic balance updates.
+- [x] Use synthetic entries to reconcile each total and confirm no automatic balance updates.
 
-- [ ] **T30 · Record activity from Budget** — T29, T27. `budget/savings-service.ts`, `budget/savings.{ts,html,spec.ts}`, `budget/budget.html`.
+- [x] **T30 · Record activity from Budget** — T29, T27. `budget/savings-service.ts`, `budget/savings.{ts,html,spec.ts}`, `budget/budget.html`.
   - Choose bank savings, investment, cash or gold and an optional custom purpose. Record or withdraw funds, log interest separately and inspect monthly and annual breakdowns. Offer a route to Review when a destination is missing.
   - Save €200 for emergencies and a separate gold contribution. Reload and switch months. Check failed submissions preserve input and retries show one entry.
-- [ ] **T31 · Reconcile reported savings** — T30, T26. `budget/budget.{ts,html,spec.ts}`, `dashboard/overview/overview.{ts,html}`.
+- [x] **T31 · Reconcile reported savings** — T30, T26. `budget/budget.{ts,html,spec.ts}`, `dashboard/overview/overview.{ts,html}`.
   - Derive reported savings once per currency and month from the same entries on both screens. Distinguish planned savings, reported activity and balance valuations. Keep income independent.
   - Move €200 from checking to savings, record one contribution and update both balances in a review. Expect €200 of contributions, unchanged income and unchanged net worth. Revalue gold and confirm only wealth changes.
 
 **Checkpoint M**
 
-- [ ] Inspect the same month on Budget and Overview. Confirm reassigning existing savings through manual balance changes creates no new contribution.
+- [x] Inspect the same month on Budget and Overview. Confirm reassigning existing savings through manual balance changes creates no new contribution.
+
+**Independent M5 review and M6 verification**
+
+- The independent Astra review identified three issues. A plan edit could erase an overage, identical category names could obscure which expense was reported, and spending comparisons could not represent negative savings. The [plan protection migration](../supabase/migrations/20261221070453_protect_reported_plans.sql) and editor now lock the planned amount until the actual is cleared. Reports distinguish duplicate labels by allocation number and type. Spending completion excludes savings allocations.
+- The [savings migration](../supabase/migrations/20261221070320_savings_entries.sql) adds owner-scoped entries and RPCs for destinations, annual activity and idempotent saves. The selection and save checks require a qualifying holding open at month end. Its prior entries remain visible after closure. Activity never writes balances, income or snapshots.
+- [Savings calculations](../src/app/shared/savings.ts) use signed contributions less withdrawals. Interest is separate. An interest-only month leaves net savings unreported, while offsetting contributions and withdrawals give zero. [Budget and Overview](../src/app/budget/savings-report.ts) compare the net with the sum of planned savings once per currency. Activity also works without a plan.
+- `npm test -- --watch=false` passed 66 tests. `npm run build` passed. `npx supabase test db supabase/tests` passed 147 checks. Eight migrations replayed without schema differences.
+- Chrome verified that losing the response and retrying produced one €200 entry. Moving €200 between reviewed balances kept pay at €2,000 and net worth at €1,100. A €50 gold revaluation increased only net worth. Reassigning existing savings created no contribution. A separate €50 gold contribution and a €20 February withdrawal gave €230 annual net, with €2 interest and DZD activity separate.
+- The M5 browser regression passed, including copying, concurrent writes and the overage link. Axe found no violations in the tested empty, invalid, populated, 320px, Actuals and Overview states. Synthetic users and fixtures were removed.
+- T31 is complete locally and pending commit. Next is the independent M6 review, then T32 and the median baseline decision. Hosted migration, deployment and restore verification remain in M8.
 
 ## M7 Emergency fund
 

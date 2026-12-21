@@ -44,6 +44,21 @@ export interface BudgetLine {
   planned: number;
   actual: number | null;
 }
+
+// Savings can span multiple plan lines and destinations. Compare their combined
+// allocation separately so spending totals only include reported expenses.
+export function spendingLines(lines: BudgetLine[]) {
+  const counts = new Map<string, number>();
+  for (const line of lines) counts.set(line.category, (counts.get(line.category) ?? 0) + 1);
+  return lines.flatMap((line, index) => {
+    if (line.kind === 'savings') return [];
+    const category =
+      counts.get(line.category) === 1
+        ? line.category
+        : [index + 1, line.category, allocationKinds[line.kind].label].join(' · ');
+    return [{ ...line, category }];
+  });
+}
 export interface MonthlyPlan {
   month: string;
   version: number;

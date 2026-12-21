@@ -1,6 +1,6 @@
 # Fish.app V1 implementation plan
 
-M0 turns the [PRD](../docs/fish-app-prd.md#acceptance-criteria), [V1 workflows](../docs/fish-app-v1.md) and [technical design](../docs/fish-app-technical-design.md) into an [ordered checklist](todo.md). Use the checklist to track progress. M1–M5 are complete locally. Run M8 before using the annual review with real data. Continue V1 feature work at T28 after M5 review.
+M0 turns the [PRD](../docs/fish-app-prd.md#acceptance-criteria), [V1 workflows](../docs/fish-app-v1.md) and [technical design](../docs/fish-app-technical-design.md) into an [ordered checklist](todo.md). Use the checklist to track progress. M1–M6 are complete locally. Run M8 before using the annual review with real data. Continue V1 feature work at T32 after M6 review.
 
 ## First usable release
 
@@ -42,7 +42,7 @@ Work in milestone order by default. Pure calculation tests can proceed alongside
 
 ## Decisions to confirm during implementation
 
-T04 uses the dated balance rule below. The remaining defaults are proposals for cases the examples leave open. Resolve each before its listed task and record any change in the relevant spec.
+T04, T18 and T29 use the defaults below. The T32 median rule remains a proposal. Resolve each before its listed task and record any change in the relevant spec.
 
 | Before | Question                                           | Proposed behavior                                                                                                                                                                          |
 | ------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

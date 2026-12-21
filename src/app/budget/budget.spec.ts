@@ -74,6 +74,7 @@ describe('Budget route', () => {
     expect(groups[0].textContent).toContain('Planned EUR 1,000.00');
     expect(groups[2].textContent).toContain('EUR 0.00 vs target');
     expect(page.querySelector('select[formcontrolname=currency]:enabled')).toBeNull();
+    expect(page.querySelector<HTMLInputElement>('[formcontrolname=planned]')!.readOnly).toBe(true);
     expect(
       page.querySelector('fieldset.allocation input[formcontrolname=category]:read-only'),
     ).toBeTruthy();

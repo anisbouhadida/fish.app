@@ -16,6 +16,8 @@ import { displayMoney } from '../shared/money';
 import { paycheck } from '../shared/paycheck';
 import { Allocations } from './allocations';
 import { Actuals } from './actuals';
+import { Savings } from './savings';
+import { SavingsReport } from './savings-report';
 import { budgetForm, PlanInputError, readPlan } from './budget-form';
 import {
   allocationKinds,
@@ -29,7 +31,7 @@ import {
 import { BudgetConflict, BudgetService } from './budget-service';
 
 @Component({
-  imports: [ReactiveFormsModule, MatButtonModule, Allocations, Actuals],
+  imports: [ReactiveFormsModule, MatButtonModule, Allocations, Actuals, Savings, SavingsReport],
   providers: [BudgetService],
   templateUrl: './budget.html',
   styleUrl: './budget.scss',
@@ -42,10 +44,14 @@ export class Budget {
   private request = 0;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly actuals = viewChild(Actuals);
+  private readonly savings = viewChild(Savings);
   protected readonly month = new FormControl(currentMonth(), { nonNullable: true });
   protected readonly selected = signal(this.month.value + '-01');
-  protected readonly comparing = signal(false);
+  protected readonly view = signal<'plan' | 'actuals' | 'savings'>('plan');
   protected readonly snapshot = signal<MonthlyPlan | null>(null);
+  protected readonly hasSpending = computed(() =>
+    this.snapshot()?.lines.some((line) => line.kind !== 'savings'),
+  );
   protected readonly copyMessage = signal('');
   protected readonly copied = signal(false);
   protected readonly submitted = signal(false);
@@ -99,34 +105,34 @@ export class Budget {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const raw = params.get('month');
       const month = validMonth(raw) ? raw : currentMonth();
-      const compare = params.get('view') === 'actuals';
-      if (this.request && month + '-01' === this.selected() && compare === this.comparing()) return;
+      const requested = params.get('view');
+      const view = requested === 'actuals' || requested === 'savings' ? requested : 'plan';
+      if (this.request && month + '-01' === this.selected() && view === this.view()) return;
       if (this.request && !this.canLeave()) {
-        this.navigate(this.selected().slice(0, 7), this.comparing());
+        this.navigate(this.selected().slice(0, 7), this.view());
         return;
       }
       this.month.setValue(month);
       this.selected.set(month + '-01');
-      this.comparing.set(compare);
+      this.view.set(view);
       void this.load();
     });
   }
 
   canLeave() {
-    if (this.saving() || this.actuals()?.saving()) return false;
-    return (
-      !(this.comparing() ? this.actuals()?.dirty() : this.form.dirty) ||
-      window.confirm('Discard your unsaved budget edits?')
-    );
+    const editor = this.savings() ?? this.actuals();
+    if (this.saving() || editor?.saving()) return false;
+    const dirty = this.view() === 'plan' ? this.form.dirty : editor?.dirty();
+    return !dirty || window.confirm('Discard your unsaved budget edits?');
   }
 
-  protected navigate(month: string, compare: boolean) {
+  protected navigate(month: string, view: 'plan' | 'actuals' | 'savings') {
     const selected = this.selected().slice(0, 7);
     this.month.setValue(selected);
     if (!validMonth(month)) return;
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { month, view: compare ? 'actuals' : null },
+      queryParams: { month, view: view === 'plan' ? null : view },
       replaceUrl: true,
     });
   }

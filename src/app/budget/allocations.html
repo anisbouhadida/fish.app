@@ -26,6 +26,7 @@
     <label
       >Planned amount<input
         [id]="'planned-' + index"
+        [readOnly]="line.controls.actual.value !== null"
         inputmode="decimal"
         formControlName="planned"
         placeholder="0.00"
@@ -41,7 +42,7 @@
         Remove
       </button>
     } @else {
-      <small>Clear the actual to change the category or type.</small>
+      <small>Clear the actual to edit this allocation.</small>
     }
   </fieldset>
 } @empty {

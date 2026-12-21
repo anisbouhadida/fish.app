@@ -60,6 +60,14 @@ Open **Budget** and select a month. A month link can be reopened at `/budget?mon
 
 Save to reopen the plan later. Each month has one currency and one owner-scoped plan. The database saves the header and lines together and rejects conflicting edits. For an empty month, choose **Copy last month** before entering any values to reuse the previous currency, categories and planned amounts. The new draft starts with blank income, reserve and actuals and the default 50/30/20 targets.
 
-Open **Budget → Actuals** to compare reported amounts with the saved plan. Leave an amount blank when unknown, enter zero for no spending, or clear a prior amount and save to remove its report. The chart and table show each category. The totals compare only categories with reported amounts. Savings actuals are reserved for the savings entries in M6.
+Open **Budget → Actuals** to compare reported amounts with the saved plan. Leave an amount blank when unknown, enter zero for no spending, or clear a prior amount and save to remove its report. The chart and table show each spending category. The totals compare only categories with reported amounts. Savings appear separately.
 
-A reported amount locks that line’s category and type. Clear the amount and save before reclassifying the line. The plan currency is locked while any report exists. Use **Last month** on Overview or select a month to inspect allocations and follow an overage link to the corresponding report.
+A reported spending amount locks that line’s category, type and planned amount. Clear the actual and save before editing the allocation. The plan currency is locked while any spending report exists. Use **Last month** on Overview or select a month to inspect allocations and follow an overage link to the corresponding report.
+
+## Savings
+
+Open **Budget → Savings** and choose a month. Select a bank account, investment, cash or gold holding open at month end. Enter a positive amount in its currency, choose contribution, withdrawal or interest, and optionally add a purpose. You can record activity without a budget plan. If a save cannot be confirmed, retry the same draft to avoid recording it twice.
+
+Budget and Overview show monthly net savings by currency against the combined savings allocations. Withdrawals reduce contributions. Interest appears separately. With only interest or no entries, net savings remain unreported. Expand the breakdowns in Savings to see monthly and annual totals by destination and purpose.
+
+Update balances in **Review**. Moving existing savings between holdings or revaluing gold changes the balances you report there. Record a contribution only when setting aside new money.

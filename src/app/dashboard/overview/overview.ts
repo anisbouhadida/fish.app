@@ -2,7 +2,8 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, linkedSignal, resource, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { BudgetService } from '../../budget/budget-service';
-import { currentMonth, previousMonth, validMonth } from '../../budget/budget-model';
+import { SavingsReport } from '../../budget/savings-report';
+import { currentMonth, previousMonth, validMonth, spendingLines } from '../../budget/budget-model';
 import { compareBudget, varianceLabel } from '../../shared/budget-comparison';
 import { paycheck } from '../../shared/paycheck';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,7 +15,15 @@ import { HistoryService } from '../history-service';
 import { Breakdown } from './breakdown';
 
 @Component({
-  imports: [RouterLink, MatButtonModule, DatePipe, FinanceChart, Breakdown, ReactiveFormsModule],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    DatePipe,
+    FinanceChart,
+    Breakdown,
+    ReactiveFormsModule,
+    SavingsReport,
+  ],
   providers: [BudgetService],
   selector: 'app-overview',
   templateUrl: './overview.html',
@@ -56,7 +65,7 @@ export class Overview {
         plan.annual_tax,
         plan.lines.map((line) => line.planned),
       );
-      return { plan, pay, comparison: compareBudget(plan.lines) };
+      return { plan, pay, comparison: compareBudget(spendingLines(plan.lines)) };
     },
   });
   protected selectMonth(value: string) {

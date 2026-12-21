@@ -168,44 +168,48 @@
         </div>
       }
     </dl>
-    <p>
-      {{ comparison.status }} · {{ comparison.reported }} of {{ comparison.rows.length }} reported
-    </p>
-    @if (comparison.actual !== null) {
+    @if (comparison.rows.length) {
       <p>
-        Reported categories · {{ money(comparison.planned, unit) }} planned ·
-        {{ money(comparison.actual, unit) }} actual · {{ variance(comparison.variance, unit) }}
+        {{ comparison.status }} · {{ comparison.reported }} of {{ comparison.rows.length }} reported
+        spending categories
       </p>
-    }
-    @for (row of comparison.over; track row.id) {
-      <p>
-        <a
-          class="overage"
-          routerLink="/budget"
-          [queryParams]="{ month: selected(), view: 'actuals' }"
-          >{{ row.category }} · {{ variance(row.variance, unit) }}</a
-        >
-      </p>
-    }
-    <details>
-      <summary>Allocations and differences · {{ unit }}</summary>
-      @for (row of comparison.rows; track row.id) {
+      @if (comparison.actual !== null) {
         <p>
-          <strong>{{ row.category }}</strong> · {{ money(row.planned, unit) }} planned
-          @if (row.actual !== null) {
-            · {{ money(row.actual, unit) }} actual
-          }
-          · {{ variance(row.variance, unit) }}
+          Reported categories · {{ money(comparison.planned, unit) }} planned ·
+          {{ money(comparison.actual, unit) }} actual · {{ variance(comparison.variance, unit) }}
         </p>
       }
-    </details>
-    <a matButton routerLink="/budget" [queryParams]="{ month: selected(), view: 'actuals' }"
-      >Review actuals</a
-    >
+      @for (row of comparison.over; track row.id) {
+        <p>
+          <a
+            class="overage"
+            routerLink="/budget"
+            [queryParams]="{ month: selected(), view: 'actuals' }"
+            >{{ row.category }} · {{ variance(row.variance, unit) }}</a
+          >
+        </p>
+      }
+      <details>
+        <summary>Spending and differences · {{ unit }}</summary>
+        @for (row of comparison.rows; track row.id) {
+          <p>
+            <strong>{{ row.category }}</strong> · {{ money(row.planned, unit) }} planned
+            @if (row.actual !== null) {
+              · {{ money(row.actual, unit) }} actual
+            }
+            · {{ variance(row.variance, unit) }}
+          </p>
+        }
+      </details>
+      <a matButton routerLink="/budget" [queryParams]="{ month: selected(), view: 'actuals' }"
+        >Review actuals</a
+      >
+    }
   } @else {
     <p>No plan saved for {{ selected() }}.</p>
   }
   @if (!budget.isLoading() && !budget.error()) {
     <a matButton routerLink="/budget" [queryParams]="{ month: selected() }">Plan this month</a>
+    <app-savings-report [plan]="budget.value()?.plan ?? null" [month]="selected() + '-01'" />
   }
 </section>

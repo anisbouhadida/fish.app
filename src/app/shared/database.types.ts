@@ -93,6 +93,44 @@ export type Database = {
         };
         Returns: string;
       };
+      save_savings_entry: {
+        Args: {
+          p_amount: number;
+          p_currency: string;
+          p_holding_id: string;
+          p_id: string;
+          p_kind: string;
+          p_month: string;
+          p_purpose?: string;
+        };
+        Returns: string;
+      };
+      savings_activity: {
+        Args: { p_month: string };
+        Returns: {
+          amount: number;
+          category: string;
+          currency: string;
+          holding_id: string;
+          id: string;
+          kind: string;
+          month: string;
+          name: string;
+          purpose: string;
+          saved_at: string;
+        }[];
+      };
+      savings_destinations: {
+        Args: { p_month: string };
+        Returns: {
+          account_type: string;
+          category: string;
+          currency: string;
+          holding_id: string;
+          institution: string;
+          name: string;
+        }[];
+      };
     };
     Enums: {
       [_ in never]: never;

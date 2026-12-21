@@ -3,6 +3,35 @@ import { Actuals } from './actuals';
 import { blankPlan } from './budget-model';
 import { BudgetService } from './budget-service';
 
+it('distinguishes duplicate category labels and leaves savings out of spending', async () => {
+  TestBed.configureTestingModule({ providers: [{ provide: BudgetService, useValue: {} }] });
+  const fixture = TestBed.createComponent(Actuals);
+  const line = {
+    id: 'a',
+    category: 'Loan',
+    category_id: 'loan',
+    kind: 'required_debt' as const,
+    planned: 30000,
+    actual: null,
+  };
+  fixture.componentRef.setInput('plan', {
+    ...blankPlan('2026-01-01'),
+    lines: [
+      line,
+      { ...line, id: 'b', kind: 'savings', category: 'Reserve' },
+      { ...line, id: 'c', kind: 'extra_debt' },
+    ],
+  });
+  await fixture.whenStable();
+  const page: HTMLElement = fixture.nativeElement;
+  expect(page.textContent).toContain('0 of 2 reported');
+  const names = Array.from(page.querySelectorAll('input'), (input) =>
+    input.getAttribute('aria-label'),
+  );
+  expect(names[0]).toContain('1 · Loan · Required debt payment');
+  expect(names[1]).toContain('3 · Loan · Extra debt repayment');
+});
+
 it('submits only changed reports, retains edits on failure and allows an explicit clear', async () => {
   const report = vi
     .fn()

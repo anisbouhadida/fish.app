@@ -1,7 +1,7 @@
 @let currency = plan().currency;
 @let comparison = result().comparison;
 <section>
-  <h3>Planned and actual amounts · {{ currency }}</h3>
+  <h3>Planned and actual spending · {{ currency }}</h3>
   <p>Leave unreported amounts blank. Enter zero for a category with no spending.</p>
   @if (comparison) {
     <p class="status" aria-live="polite">
@@ -49,25 +49,21 @@
           </tr>
         </thead>
         <tbody>
-          @for (line of plan().lines; track line.id; let i = $index) {
+          @for (line of lines(); track line.id; let i = $index) {
             @let difference = comparison?.rows?.[i]?.variance ?? null;
             <tr>
               <th scope="row">{{ line.category }}</th>
               <td data-label="Planned">{{ money(line.planned, currency) }}</td>
               <td data-label="Actual">
-                @if (line.kind === 'savings') {
-                  <small>From savings entries</small>
-                } @else {
-                  <input
-                    [id]="'actual-' + i"
-                    [formControl]="fields.at(i)"
-                    inputmode="decimal"
-                    [readOnly]="saving()"
-                    [attr.aria-invalid]="result().index === i"
-                    [attr.aria-label]="'Actual for ' + line.category + ' in ' + currency"
-                    placeholder="Unreported"
-                  />
-                }
+                <input
+                  [id]="'actual-' + i"
+                  [formControl]="fields.at(i)"
+                  inputmode="decimal"
+                  [readOnly]="saving()"
+                  [attr.aria-invalid]="result().index === i"
+                  [attr.aria-label]="'Actual for ' + line.category + ' in ' + currency"
+                  placeholder="Unreported"
+                />
               </td>
               <td data-label="Difference" [class.over]="difference !== null && difference > 0">
                 {{ comparison ? variance(difference, currency) : '—' }}

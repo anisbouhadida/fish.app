@@ -4,17 +4,21 @@ import { provideRouter } from '@angular/router';
 import { HistoryService } from '../history-service';
 import { Overview } from './overview';
 import { BudgetService } from '../../budget/budget-service';
+import { SavingsService } from '../../budget/savings-service';
 import { blankPlan, currentMonth } from '../../budget/budget-model';
 
 describe('Overview', () => {
   const history = vi.fn();
   const budget = vi.fn();
+  const activity = vi.fn();
   beforeEach(async () => {
     history.mockReset();
     budget.mockReset().mockResolvedValue(null);
+    activity.mockReset().mockResolvedValue([]);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        { provide: SavingsService, useValue: { activity } },
         { provide: HistoryService, useValue: { load: history, revision: signal(0) } },
       ],
     }).overrideComponent(Overview, {
@@ -51,6 +55,44 @@ describe('Overview', () => {
     await fixture.whenStable();
     expect(page.textContent).toContain('No plan saved');
     expect(page.querySelector('.overage')).toBeNull();
+  });
+
+  it('shows one net total for a savings-only plan without an empty spending report', async () => {
+    history.mockResolvedValue([]);
+    const month = currentMonth() + '-01';
+    const line = {
+      id: '1',
+      category_id: 'a',
+      kind: 'savings',
+      category: 'Reserve',
+      planned: 10000,
+      actual: null,
+    };
+    budget.mockResolvedValue({
+      ...blankPlan(month),
+      version: 1,
+      lines: [line, { ...line, id: '2', category_id: 'b' }],
+    });
+    activity.mockResolvedValue([
+      {
+        id: 'entry',
+        month,
+        holding_id: 'a',
+        category: 'bank',
+        name: 'Reserve',
+        currency: 'EUR',
+        kind: 'contribution',
+        amount: 20000,
+        purpose: null,
+      },
+    ]);
+    const fixture = TestBed.createComponent(Overview);
+    await fixture.whenStable();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelectorAll('app-savings-report h4')).toHaveLength(1);
+    expect(page.textContent).toContain('Net savings 200.00');
+    expect(page.textContent).toContain('Planned savings EUR 200.00');
+    expect(page.textContent).not.toContain('0 of 0');
   });
 
   it('recovers from an unavailable history and links to the first review', async () => {

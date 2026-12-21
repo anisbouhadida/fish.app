@@ -1,0 +1,58 @@
+import { Component, computed, inject, input, resource, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { displayMoney, sumAmounts } from '../shared/money';
+import { savingsKinds, savingsSummary } from '../shared/savings';
+import { SavingsService } from './savings-service';
+import { MonthlyPlan } from './budget-model';
+
+@Component({
+  selector: 'app-savings-report',
+  imports: [RouterLink],
+  templateUrl: './savings-report.html',
+  styleUrl: './savings-report.scss',
+})
+export class SavingsReport {
+  readonly month = input.required<string>();
+  readonly plan = input.required<MonthlyPlan | null>();
+  readonly detailed = input(false);
+  private readonly service = inject(SavingsService);
+  protected readonly money = displayMoney;
+  protected readonly kinds = savingsKinds;
+  private readonly revision = signal(0);
+  protected readonly activity = resource({
+    params: () => ({ month: this.month(), revision: this.revision() }),
+    loader: ({ params }) => this.service.activity(params.month),
+  });
+
+  protected readonly reports = computed(() => {
+    const entries = this.activity.hasValue() ? this.activity.value() : [];
+    const plan = this.plan();
+    return (['EUR', 'DZD'] as const).flatMap((currency) => {
+      const summary = savingsSummary(entries, this.month(), currency);
+      const plannedLines =
+        plan?.currency === currency ? plan.lines.filter((line) => line.kind === 'savings') : [];
+      const planned = plannedLines.length
+        ? sumAmounts(plannedLines.map((line) => ({ currency, amount: line.planned })))
+        : null;
+      const net = summary.month.total.net;
+      if (planned === null && !(this.detailed() ? summary.year : summary.month).rows.length)
+        return [];
+      const difference = net === null || planned === null ? null : BigInt(net) - BigInt(planned);
+      return [
+        {
+          ...summary,
+          planned,
+          difference,
+          periods: [
+            { label: this.month().slice(0, 7), ...summary.month },
+            { label: this.month().slice(0, 4), ...summary.year },
+          ],
+        },
+      ];
+    });
+  });
+
+  reload() {
+    this.revision.update((value) => value + 1);
+  }
+}

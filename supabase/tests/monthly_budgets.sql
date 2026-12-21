@@ -50,6 +50,9 @@ set local role authenticated;
 select is(pg_temp.plan(version=>2,request=>gen_random_uuid(),received=>0),3,'edit with actual');
 select is((select lines->0->>'actual' from public.get_budget('2026-01-01')),'0','actual not overwritten');
 select throws_ok($$select pg_temp.plan(version=>3,request=>gen_random_uuid(),
+  lines=>'[{"id":"40000000-0000-4000-8000-000000000004","category":"Rent","kind":"essentials","planned":0}]')$$,
+  'P0001','Clear the reported actual before changing its planned amount');
+select throws_ok($$select pg_temp.plan(version=>3,request=>gen_random_uuid(),
   lines=>'[{"id":"40000000-0000-4000-8000-000000000004","category":"Investments","kind":"savings","planned":185000}]')$$,
   'P0001','Clear the reported actual before changing its category');
 select throws_ok($$select pg_temp.plan(version=>3,request=>gen_random_uuid(),lines=>'[]')$$,
