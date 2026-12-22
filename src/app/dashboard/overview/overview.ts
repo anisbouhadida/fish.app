@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, linkedSignal, resource, signal } from '@angular/core';
+import { Component, computed, inject, resource, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { BudgetService } from '../../budget/budget-service';
 import { SavingsReport } from '../../budget/savings-report';
@@ -7,7 +8,7 @@ import { currentMonth, previousMonth, validMonth, spendingLines } from '../../bu
 import { compareBudget, varianceLabel } from '../../shared/budget-comparison';
 import { paycheck } from '../../shared/paycheck';
 import { MatButtonModule } from '@angular/material/button';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FinanceChart } from '../../shared/finance-chart';
 import { displayMoney, type Currency } from '../../shared/money';
 import { timeline } from '../../shared/review-comparison';
@@ -47,9 +48,27 @@ export class Overview {
     );
     return (['EUR', 'DZD'] as const).filter((currency) => available.has(currency));
   });
-  protected readonly currency = linkedSignal<Currency>(() => this.currencies()[0] ?? 'EUR');
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  protected readonly currencyChoices = ['EUR', 'DZD'] as const;
+  private readonly requestedCurrency = signal<Currency | null>(null);
+  protected readonly currency = computed(
+    () => this.requestedCurrency() ?? this.currencies()[0] ?? 'EUR',
+  );
+  protected readonly zero = 0n;
   protected readonly points = computed(() => timeline(this.snapshots(), this.currency()));
-  protected readonly recentFirst = computed(() => [...this.points()].reverse());
+  protected readonly recentFirst = computed(() => {
+    // Number same-day saves in chronological order, even if timestamps coincide.
+    let ordinal = 0;
+    return this.points()
+      .map((point, index, points) => {
+        const date = point.snapshot.date;
+        ordinal = points[index - 1]?.snapshot.date === date ? ordinal + 1 : 1;
+        const repeated = ordinal > 1 || points[index + 1]?.snapshot.date === date;
+        return { ...point, suffix: repeated ? ' · Review ' + ordinal : '' };
+      })
+      .reverse();
+  });
   protected readonly latest = computed(() => this.recentFirst().find((point) => point.totals));
   protected readonly money = displayMoney;
   private readonly budgets = inject(BudgetService);
@@ -71,8 +90,31 @@ export class Overview {
       return { plan, pay, comparison: compareBudget(spendingLines(plan.lines)) };
     },
   });
+  constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const currency = params.get('currency');
+      this.requestedCurrency.set(currency === 'EUR' || currency === 'DZD' ? currency : null);
+      const month = params.get('month');
+      this.selected.set(validMonth(month) ? month : currentMonth());
+      this.month.setValue(this.selected());
+    });
+  }
+
+  protected selectCurrency(value: Currency) {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { currency: value },
+      queryParamsHandling: 'merge',
+    });
+  }
+
   protected selectMonth(value: string) {
-    if (validMonth(value)) this.selected.set(value);
     this.month.setValue(this.selected());
+    if (validMonth(value))
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { month: value },
+        queryParamsHandling: 'merge',
+      });
   }
 }

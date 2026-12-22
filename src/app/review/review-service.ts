@@ -48,7 +48,14 @@ export type ReviewItem = {
   due?: number | null;
 };
 
-export class ReviewValidationError extends Error {}
+export class ReviewValidationError extends Error {
+  constructor(
+    message: string,
+    readonly field?: 'closure',
+  ) {
+    super(message);
+  }
+}
 
 function toHolding(row: Balance): Holding {
   if (row.amount !== null) checkedAmount(row.amount);
@@ -128,11 +135,13 @@ export class ReviewService {
     if (error?.message === 'Closure conflicts with savings activity') {
       throw new ReviewValidationError(
         'A holding must stay open through its last month of recorded savings. Check the closure date.',
+        'closure',
       );
     }
     if (error?.message === 'Invalid closure') {
       throw new ReviewValidationError(
         'Check that each closure follows the latest balance and any repaid debt is zero. A later update or closure may already exist.',
+        'closure',
       );
     }
     if (error?.message === 'Total exceeds the supported amount') {

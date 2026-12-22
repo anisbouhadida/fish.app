@@ -1,3 +1,4 @@
+import { formatDate } from '@angular/common';
 import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, input } from '@angular/core';
 import { init, use, type ECharts } from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
@@ -30,6 +31,13 @@ export class FinanceChart {
         this.observer = new ResizeObserver(() => this.chart?.resize());
         this.observer.observe(this.element);
       }
+      const styles = getComputedStyle(this.element);
+      const muted = styles.getPropertyValue('--fish-muted').trim();
+      const divider = styles.getPropertyValue('--fish-divider').trim();
+      const field = styles.getPropertyValue('--fish-field').trim();
+      const planned = styles.getPropertyValue('--chart-planned').trim();
+      const actual = styles.getPropertyValue('--chart-actual').trim();
+      const trend = styles.getPropertyValue('--chart-trend').trim();
       const currency = this.currency();
       const bars = this.bars();
       if (bars) {
@@ -50,16 +58,20 @@ export class FinanceChart {
               type: 'value',
               minInterval: 1,
               splitNumber: 3,
+              axisLine: { lineStyle: { color: muted } },
+              splitLine: { lineStyle: { color: divider } },
               axisLabel: {
                 hideOverlap: true,
+                color: muted,
                 formatter: (value: number) => displayMoney(Math.round(value), null),
               },
             },
             yAxis: {
               type: 'category',
               inverse: true,
+              axisLine: { lineStyle: { color: muted } },
               data: bars.map((row) => row.category),
-              axisLabel: { width: 95, overflow: 'truncate', interval: 0, color: '#48576c' },
+              axisLabel: { width: 95, overflow: 'truncate', interval: 0, color: muted },
             },
             tooltip: {
               trigger: 'item',
@@ -84,7 +96,16 @@ export class FinanceChart {
                 name: 'Planned',
                 type: 'bar',
                 data: bars.map((row) => row.planned),
-                itemStyle: { color: '#66758c' },
+                itemStyle: {
+                  color: planned,
+                  decal: {
+                    symbol: 'rect',
+                    dashArrayX: [1, 0],
+                    dashArrayY: [3, 3],
+                    rotation: -Math.PI / 4,
+                    color: '#ffffff80',
+                  },
+                },
                 barMaxWidth: 15,
               },
               {
@@ -94,11 +115,11 @@ export class FinanceChart {
                 label: {
                   show: true,
                   position: 'right',
-                  color: '#005bb6',
+                  color: actual,
                   formatter: ({ dataIndex }: { dataIndex: number }) =>
                     bars[dataIndex].actual === 0 ? '0.00' : '',
                 },
-                itemStyle: { color: '#005bb6' },
+                itemStyle: { color: actual },
                 barMaxWidth: 15,
               },
             ],
@@ -130,7 +151,9 @@ export class FinanceChart {
           formatter: ({ dataIndex }: { dataIndex: number }) => {
             const point = points[dataIndex];
             return point.totals
-              ? point.snapshot.date + '\n' + displayMoney(point.totals.net, currency)
+              ? formatDate(point.snapshot.date, 'd MMM y', 'en') +
+                  '\n' +
+                  displayMoney(point.totals.net, currency)
               : '';
           },
         },
@@ -138,8 +161,8 @@ export class FinanceChart {
           type: 'time',
           splitNumber: 4,
           axisTick: { show: false },
-          axisLine: { onZero: false, lineStyle: { color: '#c6d1df' } },
-          axisLabel: { show: !singleDate, hideOverlap: true, color: '#48576c' },
+          axisLine: { onZero: false, lineStyle: { color: divider } },
+          axisLabel: { show: !singleDate, hideOverlap: true, color: muted },
         },
         yAxis: {
           type: 'value',
@@ -147,10 +170,10 @@ export class FinanceChart {
           minInterval: 1,
           splitNumber: 4,
           axisLabel: {
-            color: '#48576c',
+            color: muted,
             formatter: (value: number) => displayMoney(Math.round(value), null),
           },
-          splitLine: { lineStyle: { color: '#e0e7f0', type: 'dashed' } },
+          splitLine: { lineStyle: { color: divider, type: 'dashed' } },
         },
         series: [
           {
@@ -161,9 +184,9 @@ export class FinanceChart {
             symbolSize: 9,
             showAllSymbol: true,
             connectNulls: false,
-            itemStyle: { color: '#005bb6', borderWidth: 2, borderColor: '#fff' },
-            lineStyle: { width: 3 },
-            areaStyle: { opacity: 0.07 },
+            itemStyle: { color: trend, borderWidth: 2, borderColor: field },
+            lineStyle: { width: 3, color: trend },
+            areaStyle: { opacity: 0.07, color: trend },
           },
         ],
       });

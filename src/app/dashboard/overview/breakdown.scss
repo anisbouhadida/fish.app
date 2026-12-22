@@ -2,8 +2,7 @@
   display: block;
   min-width: 0;
 }
-h3 {
-  font-size: 1.125rem;
+h2 {
   margin: 0 0 0.5rem;
 }
 details {
@@ -51,7 +50,7 @@ strong {
 small {
   width: 100%;
   color: var(--mat-sys-on-surface-variant);
-  font-size: 0.8125rem;
+  font-size: var(--meta-size);
 }
 .formulas {
   border-bottom: 0;
@@ -60,7 +59,7 @@ small {
   color: var(--mat-sys-primary);
   font-weight: 600;
 }
-h4 {
+h3 {
   margin: 1rem 0 0.25rem;
 }
 p {

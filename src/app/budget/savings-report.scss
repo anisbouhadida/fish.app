@@ -9,18 +9,14 @@ section {
   border-top: 1px solid var(--mat-sys-outline-variant);
   padding-top: 1.2rem;
 }
+h2,
 h3,
-h4,
 p,
 dd {
   margin: 0;
 }
 h3 {
-  font-size: 1.15rem;
-}
-h4 {
   margin-top: 1rem;
-  font-size: 1.05rem;
 }
 p,
 dt {
@@ -30,7 +26,7 @@ dt {
 }
 dl {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   gap: 0.75rem;
   margin: 0.75rem 0;
 }
@@ -89,4 +85,66 @@ li {
 }
 [role='alert'] {
   color: var(--mat-sys-error);
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--fish-divider);
+}
+.entry-amount {
+  display: grid;
+  align-content: start;
+  text-align: right;
+}
+.entry p,
+.entry-amount span {
+  font-size: var(--meta-size);
+}
+@media (max-width: 42rem) {
+  .scroll table,
+  .scroll tbody,
+  .scroll tr,
+  .scroll th {
+    display: block;
+  }
+  .scroll table {
+    white-space: normal;
+  }
+  .scroll thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .scroll th,
+  .scroll td {
+    border: 0;
+    padding: var(--space-1) 0;
+    min-width: 0;
+  }
+  .scroll tr {
+    border-top: 1px solid var(--fish-divider);
+    padding-block: var(--space-2);
+  }
+  .scroll td {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-2);
+    overflow-wrap: anywhere;
+  }
+  .scroll td::before {
+    content: attr(data-label);
+    text-align: left;
+    color: var(--fish-muted);
+  }
+  .entry {
+    grid-template-columns: 1fr;
+  }
+  .entry-amount {
+    text-align: left;
+  }
 }

@@ -1,6 +1,6 @@
 @let values = totals();
 @let unit = currency();
-<h3>Balance breakdown</h3>
+<h2>Balance breakdown</h2>
 @for (group of values.groups; track group.label) {
   <details>
     <summary>
@@ -9,7 +9,13 @@
     </summary>
     @for (item of group.items; track item.holding_id) {
       <div class="item">
-        <span>{{ item.name }}{{ added().includes(item) ? ' · New' : '' }}</span>
+        <span
+          >{{ item.name }}
+          @if (references().get(item.holding_id); as ref) {
+            · {{ ref }}
+          }
+          {{ added().includes(item) ? ' · New' : '' }}</span
+        >
         <span>{{ money(item.amount, unit) }}</span>
         <small
           >{{ item.carried ? 'Carried from' : 'Valued' }}
@@ -28,19 +34,23 @@
 }
 @for (item of values.closed; track item.holding_id) {
   <p>
-    {{ item.name }} closed {{ item.valuation_date | date: 'd MMM y' }} · Final balance
+    {{ item.name }}
+    @if (references().get(item.holding_id); as ref) {
+      · {{ ref }}
+    }
+    closed {{ item.valuation_date | date: 'd MMM y' }} · Final balance
     {{ money(item.amount, unit) }} excluded from totals
   </p>
 }
 <details class="formulas">
   <summary>How it’s calculated</summary>
-  <h4>Net worth</h4>
+  <h3>Net worth</h3>
   <p>Assets minus liabilities</p>
   <p>
     {{ money(values.assets, unit) }} − {{ money(values.liabilities, unit) }} =
     {{ money(values.net, unit) }}
   </p>
-  <h4>Solvency</h4>
+  <h3>Solvency</h3>
   <p>Net worth divided by assets</p>
   @if (values.solvency !== null) {
     <p>
@@ -50,7 +60,7 @@
   } @else {
     <p>Unavailable because total assets are zero.</p>
   }
-  <h4>Liquidity</h4>
+  <h3>Liquidity</h3>
   <p>Liquid assets divided by debt due within a year</p>
   @if (values.liquidity !== null && values.due !== null) {
     <p>

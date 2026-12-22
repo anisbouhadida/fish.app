@@ -1,4 +1,4 @@
-import { savingsSummary, SavingsEntry } from './savings';
+import { destinationLabels, savingsSummary, SavingsEntry } from './savings';
 
 const entry: SavingsEntry = {
   id: '1',
@@ -50,9 +50,27 @@ it('distinguishes identical holding names throughout the year', () => {
   const { month, year } = savingsSummary([entry, other], '2026-01', 'EUR');
   expect(year.destinations[0].label).not.toEqual(year.destinations[1].label);
   expect(month.destinations[0].label).toEqual(year.destinations[0].label);
-  expect(savingsSummary([entry], '2026-01', 'EUR').month.destinations[0].label).toEqual(
-    year.destinations[0].label,
+  expect(savingsSummary([entry], '2026-01', 'EUR').month.destinations[0].label).toBe(
+    entry.name + ' · Bank account',
   );
+});
+it('disambiguates equivalent rendered destination names without changing the data', () => {
+  const labels = destinationLabels([
+    { ...entry, name: 'Café Fund', holding_id: 'alpha' },
+    { ...entry, name: 'Cafe\u0301  Fund', holding_id: 'beta' },
+  ]);
+  expect(labels.get('alpha')).toContain('alpha');
+  expect(labels.get('beta')).toContain('beta');
+});
+
+it('keeps compact labels for distinct holdings and falls back to full references on a prefix collision', () => {
+  const first = { ...entry, holding_id: '12345678-first' };
+  const other = { ...entry, holding_id: '12345678-second' };
+  const separateCurrency = { ...entry, holding_id: 'dinar', currency: 'DZD' as const };
+  const labels = destinationLabels([first, first, other, separateCurrency]);
+  expect(labels.get(first.holding_id)).toContain(first.holding_id);
+  expect(labels.get(other.holding_id)).toContain(other.holding_id);
+  expect(labels.get(separateCurrency.holding_id)).toBe('Vault · Bank account');
 });
 it('separates missing, interest only, net zero and net withdrawals', () => {
   const net = (rows: SavingsEntry[]) => savingsSummary(rows, '2026-01', 'EUR').month.total.net;

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { afterNextRender, Component, ElementRef, inject, Injector, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -6,15 +6,25 @@ import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { Auth } from '../auth';
 
+import { Brand } from '../../shared/brand';
 import { PageHeading } from '../../shared/page-heading';
 
 @Component({
-  imports: [PageHeading, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [
+    Brand,
+    PageHeading,
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+  ],
   selector: 'app-sign-in',
   styleUrl: './sign-in.scss',
   templateUrl: './sign-in.html',
 })
 export class SignIn {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private readonly formBuilder = inject(NonNullableFormBuilder);
   protected readonly auth = inject(Auth);
@@ -28,6 +38,13 @@ export class SignIn {
   protected async submit(): Promise<void> {
     if (this.form.invalid || this.submitting() || !this.auth.configured) {
       this.form.markAllAsTouched();
+      if (this.form.invalid) {
+        afterNextRender(
+          () =>
+            this.host.nativeElement.querySelector<HTMLInputElement>('input.ng-invalid')?.focus(),
+          { injector: this.injector },
+        );
+      }
       return;
     }
     this.submitting.set(true);

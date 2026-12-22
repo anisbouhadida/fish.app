@@ -2,57 +2,103 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from './auth';
+import { Brand } from '../shared/brand';
 
 @Component({
-  imports: [MatButtonModule, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Brand, MatButtonModule, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     @if (auth.session(); as session) {
-      <nav aria-label="Main">
-        <a
-          routerLink="/"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          ariaCurrentWhenActive="page"
-          >Overview</a
-        >
-        <a routerLink="/review" routerLinkActive="active" ariaCurrentWhenActive="page">Review</a>
-        <a routerLink="/budget" routerLinkActive="active" ariaCurrentWhenActive="page">Budget</a>
-        <button matButton type="button" [disabled]="signingOut()" (click)="signOut()">
-          Sign out
-        </button>
-      </nav>
-      @if (error()) {
-        <p role="alert">{{ error() }}</p>
-      }
-      <!-- Destroy private views and pending drafts if another tab switches users. -->
-      @for (owner of [session.user.id]; track owner) {
-        <router-outlet />
-      }
+      <header class="app-header">
+        <div class="app-shell signed-in-header">
+          <app-brand />
+          <nav aria-label="Main">
+            <a
+              routerLink="/"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{
+                paths: 'exact',
+                queryParams: 'ignored',
+                matrixParams: 'ignored',
+                fragment: 'ignored',
+              }"
+              ariaCurrentWhenActive="page"
+              >Overview</a
+            >
+            <a routerLink="/review" routerLinkActive="active" ariaCurrentWhenActive="page"
+              >Review</a
+            >
+            <a routerLink="/budget" routerLinkActive="active" ariaCurrentWhenActive="page"
+              >Budget</a
+            >
+          </nav>
+          <button matButton type="button" [disabled]="signingOut()" (click)="signOut()">
+            Sign out
+          </button>
+        </div>
+      </header>
+      <main id="main-content" tabindex="-1" class="app-shell">
+        @if (error()) {
+          <p role="alert">{{ error() }}</p>
+        }
+        <!-- Destroy private views and pending drafts if another tab switches users. -->
+        @for (owner of [session.user.id]; track owner) {
+          <router-outlet />
+        }
+      </main>
     }
   `,
   styles: `
-    nav {
+    .signed-in-header {
       display: flex;
       align-items: center;
-      gap: clamp(12px, 4vw, 32px);
-      flex-wrap: wrap;
-      border-bottom: 1px solid var(--mat-sys-outline-variant);
-      margin-bottom: 2rem;
+      gap: clamp(1.5rem, 5vw, 6rem);
+      min-height: 4.5rem;
+    }
+    nav {
+      align-self: stretch;
+      display: flex;
+      align-items: stretch;
+      gap: var(--space-6);
     }
     a {
-      padding: 14px 0;
-      font-weight: 600;
-      color: var(--mat-sys-on-surface-variant);
+      display: flex;
+      align-items: center;
+      min-height: var(--control-height);
+      color: var(--fish-ink);
       text-decoration: none;
       border-bottom: 3px solid transparent;
+      padding-top: 3px;
     }
-    a.active,
+    a.active {
+      font-weight: 600;
+      border-bottom-color: currentColor;
+    }
     a:hover {
-      color: var(--mat-sys-primary);
-      border-color: currentColor;
+      text-decoration: underline;
     }
     button {
-      margin-left: auto;
+      margin-inline-start: auto;
+    }
+    [role='alert'] {
+      color: var(--fish-error);
+    }
+    @media (max-width: 43rem) {
+      .signed-in-header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--space-2);
+        padding-top: var(--space-2);
+      }
+      app-brand {
+        flex-basis: 100%;
+      }
+      nav {
+        flex-wrap: wrap;
+        gap: var(--space-3);
+      }
+      button {
+        padding-inline: var(--space-1);
+      }
     }
   `,
 })

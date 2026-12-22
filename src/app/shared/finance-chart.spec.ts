@@ -51,7 +51,7 @@ it('plots actual dates, keeps gaps, resizes and releases chart resources', async
     const tooltip = chart.setOption.mock.calls.at(-1)?.[0].tooltip.formatter;
     const values = chart.setOption.mock.calls.at(-1)?.[0].series[0].data;
     expect(values[1][1] - values[0][1]).toBe(1);
-    expect(tooltip({ dataIndex: 1 })).toContain('2025-01-04');
+    expect(tooltip({ dataIndex: 1 })).toContain('4 Jan 2025');
     expect(tooltip({ dataIndex: 1 })).toContain('EUR 90,071,992,547,409.91');
     fixture.componentRef.setInput(
       'bars',

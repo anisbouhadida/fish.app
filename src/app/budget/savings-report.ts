@@ -1,14 +1,15 @@
 import { Component, computed, inject, input, resource, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { displayMoney, sumAmounts } from '../shared/money';
 import { savingsKinds, savingsSummary } from '../shared/savings';
-import { SavingsService } from './savings-service';
+import { SavingsService, type Destination } from './savings-service';
 import { MonthlyPlan } from './budget-model';
 import { BudgetService } from './budget-service';
 
 @Component({
   selector: 'app-savings-report',
-  imports: [RouterLink],
+  imports: [RouterLink, DatePipe],
   templateUrl: './savings-report.html',
   styleUrl: './savings-report.scss',
 })
@@ -16,6 +17,7 @@ export class SavingsReport {
   readonly month = input.required<string>();
   readonly plan = input.required<MonthlyPlan | null>();
   readonly detailed = input(false);
+  readonly destinations = input<readonly Destination[]>([]);
   private readonly service = inject(SavingsService);
   private readonly budgets = inject(BudgetService);
   protected readonly money = displayMoney;
@@ -36,7 +38,7 @@ export class SavingsReport {
     if (!this.activity.hasValue()) return [];
     const { entries, plan } = this.activity.value();
     return (['EUR', 'DZD'] as const).flatMap((currency) => {
-      const summary = savingsSummary(entries, this.month(), currency);
+      const summary = savingsSummary(entries, this.month(), currency, this.destinations());
       const plannedLines =
         plan?.currency === currency ? plan.lines.filter((line) => line.kind === 'savings') : [];
       const planned = plannedLines.length
@@ -52,7 +54,7 @@ export class SavingsReport {
           planned,
           difference,
           periods: [
-            { label: this.month().slice(0, 7), ...summary.month },
+            { label: this.month(), ...summary.month },
             { label: this.month().slice(0, 4), ...summary.year },
           ],
         },

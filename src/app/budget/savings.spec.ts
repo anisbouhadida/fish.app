@@ -41,6 +41,27 @@ describe('Savings', () => {
     await fixture.whenStable();
     return { fixture, page: fixture.nativeElement as HTMLElement };
   }
+  it('uses the picker reference when only one of two namesakes has activity', async () => {
+    const bank = { name: 'Joint', category: 'bank', currency: 'EUR' };
+    destinations.mockResolvedValue([
+      { ...bank, holding_id: 'first' },
+      { ...bank, holding_id: 'second' },
+    ]);
+    activity.mockResolvedValue([
+      {
+        ...bank,
+        holding_id: 'first',
+        id: 'e',
+        month: '2026-01-01',
+        kind: 'contribution',
+        amount: 100,
+      },
+    ]);
+    const { page } = await render();
+    expect(page.querySelector('option[value=first]')?.textContent).toContain('first');
+    expect(page.querySelector('app-savings-report th[scope=row]')?.textContent).toContain('first');
+  });
+
   it('links to Review if there is no eligible destination', async () => {
     destinations.mockResolvedValue([]);
     const { page } = await render();
@@ -87,6 +108,7 @@ describe('Savings', () => {
     await fixture.whenStable();
     expect(amount.value).toBe('200');
     expect(page.querySelector('[role=alert]')).toBeTruthy();
+    expect(document.activeElement).toBe(page.querySelector('[role=alert]'));
     button.click();
     await fixture.whenStable();
     expect(save).toHaveBeenCalledTimes(2);
@@ -99,8 +121,29 @@ describe('Savings', () => {
     });
     expect(amount.value).toBe('');
     expect(activity).toHaveBeenCalledTimes(2);
+    expect(document.activeElement).toBe(page.querySelector('.save-status'));
+    expect(page.querySelector('.save-status + app-savings-report')).toBeTruthy();
     expect(page.textContent).toContain('Planned savings EUR 300.00');
   });
+  it('keeps the user’s chosen focus when a pending save finishes', async () => {
+    let resolve!: (value: string) => void;
+    save.mockReturnValueOnce(new Promise<string>((done) => (resolve = done)));
+    const { fixture, page } = await render();
+    const holding = page.querySelector('select')!;
+    holding.value = 'h';
+    holding.dispatchEvent(new Event('change'));
+    const amount = page.querySelector('input')!;
+    amount.value = '200';
+    amount.dispatchEvent(new Event('input'));
+    page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    const review = page.querySelector<HTMLAnchorElement>('a[href="/review"]')!;
+    review.focus();
+    resolve('saved');
+    await fixture.whenStable();
+    expect(page.querySelector('.save-status')).toBeTruthy();
+    expect(document.activeElement).toBe(review);
+  });
+
   it('requires an explicit new entry after an edited retry finds the prior save', async () => {
     const conflict = new SavingsError('Already saved', true);
     save.mockRejectedValueOnce(new Error('lost')).mockRejectedValueOnce(conflict);
@@ -121,6 +164,7 @@ describe('Savings', () => {
     page.querySelector<HTMLButtonElement>('button[type=button]')!.click();
     await fixture.whenStable();
     expect(page.querySelector('input')?.value).toBe('');
+    expect(document.activeElement).toBe(page.querySelector('select'));
   });
   it('keeps withdrawals signed, counts multiple allocations once and separates interest', async () => {
     const line = {
@@ -136,8 +180,30 @@ describe('Savings', () => {
     };
     activity.mockResolvedValue([line, { ...line, id: 'two', kind: 'interest', amount: 200 }]);
     const { page } = await render();
-    expect(page.querySelector('h4')?.textContent).toContain('Net savings −50.00');
+    expect(page.querySelector('h3')?.textContent).toContain('Net savings −50.00');
     expect(page.textContent).toContain('Planned savings EUR 200.00');
     expect(page.querySelectorAll('article')).toHaveLength(1);
+    expect(page.querySelector('.entry-amount strong')?.textContent).toContain('−EUR 50.00');
+  });
+
+  it('keeps keyboard focus in each section when retry removes the button', async () => {
+    destinations.mockRejectedValueOnce(new Error('offline'));
+    activity.mockRejectedValueOnce(new Error('offline'));
+    const { fixture, page } = await render();
+    for (const label of ['Retry destinations', 'Retry savings']) {
+      const retry = Array.from(page.querySelectorAll('button')).find(
+        (b) => b.textContent.trim() === label,
+      )!;
+      retry.focus();
+      retry.click();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(
+        label === 'Retry destinations'
+          ? Array.from(page.querySelectorAll('h2')).find((h) =>
+              h.textContent.includes('Record savings activity'),
+            )
+          : page.querySelector('app-savings-report h2'),
+      );
+    }
   });
 });

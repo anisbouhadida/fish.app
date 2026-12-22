@@ -1,5 +1,7 @@
+import { formatDate } from '@angular/common';
 import {
   afterNextRender,
+  afterRenderEffect,
   Component,
   computed,
   DestroyRef,
@@ -12,9 +14,11 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { SaveFeedback } from './save-feedback';
 import { budgetTargets, targetGroups } from '../shared/budget-targets';
 import { displayMoney } from '../shared/money';
+import { PageHeading } from '../shared/page-heading';
 import { paycheck } from '../shared/paycheck';
 import { Allocations } from './allocations';
 import { Actuals } from './actuals';
@@ -35,13 +39,13 @@ import { BudgetConflict, BudgetService } from './budget-service';
 
 type BudgetView = 'plan' | 'actuals' | 'savings' | 'emergency';
 
-import { PageHeading } from '../shared/page-heading';
-
 @Component({
   imports: [
+    SaveFeedback,
     PageHeading,
     ReactiveFormsModule,
     MatButtonModule,
+    RouterLink,
     Allocations,
     Actuals,
     Savings,
@@ -49,6 +53,7 @@ import { PageHeading } from '../shared/page-heading';
     EmergencyFund,
   ],
   providers: [BudgetService],
+  host: { '(window:beforeunload)': 'beforeUnload($event)' },
   templateUrl: './budget.html',
   styleUrl: './budget.scss',
 })
@@ -59,6 +64,8 @@ export class Budget {
   private readonly router = inject(Router);
   private request = 0;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly summary = viewChild<ElementRef<HTMLElement>>('summary');
+  private readonly allocations = viewChild(Allocations);
   private readonly actuals = viewChild(Actuals);
   private readonly savings = viewChild(Savings);
   private readonly emergency = viewChild(EmergencyFund);
@@ -82,7 +89,10 @@ export class Budget {
   protected readonly saved = signal(false);
   protected readonly form = budgetForm(blankPlan(this.selected()));
   private readonly changes = toSignal(this.form.valueChanges);
+  private readonly visibleHeight = signal(window.visualViewport?.height ?? window.innerHeight);
+  protected readonly shortViewport = computed(() => this.visibleHeight() <= 576);
   protected readonly money = displayMoney;
+  protected readonly zero = 0n;
   protected readonly labels = ['Needs', 'Wants', 'Savings and extra debt'];
   protected readonly calculation = computed(() => {
     this.changes();
@@ -120,20 +130,22 @@ export class Budget {
   });
 
   constructor() {
+    const viewport = window.visualViewport ?? window;
+    const updateViewport = () =>
+      this.visibleHeight.set(window.visualViewport?.height ?? window.innerHeight);
+    viewport.addEventListener('resize', updateViewport);
+    this.destroyRef.onDestroy(() => viewport.removeEventListener('resize', updateViewport));
+    // Editing or resizing the keyboard can move the summary over the
+    // focused field without triggering another focus event.
+    afterRenderEffect(() => {
+      this.changes();
+      this.submitted();
+      this.keepFieldVisible();
+    });
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.saved.set(false));
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-      const raw = params.get('month');
-      const month = validMonth(raw) ? raw : currentMonth();
-      const requested = params.get('view');
-      const view =
-        requested === 'actuals' || requested === 'savings' || requested === 'emergency'
-          ? requested
-          : 'plan';
-      if (this.request && month + '-01' === this.selected() && view === this.view()) return;
-      if (this.request && !this.canLeave()) {
-        this.navigate(this.selected().slice(0, 7), this.view());
-        return;
-      }
+      const { month, view, unchanged } = this.destination(params);
+      if (this.request && unchanged) return;
       this.month.setValue(month);
       this.selected.set(month + '-01');
       this.view.set(view);
@@ -141,11 +153,52 @@ export class Budget {
     });
   }
 
-  canLeave() {
+  protected keepFieldVisible() {
+    const summary = this.summary()?.nativeElement;
+    const height = this.visibleHeight();
+    const active = document.activeElement;
+    if (!summary || !(active instanceof HTMLElement) || !active.closest('.editor')) return;
+    const field = active.getBoundingClientRect();
+    if (!field.height) return;
+    const bar = summary.getBoundingClientRect();
+    const top = window.visualViewport?.offsetTop ?? 0;
+    const bottom = field.right > bar.left ? Math.min(bar.top, top + height) : top + height;
+    // The 3px outline sits 2px outside the control.
+    if (field.top < top + 5 || field.bottom > bottom - 5) {
+      active.scrollIntoView({ block: 'center' });
+    }
+  }
+
+  private destination(params: ParamMap) {
+    const raw = params.get('month');
+    const month = validMonth(raw) ? raw : currentMonth();
+    const requested = params.get('view');
+    const view: BudgetView =
+      requested === 'actuals' || requested === 'savings' || requested === 'emergency'
+        ? requested
+        : 'plan';
+    return { month, view, unchanged: month + '-01' === this.selected() && view === this.view() };
+  }
+
+  canLeave(next: ParamMap | null = null) {
+    if (next && this.destination(next).unchanged) return true;
+    if (this.loading() || this.loadError()) return true;
     const editor = this.savings() ?? this.actuals() ?? this.emergency();
     if (this.saving() || editor?.saving()) return false;
     const dirty = this.view() === 'plan' ? this.form.dirty : editor?.dirty();
     return !dirty || window.confirm('Discard your unsaved budget edits?');
+  }
+
+  protected beforeUnload(event: BeforeUnloadEvent) {
+    const editor = this.savings() ?? this.actuals() ?? this.emergency();
+    const dirty =
+      !this.loading() &&
+      !this.loadError() &&
+      (this.view() === 'plan' ? this.form.dirty : editor?.dirty());
+    if (this.saving() || editor?.saving() || dirty) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
   }
 
   protected navigate(month: string, view: BudgetView) {
@@ -155,7 +208,6 @@ export class Budget {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { month, view: view === 'plan' ? null : view },
-      replaceUrl: true,
     });
   }
 
@@ -202,25 +254,44 @@ export class Budget {
     if (this.version() || this.form.dirty || this.saving()) return;
     const destination = this.selected();
     const prior = previousMonth(destination);
+    const monthLabel = formatDate(prior + '-01', 'MMMM y', 'en');
     this.copyMessage.set('');
     this.saving.set(true);
     try {
       const source = await this.service.load(prior + '-01');
       if (this.destroyRef.destroyed) return;
       if (!source?.lines.length) {
-        this.copyMessage.set('No allocations found for ' + prior + '. Start with a blank plan.');
+        this.copyMessage.set(
+          'No allocations found for ' + monthLabel + '. Start with a blank plan.',
+        );
         return;
       }
       this.copied.set(true);
       this.populate(copyPlan(source, destination));
       this.form.markAsDirty();
       this.copyMessage.set(
-        'Copied allocations and currency from ' + prior + '. Enter this month’s pay and reserve.',
+        'Copied allocations and currency from ' +
+          monthLabel +
+          '. Enter this month’s pay and reserve.',
       );
     } catch {
-      this.copyMessage.set('Could not load ' + prior + '. Try again or start with a blank plan.');
+      this.copyMessage.set(
+        'Could not load ' + monthLabel + '. Try again or start with a blank plan.',
+      );
     } finally {
       this.saving.set(false);
+      if (!this.destroyRef.destroyed) {
+        afterNextRender(
+          () => {
+            if (document.activeElement === document.body) {
+              this.host.nativeElement
+                .querySelector<HTMLElement>(this.copied() ? '#expected' : '.starter button')
+                ?.focus();
+            }
+          },
+          { injector: this.injector },
+        );
+      }
     }
   }
 
@@ -235,6 +306,18 @@ export class Budget {
     this.loadError.set(false);
     this.saveError.set('');
     this.saved.set(false);
+    // If the initiating control disappeared (for example Retry), keep keyboard focus
+    // in the stable view navigation without moving focus away from a surviving control.
+    afterNextRender(
+      () => {
+        if (request > 1 && request === this.request && document.activeElement === document.body) {
+          this.host.nativeElement
+            .querySelector<HTMLElement>('.views [aria-current="page"]')
+            ?.focus();
+        }
+      },
+      { injector: this.injector },
+    );
     try {
       const plan = (await this.service.load(this.selected())) ?? blankPlan(this.selected());
       if (this.destroyRef.destroyed || request !== this.request) return;
@@ -262,8 +345,23 @@ export class Budget {
     if (!result.plan) {
       this.form.markAllAsTouched();
       this.submitted.set(true);
-      if (result.field)
-        this.host.nativeElement.querySelector<HTMLElement>('#' + result.field)?.focus();
+      this.allocations()?.revealCategory(result.field ?? '');
+      afterNextRender(
+        () => {
+          const field = this.host.nativeElement.querySelector<HTMLElement>(
+            result.field === 'targets'
+              ? '#needs'
+              : result.field
+                ? '#' + result.field
+                : '#plan-error',
+          );
+          for (let parent = field?.parentElement; parent; parent = parent.parentElement) {
+            if (parent instanceof HTMLDetailsElement) parent.open = true;
+          }
+          field?.focus();
+        },
+        { injector: this.injector },
+      );
       return;
     }
     this.saving.set(true);

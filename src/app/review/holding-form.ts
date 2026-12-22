@@ -24,13 +24,11 @@ export function createHolding(category: Category, date: string, source?: Holding
   const form = new FormGroup(controls, {
     validators: () => {
       const value = controls.category.value;
-      if (!controls.name.value.trim()) return { message: 'Enter a name.' };
-      if (
-        value === 'bank' &&
-        (!controls.institution.value.trim() || !controls.accountType.value.trim())
-      ) {
-        return { message: 'Enter the institution and account type.' };
-      }
+      if (!controls.name.value.trim()) return { field: 'name', message: 'Enter a name.' };
+      if (value === 'bank' && !controls.institution.value.trim())
+        return { field: 'institution', message: 'Enter the institution.' };
+      if (value === 'bank' && !controls.accountType.value.trim())
+        return { field: 'accountType', message: 'Enter the account type.' };
       const closing = controls.closing.value;
       if (
         closing &&
@@ -38,28 +36,41 @@ export function createHolding(category: Category, date: string, source?: Holding
           controls.closedOn.value < source.valuation_date ||
           controls.closedOn.value > date)
       ) {
-        return { message: 'Choose a closure date between the last valuation and this review.' };
+        return {
+          field: 'closedOn',
+          message: 'Choose a closure date between the last valuation and this review.',
+        };
       }
       if (!closing && (!controls.valuationDate.value || controls.valuationDate.value > date)) {
-        return { message: 'Choose a valuation date on or before the review.' };
+        return {
+          field: 'valuationDate',
+          message: 'Choose a valuation date on or before the review.',
+        };
       }
+      let amountField = closing ? 'finalAmount' : 'amount';
       try {
         const amount = parseAmount(closing ? controls.finalAmount.value : controls.amount.value);
-        if (amount === null) return { message: 'Enter the amount, including zero if applicable.' };
+        if (amount === null)
+          return { field: amountField, message: 'Enter the amount, including zero if applicable.' };
         if (closing) {
           return Object.hasOwn(debts, value) && amount !== 0
-            ? { message: 'A repaid liability must have a final balance of zero.' }
+            ? {
+                field: 'finalAmount',
+                message: 'A repaid liability must have a final balance of zero.',
+              }
             : null;
         }
+        amountField = 'due';
         if (
           Object.hasOwn(debts, value) &&
           value !== 'current_debt' &&
           (parseAmount(controls.due.value) ?? 0) > amount
         ) {
-          return { message: 'The portion due cannot exceed the outstanding amount.' };
+          return { field: 'due', message: 'The portion due cannot exceed the outstanding amount.' };
         }
       } catch {
         return {
+          field: amountField,
           message:
             'Use zero or a positive amount with up to two decimal places within the supported range.',
         };

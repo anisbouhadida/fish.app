@@ -74,12 +74,50 @@ describe('Emergency fund', () => {
     expect(page.textContent).toContain('EUR 6,000.00');
     expect(page.textContent).toContain('2.5');
     expect(page.textContent).toContain('EUR 3,500.00');
+    const progress = page.querySelector('progress')!;
+    expect(progress.value).toBe(250000);
+    expect(progress.max).toBe(600000);
     expect(page.querySelectorAll('input[type=checkbox]')).toHaveLength(1);
     await fill('select', 'median');
     expect(page.textContent).toContain('EUR 4,800.00');
     expect(page.textContent).toContain('Missing actual');
-    expect(page.textContent).toContain('2026-01');
+    expect(page.textContent).toContain('January 2026');
   });
+  it('distinguishes a cent short, exactly funded and surplus coverage on a bounded meter', async () => {
+    load.mockResolvedValue({ ...fund, holdings: [{ ...holding, balance: 700000 }] });
+    const { page, fill } = await render();
+    for (const [amount, label, gap, value] of [
+      ['5999.99', 'Just under 6 months covered', 'EUR 0.01 still needed', 599999],
+      ['6000', '6 of 6 months covered', 'Target reached', 600000],
+      ['6000.01', 'Just over 6 months covered', 'Target reached', 600000],
+      ['7000', '7 months covered', 'Target reached', 600000],
+    ] as const) {
+      await fill('#portion-0', amount);
+      expect(page.querySelector('.coverage strong')?.textContent).toContain(label);
+      expect(page.querySelector('.gap strong')?.textContent).toContain(gap);
+      const meter = page.querySelector('progress')!;
+      expect(meter.value).toBe(value);
+      expect(meter.getAttribute('aria-valuetext')).toContain(gap);
+    }
+  });
+
+  it('keeps coverage and gap announcements mounted across baseline changes', async () => {
+    load.mockResolvedValue({ ...fund, history: [] });
+    const { page, fill } = await render();
+    const live = page.querySelector('.summary [aria-live="polite"]')!;
+    expect(live.textContent).toContain('2.5 of 6 months covered');
+    expect(live.textContent).toContain('EUR 3,500.00 still needed');
+    expect(live.querySelector('button')).toBeNull();
+    await fill('select', 'median');
+    expect(live.isConnected).toBe(true);
+    expect(live.textContent).toContain('Coverage and gap are unavailable');
+    expect(page.querySelector('progress')).toBeNull();
+    await fill('select', 'plan');
+    await fill('#portion-0', '3000');
+    expect(live.textContent).toContain('3 of 6 months covered');
+    expect(live.textContent).toContain('EUR 3,000.00 still needed');
+  });
+
   it('excludes a stale portion, focuses it and saves a correction with the same ID on retry', async () => {
     load.mockResolvedValue({ ...fund, holdings: [{ ...holding, balance: 50000 }] });
     save.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(2);
@@ -135,11 +173,32 @@ describe('Emergency fund', () => {
     const { page, fixture, fill, submit } = await render();
     page.querySelector('button')!.click();
     await fixture.whenStable();
+    expect(document.activeElement).toBe(page.querySelector('h2'));
     await fill('input[type=number]', '0');
     await submit();
     expect(document.activeElement).toBe(page.querySelector('input[type=number]'));
     expect(save).not.toHaveBeenCalled();
   });
+  it('returns lost focus to the save error', async () => {
+    save.mockRejectedValueOnce(new Error('offline'));
+    const { page, submit } = await render();
+    await submit();
+    expect(document.activeElement).toBe(page.querySelector('#fund-error'));
+  });
+
+  it('respects focus moved during a delayed save', async () => {
+    let finish!: (version: number) => void;
+    save.mockReturnValueOnce(new Promise<number>((resolve) => (finish = resolve)));
+    const { page, fixture } = await render();
+    page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    const heading = page.querySelector('h2')!;
+    heading.focus();
+    finish(2);
+    await fixture.whenStable();
+    expect(page.querySelector('#fund-saved')).toBeTruthy();
+    expect(document.activeElement).toBe(heading);
+  });
+
   it('names each portion by holding and returns focus to the confirmation after saving', async () => {
     load.mockResolvedValue({
       ...fund,
@@ -152,5 +211,20 @@ describe('Emergency fund', () => {
     expect(fields[1].getAttribute('aria-label')).toContain('Wallet');
     await submit();
     expect(document.activeElement).toBe(page.querySelector('[role=status]'));
+  });
+
+  it('keeps the invalid target described when another portion changes', async () => {
+    const { page, fill, submit } = await render();
+    const months = page.querySelector('#months')!;
+    let description: string | null = null;
+    months.addEventListener('focus', () => (description = months.getAttribute('aria-describedby')));
+    await fill('#months', '0');
+    await submit();
+    await fill('#portion-0', '100');
+    expect(months.getAttribute('aria-invalid')).toBe('true');
+    expect(description).toBe('fund-error');
+    expect(page.querySelector('#fund-error')?.textContent).toContain('positive whole');
+    await fill('#months', '6');
+    expect(page.querySelector('#fund-error')).toBeNull();
   });
 });

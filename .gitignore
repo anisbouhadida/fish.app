@@ -56,3 +56,7 @@ supabase/.branches/
 
 # Generated Angular public configuration
 /src/environments/environment.generated.ts
+
+# Local Impeccable preview sessions
+.impeccable/questions/
+.impeccable/mocks/decision/

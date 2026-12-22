@@ -1,4 +1,7 @@
+import { DatePipe } from '@angular/common';
 import {
+  afterNextRender,
+  Injector,
   Component,
   computed,
   DestroyRef,
@@ -13,6 +16,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
+import { SaveFeedback } from './save-feedback';
 import { parseAmount } from '../shared/money';
 import { destinationLabels, savingsKinds, type SavingsKind } from '../shared/savings';
 import type { MonthlyPlan } from './budget-model';
@@ -21,7 +25,14 @@ import { SavingsError, SavingsService } from './savings-service';
 
 @Component({
   selector: 'app-savings',
-  imports: [ReactiveFormsModule, MatButtonModule, RouterLink, SavingsReport],
+  imports: [
+    DatePipe,
+    SaveFeedback,
+    ReactiveFormsModule,
+    MatButtonModule,
+    RouterLink,
+    SavingsReport,
+  ],
   templateUrl: './savings.html',
   styleUrl: './savings.scss',
 })
@@ -35,6 +46,7 @@ export class Savings {
   protected readonly error = signal('');
   protected readonly saved = signal(false);
   protected readonly committed = signal(false);
+  private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly invalid = signal<'amount' | 'destination' | null>(null);
   protected readonly kinds = Object.entries(savingsKinds);
@@ -68,9 +80,13 @@ export class Savings {
   private reject(field: 'destination' | 'amount', message: string) {
     this.invalid.set(field);
     this.error.set(message);
-    this.host.nativeElement
-      .querySelector<HTMLElement>('[formcontrolname="' + field + '"]')
-      ?.focus();
+    afterNextRender(
+      () =>
+        this.host.nativeElement
+          .querySelector<HTMLElement>('[formcontrolname="' + field + '"]')
+          ?.focus(),
+      { injector: this.injector },
+    );
   }
 
   dirty() {
@@ -78,6 +94,14 @@ export class Savings {
   }
 
   protected startEntry() {
+    this.resetEntry();
+    afterNextRender(
+      () => this.host.nativeElement.querySelector<HTMLSelectElement>('[name=destination]')?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  private resetEntry() {
     this.entryId = crypto.randomUUID();
     this.form.reset();
     this.error.set('');
@@ -121,7 +145,7 @@ export class Savings {
         purpose: value.purpose.trim() || null,
       });
       if (this.destroyRef.destroyed) return;
-      this.startEntry();
+      this.resetEntry();
       this.saved.set(true);
       this.report().reload();
     } catch (error) {

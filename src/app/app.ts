@@ -1,5 +1,6 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { DOCUMENT } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { Router, RouterOutlet } from '@angular/router';
 
 @Component({
   imports: [RouterOutlet],
@@ -8,5 +9,11 @@ import { RouterOutlet } from '@angular/router';
   templateUrl: './app.html',
 })
 export class App {
-  protected readonly title = signal('Fish.app');
+  protected readonly routeReady = inject(Router).lastSuccessfulNavigation;
+  private readonly document = inject(DOCUMENT);
+
+  protected skipToContent(event: MouseEvent) {
+    event.preventDefault();
+    this.document.getElementById('main-content')?.focus();
+  }
 }

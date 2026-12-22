@@ -1,20 +1,41 @@
+@if (saved()) {
+  <p appSaveFeedback class="save-status" role="status">Entry saved.</p>
+} @else if (error() && !invalid()) {
+  <p appSaveFeedback role="alert">{{ error() }}</p>
+}
+<app-savings-report
+  [plan]="plan()"
+  [month]="plan().month"
+  [detailed]="true"
+  [destinations]="options()"
+/>
 <section>
-  <h3>Record savings activity</h3>
+  <h2 #heading tabindex="-1">Record savings activity</h2>
   <p>
-    Record new savings once. Update balances in <a routerLink="/review">Review</a> when moving
-    existing savings between destinations.
+    Record contributions, withdrawals or interest for {{ plan().month | date: 'MMMM y' }}. Update
+    balances in <a routerLink="/review">Review</a> when moving existing savings between
+    destinations.
   </p>
   @if (destinations.isLoading()) {
     <p role="status">Loading destinations…</p>
   } @else if (destinations.error()) {
     <p role="alert">Could not load savings destinations.</p>
-    <button matButton type="button" (click)="destinations.reload()">Retry destinations</button>
+    <button matButton type="button" (click)="heading.focus(); destinations.reload()">
+      Retry destinations
+    </button>
   } @else if (options().length) {
-    <form [formGroup]="form" (ngSubmit)="submit()" (input)="edit()" [attr.aria-busy]="saving()">
+    <form
+      autocomplete="off"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      (input)="edit()"
+      [attr.aria-busy]="saving()"
+    >
       <fieldset [disabled]="saving() || committed()">
         <label
           >Destination
           <select
+            name="destination"
             formControlName="destination"
             required
             [attr.aria-invalid]="invalid() === 'destination'"
@@ -31,15 +52,16 @@
         </label>
         <label
           >Activity
-          <select formControlName="kind">
+          <select name="kind" formControlName="kind">
             @for (kind of kinds; track kind[0]) {
               <option [value]="kind[0]">{{ kind[1] }}</option>
             }
           </select>
         </label>
         <label
-          >Amount {{ currency()
+          >Amount {{ currency() ?? ''
           }}<input
+            name="amount"
             formControlName="amount"
             inputmode="decimal"
             required
@@ -49,6 +71,7 @@
         /></label>
         <label
           >Purpose (optional)<input
+            name="purpose"
             formControlName="purpose"
             list="savings-purposes"
             placeholder="e.g. Emergency fund"
@@ -59,10 +82,7 @@
           <option value="Retirement"></option>
         </datalist>
       </fieldset>
-      <p>
-        Net savings are contributions minus withdrawals. Interest is shown separately. Balances
-        change only in Review.
-      </p>
+      <p>Activity does not update holding balances.</p>
       @if (committed()) {
         <button matButton="filled" type="button" (click)="startEntry()">Start a new entry</button>
       } @else {
@@ -77,11 +97,7 @@
       end of the selected month.
     </p>
   }
-  @if (error()) {
+  @if (invalid()) {
     <p id="savings-error" role="alert">{{ error() }}</p>
   }
-  @if (saved()) {
-    <p role="status">Entry saved.</p>
-  }
-  <app-savings-report [plan]="plan()" [month]="plan().month" [detailed]="true" />
 </section>

@@ -4,43 +4,26 @@ header {
   align-items: center;
   gap: 1rem;
   flex-wrap: wrap;
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-4);
 }
+h1,
 h2,
-h3,
 p,
 dl {
   margin: 0;
 }
-h2 {
-  font-size: clamp(1.6rem, 4vw, 2.25rem);
-  line-height: 1.2;
-  letter-spacing: -0.03em;
-}
-h3 {
-  font-size: 1.2rem;
-  margin-bottom: 1rem;
-}
 p {
   margin-top: 0.5rem;
   color: var(--mat-sys-on-surface-variant);
-  line-height: 1.5;
-}
-section {
-  padding: clamp(1rem, 3vw, 1.5rem);
-  margin-bottom: 1.25rem;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 1rem;
-  background: var(--mat-sys-surface-container-lowest);
-  min-width: 0;
 }
 .editor {
-  padding: 0;
+  padding: var(--space-4) 0;
   border: 0;
   margin: 0;
   min-width: 0;
 }
-.fields {
+.fields,
+.pay-fields.long-pay {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: 1rem;
@@ -54,24 +37,15 @@ label {
 }
 input,
 select {
-  box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  height: 2.8rem;
-  padding: 0.6rem 0.7rem;
-  border: 1px solid var(--mat-sys-outline);
-  border-radius: 0.5rem;
-  font: inherit;
-  font-weight: 400;
-  background: var(--mat-sys-surface-container-lowest);
-  color: inherit;
 }
 input[inputmode='decimal'],
 input[type='number'] {
   text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 .checkbox {
+  min-height: var(--control-height);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -82,50 +56,25 @@ input[type='number'] {
   height: 1.25rem;
   accent-color: var(--mat-sys-primary);
 }
-dl,
 .target-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: 1rem;
+  margin-top: 1rem;
 }
 dt {
-  font-size: 0.875rem;
+  font-size: var(--meta-size);
   color: var(--mat-sys-on-surface-variant);
 }
 dd {
-  margin: 0.3rem 0 0;
+  margin: 0;
   font-weight: 650;
-  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
-}
-.remaining {
-  background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
-  border-radius: 0.6rem;
-  padding: 0.75rem;
-  margin: -0.75rem 0;
-}
-.remaining dt {
-  color: inherit;
-}
-.remaining.over {
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
-}
-.target-grid {
-  margin-top: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 }
 .target-grid > div {
   padding: 0.75rem;
   border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 0.6rem;
   overflow-wrap: anywhere;
-}
-footer {
-  display: flex;
-  justify-content: flex-end;
-  margin: 1rem 0 2rem;
 }
 [role='alert'] {
   color: var(--mat-sys-error);
@@ -138,7 +87,171 @@ footer {
   gap: 0.5rem;
   margin-bottom: 1rem;
 }
-.views button[aria-pressed='true'] {
-  background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
+.views a[aria-current='page'] {
+  background: var(--fish-selection);
+  color: var(--fish-ink);
+  box-shadow: inset 0 -3px var(--fish-ink);
+  font-weight: 650;
+}
+.field-error {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--mat-sys-error);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.field {
+  min-width: 0;
+  align-self: start;
+}
+
+.plan-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 26%);
+  align-items: start;
+  gap: var(--space-8);
+  border-top: 1px solid var(--fish-ink);
+}
+.pay-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.pay-fields label {
+  font-weight: 400;
+}
+.plan-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.plan-options:has(details[open]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+summary {
+  font-weight: 600;
+  padding-block: var(--space-3);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.pay-details .fields {
+  margin-top: var(--space-2);
+}
+.allocation-section {
+  margin-top: var(--space-4);
+}
+.plan-summary {
+  position: sticky;
+  top: var(--space-4);
+  border-left: 1px solid var(--fish-divider);
+  padding: var(--space-6) 0 var(--space-6) var(--space-6);
+  min-width: 0;
+}
+.remaining.over {
+  color: var(--fish-error);
+}
+.remainder {
+  font-size: 2.5rem;
+  font-weight: 550;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+.remainder span {
+  font-size: 1rem;
+  letter-spacing: normal;
+}
+.summary-breakdown,
+.mobile-breakdown {
+  margin: var(--space-4) 0;
+}
+.summary-breakdown > div,
+.mobile-breakdown > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--fish-divider);
+}
+.mobile-breakdown {
+  display: none;
+}
+.summary button {
+  width: 100%;
+}
+@media (max-width: 56rem) {
+  .plan-editor {
+    display: block;
+  }
+  .plan-summary {
+    top: auto;
+    bottom: 0;
+    z-index: 2;
+    background: var(--fish-selection);
+    border: 0;
+    border-top: 1px solid var(--fish-ink);
+    padding: var(--space-3) var(--space-4);
+    margin-inline: calc(-1 * var(--space-4));
+  }
+  .summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    align-items: center;
+  }
+  .remaining h2,
+  .remainder {
+    font-size: 1rem;
+    letter-spacing: normal;
+  }
+  .remainder {
+    font-size: 1.25rem;
+    margin: 0;
+  }
+  .summary-breakdown,
+  .locked-help {
+    display: none;
+  }
+  .mobile-breakdown {
+    display: block;
+  }
+  .summary > p {
+    grid-column: 1 / -1;
+  }
+  .summary button {
+    width: auto;
+  }
+}
+
+@media (max-width: 43rem) {
+  .views {
+    gap: var(--space-1);
+  }
+  .views a,
+  header input {
+    padding-inline: var(--space-1);
+    font-size: var(--meta-size);
+  }
+  .plan-options summary {
+    font-size: var(--meta-size);
+  }
+  header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 9rem);
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+  header h1 {
+    font-size: 1.875rem;
+    text-wrap: initial;
+  }
+}
+
+.short-viewport .plan-summary {
+  position: static;
 }

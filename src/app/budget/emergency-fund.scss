@@ -4,22 +4,18 @@
   font-variant-numeric: tabular-nums;
 }
 section {
-  border-radius: 1rem;
-  padding: clamp(1rem, 3vw, 1.5rem);
+  padding: var(--space-4);
   background: var(--mat-sys-surface-container-lowest);
   border: 1px solid var(--mat-sys-outline-variant);
   margin-bottom: 1.25rem;
   min-width: 0;
 }
-h3,
+h2,
 dl,
 dd,
 p,
 fieldset {
   margin: 0;
-}
-h3 {
-  font-size: 1.2rem;
 }
 p,
 dt,
@@ -59,11 +55,10 @@ dd {
 }
 .gap {
   margin-top: 1.25rem;
-  border-radius: 0.7rem;
   padding: 1rem;
   color: var(--mat-sys-on-primary-container);
   background: var(--mat-sys-primary-container);
-  font-size: 1.1rem;
+  font-size: 1.125rem;
 }
 summary {
   padding: 0.75rem 0;
@@ -102,17 +97,8 @@ legend {
 }
 input,
 select {
-  font: inherit;
-  font-weight: 400;
   min-width: 0;
   width: 100%;
-  height: 2.8rem;
-  box-sizing: border-box;
-  padding: 0.5rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--mat-sys-outline);
-  color: inherit;
-  background: var(--mat-sys-surface-container-lowest);
 }
 input[type='checkbox'] {
   width: 1.25rem;
@@ -129,14 +115,72 @@ a {
   color: var(--mat-sys-primary);
   text-underline-offset: 0.2rem;
 }
-[role='alert'],
+[role='alert'] {
+  color: var(--fish-error);
+  margin-bottom: var(--space-2);
+}
 .warning {
-  color: var(--mat-sys-error);
-  margin-bottom: 0.6rem;
+  color: var(--fish-warning);
+  margin-bottom: var(--space-2);
 }
 [aria-invalid='true'] {
   border-color: var(--mat-sys-error);
 }
 [role='status'] {
   margin-bottom: 1rem;
+}
+
+section {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--fish-divider);
+  padding: var(--space-3) 0;
+}
+.summary {
+  margin-top: var(--space-3);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.gap {
+  margin-top: 0;
+  padding: var(--space-3) 0;
+  background: transparent;
+  color: var(--fish-ink);
+}
+.gap strong {
+  font-size: var(--amount-size);
+  font-weight: 550;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+.coverage {
+  margin-top: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+}
+progress {
+  width: 100%;
+  height: 0.75rem;
+  accent-color: var(--fish-focus);
+}
+.summary dl {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-2);
+}
+.summary dl > div {
+  border-top: 1px solid var(--fish-divider);
+  padding-top: var(--space-2);
+}
+.holding label {
+  width: min(100%, 13rem);
+}
+@media (max-width: 43rem) {
+  .summary dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

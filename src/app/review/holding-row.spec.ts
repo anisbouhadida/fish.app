@@ -74,9 +74,9 @@ async function setup() {
 
 it('carries the entry until the unchanged amount is explicitly confirmed', async () => {
   const { row, page, click } = await setup();
-  expect(page.textContent).toContain('Carried from 2025-01-01');
+  expect(page.textContent).toContain('Carried from 1 Jan 2025');
   expect(reviewItem(row)).toEqual({ holding_id: 'loan', entry_id: 'first' });
-  await click('Confirm for this review');
+  await click('Confirm');
   expect(page.textContent).not.toContain('Carried from');
   expect(reviewItem(row)).toEqual({
     holding_id: 'loan',
@@ -84,6 +84,20 @@ it('carries the entry until the unchanged amount is explicitly confirmed', async
     due: 5000,
     valuation_date: '2026-01-01',
   });
+});
+
+it('keeps the previous valuation and pending closure distinct with Details collapsed', async () => {
+  const { page, click, fill } = await setup();
+  await click('Close liability');
+  await fill('finalAmount', '0');
+  await fill('closedOn', '2025-12-01');
+  page.querySelector('details')!.open = false;
+  const preview = page.querySelector('.primary-row')!;
+  expect(preview.textContent).toContain('Previous 250.00 · 1 Jan 2025');
+  expect(preview.textContent).toContain('Final 0 EUR · 1 Dec 2025');
+  await click('Cancel closure');
+  expect(preview.textContent).toContain('Carried from 1 Jan 2025');
+  expect(preview.textContent).not.toContain('Final');
 });
 
 it('requires a dated final zero, clears the due portion and allows cancelling a closure', async () => {
@@ -106,28 +120,29 @@ it('requires a dated final zero, clears the due portion and allows cancelling a 
     is_closure: true,
   });
   await click('Cancel closure');
+  expect(row.form.valid).toBe(true);
   expect(reviewItem(row)).toEqual({ holding_id: 'loan', entry_id: 'first' });
 });
 
 it('loads balance history on demand and retries a failed read', async () => {
   const { history, click, page } = await setup();
   expect(history).not.toHaveBeenCalled();
-  history
-    .mockRejectedValueOnce(new Error('offline'))
-    .mockResolvedValueOnce([
-      {
-        effective_date: '2025-01-01',
-        saved_at: '2026-03-01T12:01:02Z',
-        previous_amount: 25000,
-        amount: 0,
-        is_closure: true,
-      },
-    ]);
+  history.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([
+    {
+      effective_date: '2025-01-01',
+      saved_at: '2026-03-01T12:01:02Z',
+      previous_amount: 25000,
+      amount: 0,
+      is_closure: true,
+    },
+  ]);
   await click('Balance history');
   expect(history).toHaveBeenCalledWith('loan');
   expect(page.querySelector('[role=alert]')).toBeTruthy();
+  page.querySelector<HTMLButtonElement>('app-balance-history [role=alert] + button')!.focus();
   await click('Retry');
+  expect(document.activeElement).toBe(page.querySelector('app-balance-history [aria-expanded]'));
   expect(page.textContent).toContain('EUR 250.00');
   expect(page.textContent).toContain('EUR 0.00');
-  expect(page.textContent).toContain('2025-01-01');
+  expect(page.textContent).toContain('1 Jan 2025');
 });

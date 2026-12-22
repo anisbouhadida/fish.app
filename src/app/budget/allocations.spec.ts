@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { FormArray } from '@angular/forms';
 import { Allocations } from './allocations';
-import { LineForm } from './budget-form';
+import { LineForm, lineForm } from './budget-form';
 
 it('adds, edits and removes an allocation while restoring keyboard focus', async () => {
   const fixture = TestBed.createComponent(Allocations);
   const lines = new FormArray<LineForm>([]);
   fixture.componentRef.setInput('lines', lines);
+  fixture.componentRef.setInput('currency', 'EUR');
   await fixture.whenStable();
   const page: HTMLElement = fixture.nativeElement;
   const add = page.querySelector<HTMLButtonElement>('.add-allocation')!;
@@ -21,4 +22,34 @@ it('adds, edits and removes an allocation while restoring keyboard focus', async
   await fixture.whenStable();
   expect(lines.length).toBe(0);
   expect(document.activeElement).toBe(add);
+});
+
+it('keeps amounts visible, reveals details on request and preserves a reported zero lock', async () => {
+  const fixture = TestBed.createComponent(Allocations);
+  const line = lineForm({
+    id: 'row',
+    category_id: 'c',
+    category: 'Travel',
+    kind: 'discretionary',
+    planned: 10000,
+    actual: 0,
+  });
+  line.controls.kind.disable();
+  fixture.componentRef.setInput('lines', new FormArray([line]));
+  fixture.componentRef.setInput('currency', 'DZD');
+  await fixture.whenStable();
+  const page: HTMLElement = fixture.nativeElement;
+  const toggle = page.querySelector<HTMLButtonElement>('.details-toggle')!;
+  const amount = page.querySelector<HTMLInputElement>('#planned-0')!;
+  expect(amount.readOnly).toBe(true);
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  toggle.click();
+  await fixture.whenStable();
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  expect(page.querySelector<HTMLInputElement>('#category-0')!.readOnly).toBe(true);
+  expect(page.querySelector<HTMLSelectElement>('select')!.disabled).toBe(true);
+  expect(page.querySelector('[aria-label="Remove allocation 1"]')).toBeNull();
+  toggle.click();
+  await fixture.whenStable();
+  expect(page.querySelector('#planned-0')).toBe(amount);
 });

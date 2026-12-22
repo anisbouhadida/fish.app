@@ -44,15 +44,6 @@ input,
 select {
   width: 100%;
   min-width: 0;
-  height: 2.8rem;
-  padding: 0.5rem 0.65rem;
-  font: inherit;
-  font-weight: 400;
-  color: inherit;
-  background: var(--mat-sys-surface-container-lowest);
-  border: 1px solid var(--mat-sys-outline);
-  border-radius: 0.5rem;
-  box-sizing: border-box;
 }
 
 input[inputmode='decimal'] {
@@ -66,4 +57,104 @@ app-balance-history:not(:has([aria-expanded='true'])) {
 }
 [role='alert'] {
   color: var(--mat-sys-error);
+}
+.field-error {
+  display: block;
+  margin-top: 0.35rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.field {
+  min-width: 0;
+  align-self: start;
+}
+input[aria-invalid='true'] {
+  border-color: var(--mat-sys-error);
+}
+
+:host {
+  margin-top: 0;
+  padding: var(--space-2) 0;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.holding-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem 6rem 6.5rem;
+  gap: var(--space-2);
+  align-items: center;
+}
+.primary-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 30%);
+  gap: var(--space-3);
+}
+.identity {
+  gap: 0;
+}
+.identity small,
+.identity span {
+  font-size: var(--meta-size);
+}
+.holding-row .confirm {
+  grid-column: 2;
+}
+.holding-row details {
+  grid-column: 3;
+  min-width: 0;
+}
+.holding-row:has(details[open]) details {
+  grid-column: 1/-1;
+  background: var(--fish-field);
+  padding: 0 var(--space-3) var(--space-2);
+}
+.holding-row .save-jump {
+  grid-column: 4;
+  font-size: var(--meta-size);
+  margin: 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: underline;
+  padding-block: var(--space-2);
+  min-height: var(--control-height);
+  box-sizing: border-box;
+}
+.closure-preview {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 43rem) {
+  .holding-row {
+    grid-template-columns: 1fr 1fr auto;
+    gap: var(--space-1);
+  }
+  .primary-row {
+    grid-column: 1/-1;
+    grid-template-columns: minmax(0, 1fr) minmax(7rem, 42%);
+    gap: var(--space-2);
+  }
+  .primary-row.long-amount .field {
+    grid-column: 1/-1;
+  }
+  .primary-row:has(.closure-preview) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+  .holding-row .confirm {
+    grid-column: 1;
+    justify-self: start;
+  }
+  .holding-row details {
+    grid-column: 2;
+  }
+  .holding-row .save-jump {
+    grid-column: 3;
+  }
 }

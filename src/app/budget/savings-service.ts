@@ -79,7 +79,7 @@ export class SavingsService {
       throw new SavingsError('This entry exceeds the supported yearly total. Check the amount.');
     if (error?.message === 'Savings entry already used')
       throw new SavingsError(
-        'The earlier entry was saved. Check the activity below before starting another entry.',
+        'The earlier entry was saved. Check the recorded activity before starting another entry.',
         true,
       );
     if (error || data !== entry.id) throw error ?? new Error('Unconfirmed entry.');

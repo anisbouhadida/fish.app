@@ -45,17 +45,25 @@ export interface BudgetLine {
   actual: number | null;
 }
 
+export function duplicateCategories(names: string[]) {
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const name of names) {
+    if (seen.has(name)) duplicates.add(name);
+    seen.add(name);
+  }
+  return duplicates;
+}
+
 // Savings can span multiple plan lines and destinations. Compare their combined
 // allocation separately so spending totals only include reported expenses.
 export function spendingLines(lines: BudgetLine[]) {
-  const counts = new Map<string, number>();
-  for (const line of lines) counts.set(line.category, (counts.get(line.category) ?? 0) + 1);
+  const duplicates = duplicateCategories(lines.map((line) => line.category));
   return lines.flatMap((line, index) => {
     if (line.kind === 'savings') return [];
-    const category =
-      counts.get(line.category) === 1
-        ? line.category
-        : [index + 1, line.category, allocationKinds[line.kind].label].join(' · ');
+    const category = !duplicates.has(line.category)
+      ? line.category
+      : [index + 1, line.category, allocationKinds[line.kind].label].join(' · ');
     return [{ ...line, category }];
   });
 }

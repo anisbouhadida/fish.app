@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   Component,
   computed,
@@ -11,6 +12,7 @@ import {
 import { FormArray, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { SaveFeedback } from './save-feedback';
 import { compareBudget, varianceLabel } from '../shared/budget-comparison';
 import { displayMoney, formatAmount, parseAmount } from '../shared/money';
 import { FinanceChart } from '../shared/finance-chart';
@@ -19,7 +21,7 @@ import { BudgetConflict, BudgetService } from './budget-service';
 
 @Component({
   selector: 'app-actuals',
-  imports: [ReactiveFormsModule, MatButtonModule, FinanceChart],
+  imports: [DatePipe, SaveFeedback, ReactiveFormsModule, MatButtonModule, FinanceChart],
   templateUrl: './actuals.html',
   styleUrl: './actuals.scss',
 })

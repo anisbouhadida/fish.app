@@ -2,22 +2,291 @@
 
 html {
   color-scheme: light;
+  --fish-page: #f5f4f6;
+  --fish-ink: #16181a;
+  --fish-muted: #54545c;
+  --fish-selection: #dcddf3;
+  --fish-divider: #c9c7c4;
+  --fish-control-border: #71717b;
+  --fish-field: #ffffff;
+  --fish-focus: #4e46a6;
+  --fish-error: #962e22;
+  --fish-warning: #77480a;
+  --fish-success: #2e634f;
+  --fish-error-surface: #f9e6e3;
+  --chart-planned: var(--fish-muted);
+  --chart-actual: var(--fish-focus);
+  --chart-trend: var(--fish-ink);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --content-width: 76rem;
+  --control-height: 2.75rem;
+  --page-title-size: 3.25rem;
+  --section-title-size: 1.5rem;
+  --amount-size: 3.5rem;
+  --meta-size: 0.875rem;
+  --fish-font: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
   @include mat.theme(
     (
-      color: mat.$azure-palette,
+      color: mat.$violet-palette,
       typography: (
-        system-ui,
+        'Helvetica Neue',
+        Helvetica,
+        Arial,
         sans-serif,
       ),
       density: 0,
     )
   );
+  @include mat.theme-overrides(
+    (
+      primary: var(--fish-ink),
+      on-primary: var(--fish-field),
+      primary-container: var(--fish-selection),
+      on-primary-container: var(--fish-ink),
+      secondary: var(--fish-focus),
+      on-secondary: var(--fish-field),
+      secondary-container: var(--fish-selection),
+      on-secondary-container: var(--fish-ink),
+      surface: var(--fish-page),
+      surface-dim: #e6e5e8,
+      surface-bright: var(--fish-page),
+      surface-container-lowest: var(--fish-field),
+      surface-container-low: var(--fish-page),
+      surface-container: #efedf0,
+      surface-container-high: #e6e5e8,
+      surface-container-highest: #dbdade,
+      on-surface: var(--fish-ink),
+      on-surface-variant: var(--fish-muted),
+      outline: var(--fish-control-border),
+      outline-variant: var(--fish-divider),
+      error: var(--fish-error),
+      on-error: var(--fish-field),
+      error-container: var(--fish-error-surface),
+      on-error-container: var(--fish-error),
+      corner-full: 0,
+      corner-extra-small: 0,
+      corner-small: 0,
+      corner-medium: 0,
+      corner-large: 0,
+      corner-extra-large: 0,
+      label-large-size: 1rem,
+      label-large-weight: 550,
+      label-large-tracking: 0,
+      body-large-tracking: 0,
+    )
+  );
+  @include mat.button-overrides(
+    (
+      filled-container-height: var(--control-height),
+      outlined-container-height: var(--control-height),
+      text-container-height: var(--control-height),
+      outlined-outline-color: var(--fish-ink),
+      filled-horizontal-padding: var(--space-4),
+      outlined-horizontal-padding: var(--space-4),
+      text-horizontal-padding: var(--space-3),
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      outlined-focus-outline-color: var(--fish-focus),
+      outlined-focus-label-text-color: var(--fish-focus),
+      outlined-input-text-color: var(--fish-ink),
+    )
+  );
+}
+
+@media (max-width: 43rem) {
+  html {
+    --page-title-size: 2rem;
+    --section-title-size: 1.25rem;
+    --amount-size: 2.25rem;
+  }
 }
 
 body {
   margin: 0;
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
+  background: var(--fish-page);
+  color: var(--fish-ink);
+  font: 1rem/1.5 var(--fish-font);
   font-variant-numeric: tabular-nums;
+}
+
+.app-shell {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--content-width) + 2 * var(--space-4));
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+}
+.app-header {
+  border-bottom: 1px solid var(--fish-divider);
+}
+main.app-shell {
+  padding-block: var(--space-8);
+}
+@media (max-width: 43rem) {
+  main.app-shell {
+    padding-block: var(--space-4);
+  }
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  scroll-margin-block-start: var(--space-2);
+}
+h1 {
+  font-size: var(--page-title-size);
+  line-height: 1.12;
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: var(--section-title-size);
+  line-height: 1.25;
+  font-weight: 600;
+}
+h3 {
+  font-size: 1.125rem;
+}
+small {
+  font-size: var(--meta-size);
+}
+
+a {
+  color: var(--fish-ink);
+  text-underline-offset: 0.2em;
+}
+a:hover,
+summary:hover {
+  text-decoration-thickness: 2px;
+}
+button,
+a,
+summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: var(--fish-selection);
+}
+a.standalone-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+button,
+input,
+select,
+summary {
+  font: inherit;
+}
+button:enabled,
+select:enabled,
+summary {
+  cursor: pointer;
+}
+button:not([matButton], [aria-pressed]) {
+  background: transparent;
+  color: var(--fish-ink);
+  border: 1px solid var(--fish-control-border);
+  border-radius: 0;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+}
+button[matButton=''],
+a[matButton=''] {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+input:not([matInput], [type='checkbox'], [type='radio']),
+select {
+  box-sizing: border-box;
+  min-height: var(--control-height);
+  max-width: 100%;
+  border: 1px solid var(--fish-control-border);
+  background: var(--fish-field);
+  color: var(--fish-ink);
+  border-radius: 0;
+  font: 1rem/1.25 var(--fish-font);
+  font-variant-numeric: tabular-nums;
+  padding: var(--space-2) var(--space-3);
+}
+input[readonly],
+select:disabled {
+  background: var(--fish-page);
+}
+input[aria-invalid='true']:not([type='checkbox']) {
+  border-color: var(--fish-error);
+}
+input::placeholder {
+  color: var(--fish-muted);
+  opacity: 1;
+}
+input {
+  caret-color: var(--fish-ink);
+}
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--fish-focus);
+}
+::selection {
+  background: var(--fish-selection);
+  color: var(--fish-ink);
+}
+p.save-status {
+  color: var(--fish-success);
+}
+thead th {
+  background: var(--fish-selection);
+  color: var(--fish-ink);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible,
+button[matButton]:focus-visible,
+a[matButton]:focus-visible {
+  outline: 3px solid var(--fish-focus);
+  outline-offset: 2px;
+  scroll-margin: var(--space-2);
+}
+@media (forced-colors: active) {
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  summary:focus-visible,
+  [tabindex]:focus-visible,
+  button[matButton]:focus-visible,
+  a[matButton]:focus-visible {
+    outline-color: Highlight;
+  }
+  [aria-current='page'],
+  [aria-pressed='true'] {
+    outline: 1px solid Highlight;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 56rem) and (min-height: 36.01rem) {
+  html:has(.plan-editor:not(.short-viewport)) {
+    scroll-padding-bottom: 12rem;
+  }
 }

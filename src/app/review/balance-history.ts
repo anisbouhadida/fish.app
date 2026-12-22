@@ -9,10 +9,13 @@ import { Holding, ReviewService } from './review-service';
   imports: [DatePipe, MatButtonModule],
   template: `
     <button
+      #toggle
       matButton
       type="button"
       [attr.aria-expanded]="open()"
-      [attr.aria-label]="'Balance history for ' + holding().name"
+      [attr.aria-label]="
+        'Balance history for ' + holding().name + (reference() ? ' · ' + reference() : '')
+      "
       (click)="open.set(!open())"
     >
       Balance history
@@ -22,14 +25,19 @@ import { Holding, ReviewService } from './review-service';
         <p role="status">Loading balance history…</p>
       } @else if (entries.error()) {
         <p role="alert">Could not load balance history.</p>
-        <button matButton type="button" (click)="entries.reload()">Retry</button>
+        <button matButton type="button" (click)="toggle.focus(); entries.reload()">Retry</button>
       } @else if (entries.hasValue()) {
         @let unit = holding().currency;
-        <ol [attr.aria-label]="'All balance updates for ' + holding().name">
+        <ol
+          [attr.aria-label]="
+            'All balance updates for ' + holding().name + (reference() ? ' · ' + reference() : '')
+          "
+        >
           @for (entry of entries.value(); track $index) {
             <li>
               <strong
-                >{{ entry.is_closure ? 'Closed' : 'Effective' }} {{ entry.effective_date }}</strong
+                >{{ entry.is_closure ? 'Closed' : 'Effective' }}
+                {{ entry.effective_date | date: 'd MMM y' }}</strong
               >
               <span
                 >Previous
@@ -63,7 +71,6 @@ import { Holding, ReviewService } from './review-service';
       padding: 0.8rem;
       align-items: baseline;
       background: var(--mat-sys-surface-container-low);
-      border-radius: 0.5rem;
       margin-top: 0.35rem;
       font-variant-numeric: tabular-nums;
       overflow-wrap: anywhere;
@@ -78,6 +85,7 @@ import { Holding, ReviewService } from './review-service';
 })
 export class BalanceHistory {
   readonly holding = input.required<Holding>();
+  readonly reference = input<string>();
   private readonly service = inject(ReviewService);
   protected readonly money = displayMoney;
   protected readonly open = signal(false);

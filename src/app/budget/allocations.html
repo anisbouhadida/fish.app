@@ -1,49 +1,116 @@
 <div class="section-heading">
-  <h3>Allocations</h3>
-  <button class="add-allocation" matButton="outlined" type="button" (click)="add()">
-    Add allocation
-  </button>
+  <h2>Allocations · {{ currency() }}</h2>
+  <button class="add-allocation" matButton type="button" (click)="add()">Add allocation</button>
 </div>
+@if (lines().length) {
+  <div class="column-headings" aria-hidden="true">
+    <span>Category</span><span class="type">Type</span><span>Planned amount</span><span></span>
+  </div>
+}
+@let repeated = duplicates();
 @for (line of lines().controls; track line; let index = $index) {
-  <fieldset class="allocation" [formGroup]="line">
-    <legend>Allocation {{ index + 1 }}</legend>
-    <label
-      >Category<input
-        [id]="'category-' + index"
-        [readOnly]="line.controls.actual.value !== null"
-        formControlName="category"
-        placeholder="e.g. Groceries"
-        required
-    /></label>
-    <label
-      >Type
-      <select formControlName="kind">
-        @for (kind of kinds; track kind[0]) {
-          <option [value]="kind[0]">{{ kind[1].label }}</option>
+  @let locked = line.controls.actual.value !== null;
+  @let label = line.controls.category.value.trim() || 'New allocation';
+  @let open = expanded().has(line);
+  <fieldset class="allocation" [formGroup]="line" [class.locked]="locked">
+    <legend class="visually-hidden">Allocation {{ index + 1 }} · {{ label }}</legend>
+    <div class="row" [class.long-amount]="line.controls.planned.value.length > 10">
+      <div class="identity">
+        <strong>{{ repeated.has(label) ? index + 1 + ' · ' : '' }}{{ label }}</strong>
+        @if (repeated.has(label)) {
+          <small class="duplicate-kind">{{
+            allocationKinds[line.controls.kind.value].label
+          }}</small>
         }
-      </select>
-    </label>
-    <label
-      >Planned amount<input
-        [id]="'planned-' + index"
-        [readOnly]="line.controls.actual.value !== null"
-        inputmode="decimal"
-        formControlName="planned"
-        placeholder="0.00"
-        required
-    /></label>
-    @if (line.controls.actual.value === null) {
+        @if (locked) {
+          <small [id]="'lock-' + index">Locked · Reported</small>
+        }
+      </div>
+      <span class="type">{{ allocationKinds[line.controls.kind.value].label }}</span>
+      <div class="field">
+        <input
+          [id]="'planned-' + index"
+          [attr.aria-label]="
+            'Planned amount for ' + label + ', allocation ' + (index + 1) + ', ' + currency()
+          "
+          [attr.aria-invalid]="errorField() === 'planned-' + index ? true : null"
+          [attr.aria-describedby]="
+            errorField() === 'planned-' + index
+              ? 'planned-error-' + index
+              : locked
+                ? 'lock-' + index
+                : null
+          "
+          [readOnly]="locked"
+          inputmode="decimal"
+          name="planned"
+          formControlName="planned"
+          placeholder="0.00"
+          required
+        />
+        @if (errorField() === 'planned-' + index) {
+          <span class="field-error" role="alert" [id]="'planned-error-' + index">{{
+            errorMessage()
+          }}</span>
+        }
+      </div>
       <button
         matButton
         type="button"
-        [attr.aria-label]="'Remove allocation ' + (index + 1)"
-        (click)="remove(index)"
+        class="details-toggle"
+        [attr.aria-label]="'Details for ' + label + ', allocation ' + (index + 1)"
+        [attr.aria-expanded]="open"
+        [attr.aria-controls]="'allocation-details-' + index"
+        (click)="toggle(line)"
       >
-        Remove
+        Details
       </button>
-    } @else {
-      <small>Clear the actual to edit this allocation.</small>
-    }
+    </div>
+    <div class="details-fields" [id]="'allocation-details-' + index" [hidden]="!open">
+      <div class="field">
+        <label
+          >Category<input
+            [id]="'category-' + index"
+            [attr.aria-invalid]="errorField() === 'category-' + index ? true : null"
+            [attr.aria-describedby]="
+              errorField() === 'category-' + index ? 'category-error-' + index : null
+            "
+            [readOnly]="locked"
+            name="category"
+            formControlName="category"
+            placeholder="e.g. Groceries"
+            required
+        /></label>
+        @if (errorField() === 'category-' + index) {
+          <span class="field-error" role="alert" [id]="'category-error-' + index">{{
+            errorMessage()
+          }}</span>
+        }
+      </div>
+      <label
+        >Type
+        <select name="kind" formControlName="kind">
+          @for (kind of kinds; track kind[0]) {
+            <option [value]="kind[0]">{{ kind[1].label }}</option>
+          }
+        </select>
+      </label>
+      @if (!locked) {
+        <button
+          matButton
+          type="button"
+          [attr.aria-label]="'Remove allocation ' + (index + 1)"
+          (click)="remove(index)"
+        >
+          Remove
+        </button>
+      } @else {
+        <small>Clear the actual in Actuals to edit this allocation.</small>
+      }
+    </div>
+    <button matButton type="button" class="summary-jump" (click)="summaryRequested.emit()">
+      View summary and save
+    </button>
   </fieldset>
 } @empty {
   <p>Add categories to allocate the month's pay.</p>

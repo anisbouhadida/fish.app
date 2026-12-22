@@ -21,9 +21,14 @@ if (hosted) {
 }
 let foundUrl = false,
   foundKey = false;
+assert.equal(
+  readFileSync(join(directory, 'fish.svg'), 'utf8'),
+  readFileSync('public/fish.svg', 'utf8'),
+  'Unexpected brand asset content.',
+);
 for (const file of readdirSync(directory, { withFileTypes: true })) {
   assert(
-    file.isFile() && /^(index\.html|_headers|[\w-]+\.(js|css))$/.test(file.name),
+    file.isFile() && /^(index\.html|_headers|fish\.svg|[\w-]+\.(js|css))$/.test(file.name),
     'Unexpected deployment asset.',
   );
   if (file.name === '_headers') continue;

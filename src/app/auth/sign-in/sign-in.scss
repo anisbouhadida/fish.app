@@ -1,6 +1,6 @@
 section {
   max-width: 24rem;
-  margin: 3rem auto;
+  margin: var(--space-8) auto;
 }
 
 form {
@@ -8,8 +8,14 @@ form {
   gap: 1rem;
 }
 
-h2 {
-  font: var(--mat-sys-headline-medium);
+.sign-in-header {
+  min-height: 4.5rem;
+  display: flex;
+  align-items: center;
+}
+
+h1 {
+  margin: 0 0 var(--space-2);
 }
 
 .error {

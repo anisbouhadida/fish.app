@@ -1,4 +1,9 @@
-<main>
-  <h1>{{ title() }}</h1>
-  <router-outlet />
-</main>
+@if (routeReady()) {
+  <a class="skip-link" href="#main-content" (click)="skipToContent($event)">Skip to content</a>
+} @else {
+  <main class="app-shell">
+    <h1>Fish.app</h1>
+    <p role="status">Loading workspace…</p>
+  </main>
+}
+<router-outlet />

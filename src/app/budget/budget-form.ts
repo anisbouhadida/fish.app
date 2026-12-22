@@ -74,7 +74,7 @@ export function readPlan(form: BudgetForm, month: string, version: number): Mont
     const invalid =
       targets?.findIndex((n) => n === null || !Number.isInteger(n) || n < 0 || n > 100) ?? -1;
     throw new PlanInputError(
-      ['needs', 'wants', 'savings'][invalid] ?? 'needs',
+      ['needs', 'wants', 'savings'][invalid] ?? 'targets',
       'Enter whole target percentages totaling 100%.',
     );
   }

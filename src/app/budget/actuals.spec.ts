@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { Actuals } from './actuals';
 import { blankPlan } from './budget-model';
 import { BudgetService } from './budget-service';
@@ -25,6 +25,7 @@ it('distinguishes duplicate category labels and leaves savings out of spending',
   await fixture.whenStable();
   const page: HTMLElement = fixture.nativeElement;
   expect(page.textContent).toContain('0 of 2 reported');
+  expect(page.textContent).toContain('2 left to report');
   const names = Array.from(page.querySelectorAll('input'), (input) =>
     input.getAttribute('aria-label'),
   );
@@ -38,7 +39,10 @@ it('submits only changed reports, retains edits on failure and allows an explici
     .mockRejectedValueOnce(new Error('offline'))
     .mockResolvedValueOnce(2)
     .mockResolvedValueOnce(3);
-  TestBed.configureTestingModule({ providers: [{ provide: BudgetService, useValue: { report } }] });
+  TestBed.configureTestingModule({
+    deferBlockBehavior: DeferBlockBehavior.Manual,
+    providers: [{ provide: BudgetService, useValue: { report } }],
+  });
   const fixture = TestBed.createComponent(Actuals);
   const plan = blankPlan('2026-01-01');
   const line = {
@@ -66,17 +70,35 @@ it('submits only changed reports, retains edits on failure and allows an explici
     amount.dispatchEvent(new Event('input', { bubbles: true }));
     await fixture.whenStable();
   };
+  await enter('1.234');
+  submit.click();
+  await fixture.whenStable();
+  expect(document.activeElement).toBe(amount);
+  expect(amount.getAttribute('aria-invalid')).toBe('true');
+  expect(page.querySelector('#' + amount.getAttribute('aria-describedby'))?.textContent).toContain(
+    'Groceries',
+  );
+  expect(report).not.toHaveBeenCalled();
   await enter('330');
+  expect(amount.getAttribute('aria-invalid')).toBe('false');
   expect(page.textContent).toContain('EUR 30.00 over plan');
   expect(page.textContent).toContain('Partial');
+  expect(page.querySelector('.status')?.textContent).toContain('Unsaved changes');
+  const [chart] = await fixture.getDeferBlocks();
+  await chart.render(DeferBlockState.Error);
+  expect(page.textContent).toContain('See the comparison table above.');
+  amount.blur();
   submit.click();
   await fixture.whenStable();
   expect(amount.value).toBe('330');
   expect(page.querySelector('[role=alert]')).toBeTruthy();
+  expect(document.activeElement).toBe(page.querySelector('[role=alert]'));
   submit.click();
   await fixture.whenStable();
   expect(report).toHaveBeenLastCalledWith(plan.month, 1, [{ id: 'a', actual: 33000 }]);
   expect(submit.disabled).toBe(true);
+  expect(page.querySelector('.status')?.textContent).not.toContain('Unsaved changes');
+  expect(document.activeElement).toBe(page.querySelector('.save-status'));
   await enter('');
   submit.click();
   await fixture.whenStable();

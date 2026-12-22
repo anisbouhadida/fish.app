@@ -1,0 +1,287 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T23:28:10.444345+00:00",
+  "title": "Design System: Fish.app",
+  "extensions": {
+    "colorMeta": {
+      "page": {
+        "role": "neutral",
+        "displayName": "Page",
+        "canonical": "#F5F4F6",
+        "tonalRamp": [
+          "oklch(15% 0.0028 308.4)",
+          "oklch(26% 0.0028 308.4)",
+          "oklch(37% 0.0028 308.4)",
+          "oklch(48% 0.0028 308.4)",
+          "oklch(60% 0.0028 308.4)",
+          "oklch(72% 0.0028 308.4)",
+          "oklch(84% 0.0028 308.4)",
+          "oklch(95% 0.0028 308.4)"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "#16181A",
+        "tonalRamp": [
+          "oklch(15% 0.0050 248.1)",
+          "oklch(26% 0.0050 248.1)",
+          "oklch(37% 0.0050 248.1)",
+          "oklch(48% 0.0050 248.1)",
+          "oklch(60% 0.0050 248.1)",
+          "oklch(72% 0.0050 248.1)",
+          "oklch(84% 0.0050 248.1)",
+          "oklch(95% 0.0050 248.1)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#54545C",
+        "tonalRamp": [
+          "oklch(15% 0.0129 285.9)",
+          "oklch(26% 0.0129 285.9)",
+          "oklch(37% 0.0129 285.9)",
+          "oklch(48% 0.0129 285.9)",
+          "oklch(60% 0.0129 285.9)",
+          "oklch(72% 0.0129 285.9)",
+          "oklch(84% 0.0129 285.9)",
+          "oklch(95% 0.0129 285.9)"
+        ]
+      },
+      "selection": {
+        "role": "secondary",
+        "displayName": "Selection",
+        "canonical": "#DCDDF3",
+        "tonalRamp": [
+          "oklch(15% 0.0299 283.7)",
+          "oklch(26% 0.0299 283.7)",
+          "oklch(37% 0.0299 283.7)",
+          "oklch(48% 0.0299 283.7)",
+          "oklch(60% 0.0299 283.7)",
+          "oklch(72% 0.0299 283.7)",
+          "oklch(84% 0.0299 283.7)",
+          "oklch(95% 0.0299 283.7)"
+        ]
+      },
+      "divider": {
+        "role": "neutral",
+        "displayName": "Divider",
+        "canonical": "#C9C7C4",
+        "tonalRamp": [
+          "oklch(15% 0.0047 78.3)",
+          "oklch(26% 0.0047 78.3)",
+          "oklch(37% 0.0047 78.3)",
+          "oklch(48% 0.0047 78.3)",
+          "oklch(60% 0.0047 78.3)",
+          "oklch(72% 0.0047 78.3)",
+          "oklch(84% 0.0047 78.3)",
+          "oklch(95% 0.0047 78.3)"
+        ]
+      },
+      "control-border": {
+        "role": "neutral",
+        "displayName": "Control Border",
+        "canonical": "#71717B",
+        "tonalRamp": [
+          "oklch(15% 0.0153 285.9)",
+          "oklch(26% 0.0153 285.9)",
+          "oklch(37% 0.0153 285.9)",
+          "oklch(48% 0.0153 285.9)",
+          "oklch(60% 0.0153 285.9)",
+          "oklch(72% 0.0153 285.9)",
+          "oklch(84% 0.0153 285.9)",
+          "oklch(95% 0.0153 285.9)"
+        ]
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Field",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "oklch(15% 0.0000 89.9)",
+          "oklch(26% 0.0000 89.9)",
+          "oklch(37% 0.0000 89.9)",
+          "oklch(48% 0.0000 89.9)",
+          "oklch(60% 0.0000 89.9)",
+          "oklch(72% 0.0000 89.9)",
+          "oklch(84% 0.0000 89.9)",
+          "oklch(95% 0.0000 89.9)"
+        ]
+      },
+      "focus": {
+        "role": "secondary",
+        "displayName": "Focus",
+        "canonical": "#4E46A6",
+        "tonalRamp": [
+          "oklch(15% 0.1492 282.5)",
+          "oklch(26% 0.1492 282.5)",
+          "oklch(37% 0.1492 282.5)",
+          "oklch(48% 0.1492 282.5)",
+          "oklch(60% 0.1492 282.5)",
+          "oklch(72% 0.1492 282.5)",
+          "oklch(84% 0.1492 282.5)",
+          "oklch(95% 0.1492 282.5)"
+        ]
+      },
+      "error": {
+        "role": "semantic",
+        "displayName": "Error",
+        "canonical": "#962E22",
+        "tonalRamp": [
+          "oklch(15% 0.1412 30.0)",
+          "oklch(26% 0.1412 30.0)",
+          "oklch(37% 0.1412 30.0)",
+          "oklch(48% 0.1412 30.0)",
+          "oklch(60% 0.1412 30.0)",
+          "oklch(72% 0.1412 30.0)",
+          "oklch(84% 0.1412 30.0)",
+          "oklch(95% 0.1412 30.0)"
+        ]
+      },
+      "warning": {
+        "role": "semantic",
+        "displayName": "Warning",
+        "canonical": "#77480A",
+        "tonalRamp": [
+          "oklch(15% 0.0946 66.1)",
+          "oklch(26% 0.0946 66.1)",
+          "oklch(37% 0.0946 66.1)",
+          "oklch(48% 0.0946 66.1)",
+          "oklch(60% 0.0946 66.1)",
+          "oklch(72% 0.0946 66.1)",
+          "oklch(84% 0.0946 66.1)",
+          "oklch(95% 0.0946 66.1)"
+        ]
+      },
+      "success": {
+        "role": "semantic",
+        "displayName": "Success",
+        "canonical": "#2E634F",
+        "tonalRamp": [
+          "oklch(15% 0.0662 166.5)",
+          "oklch(26% 0.0662 166.5)",
+          "oklch(37% 0.0662 166.5)",
+          "oklch(48% 0.0662 166.5)",
+          "oklch(60% 0.0662 166.5)",
+          "oklch(72% 0.0662 166.5)",
+          "oklch(84% 0.0662 166.5)",
+          "oklch(95% 0.0662 166.5)"
+        ]
+      },
+      "error-surface": {
+        "role": "semantic",
+        "displayName": "Error Surface",
+        "canonical": "#F9E6E3",
+        "tonalRamp": [
+          "oklch(15% 0.0212 28.3)",
+          "oklch(26% 0.0212 28.3)",
+          "oklch(37% 0.0212 28.3)",
+          "oklch(48% 0.0212 28.3)",
+          "oklch(60% 0.0212 28.3)",
+          "oklch(72% 0.0212 28.3)",
+          "oklch(84% 0.0212 28.3)",
+          "oklch(95% 0.0212 28.3)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "Route heading"
+      },
+      "section-title": {
+        "displayName": "Section Title",
+        "purpose": "Section heading"
+      },
+      "headline-amount": {
+        "displayName": "Headline Amount",
+        "purpose": "Primary financial figure"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Controls and ordinary text"
+      },
+      "supporting": {
+        "displayName": "Supporting",
+        "purpose": "Dates and metadata"
+      }
+    },
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "43rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Commit the current work.",
+      "html": "<button class=\"ds-primary\">Save plan</button>",
+      "css": ".ds-primary{font:550 1rem/1.25 Helvetica,Arial,sans-serif;height:2.75rem;padding:0 1rem;border-radius:0;cursor:pointer;background:var(--fish-ink,#16181a);color:var(--fish-field,#fff);border:1px solid var(--fish-ink,#16181a)}.ds-primary:hover{background:#303236}.ds-primary:focus-visible{outline:3px solid var(--fish-focus,#4e46a6);outline-offset:2px}"
+    },
+    {
+      "name": "Outlined action",
+      "kind": "button",
+      "refersTo": "button-outlined",
+      "description": "Add a row or retry a request.",
+      "html": "<button class=\"ds-outlined\">Add asset</button>",
+      "css": ".ds-outlined{font:550 1rem/1.25 Helvetica,Arial,sans-serif;height:2.75rem;padding:0 1rem;border-radius:0;cursor:pointer;background:transparent;color:var(--fish-ink,#16181a);border:1px solid currentColor}.ds-outlined:hover{background:var(--fish-selection,#dcddf3)}.ds-outlined:focus-visible{outline:3px solid var(--fish-focus,#4e46a6);outline-offset:2px}"
+    },
+    {
+      "name": "Text action",
+      "kind": "button",
+      "description": "A secondary action in the current context.",
+      "html": "<button class=\"ds-text\">Sign out</button>",
+      "css": ".ds-text{font:550 1rem/1.25 Helvetica,Arial,sans-serif;height:2.75rem;padding:0 1rem;border-radius:0;cursor:pointer;border:0;background:transparent;color:var(--fish-ink,#16181a);text-decoration:underline;text-underline-offset:.2em}.ds-text:hover{background:var(--fish-selection,#dcddf3)}.ds-text:focus-visible{outline:3px solid var(--fish-focus,#4e46a6);outline-offset:2px}"
+    },
+    {
+      "name": "Amount input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Editable financial amount with a visible label.",
+      "html": "<label class=\"ds-label\">Planned amount<input class=\"ds-field\" inputmode=\"decimal\" value=\"100.00\"></label>",
+      "css": ".ds-label{display:grid;gap:.35rem;font:600 1rem Helvetica,Arial,sans-serif}.ds-field{font:400 1rem Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;text-align:right;border:1px solid var(--fish-control-border,#71717b);border-radius:0;background:var(--fish-field,#fff);color:var(--fish-ink,#16181a);min-height:2.75rem;padding:0 .75rem}.ds-field:focus-visible{outline:3px solid var(--fish-focus,#4e46a6);outline-offset:2px}"
+    },
+    {
+      "name": "Currency selector",
+      "kind": "chip",
+      "refersTo": "selected-currency",
+      "description": "Scope a net worth comparison.",
+      "html": "<div class=\"ds-currencies\"><button aria-pressed=\"true\">EUR</button><button aria-pressed=\"false\">DZD</button></div>",
+      "css": ".ds-currencies{display:inline-flex;border:1px solid var(--fish-control-border,#71717b)}.ds-currencies button{min-height:2.75rem;padding:0 .75rem;border:0;background:transparent;color:var(--fish-ink,#16181a);font:600 1rem Helvetica,Arial,sans-serif}.ds-currencies button[aria-pressed=true]{background:var(--fish-selection,#dcddf3);box-shadow:inset 0 -3px var(--fish-ink,#16181a)}.ds-currencies button:hover{text-decoration:underline}.ds-currencies button:focus-visible{outline:3px solid var(--fish-focus,#4e46a6);outline-offset:2px}"
+    },
+    {
+      "name": "Route navigation",
+      "kind": "nav",
+      "description": "Stable navigation with current destination underlined.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#overview\" aria-current=\"page\">Overview</a><a href=\"#review\">Review</a><a href=\"#budget\">Budget</a></nav>",
+      "css": ".ds-nav{display:flex;gap:1.5rem;border-bottom:1px solid var(--fish-divider,#c9c7c4)}.ds-nav a{display:flex;align-items:center;min-height:2.75rem;border-bottom:3px solid transparent;text-decoration:none;color:var(--fish-ink,#16181a);font:400 1rem Helvetica,Arial,sans-serif}.ds-nav a[aria-current=page]{font-weight:600;border-color:currentColor}.ds-nav a:hover{text-decoration:underline}.ds-nav a:focus-visible{outline:3px solid var(--fish-focus,#4e46a6);outline-offset:2px}"
+    },
+    {
+      "name": "Summary panel",
+      "kind": "card",
+      "description": "Current U2 grouping for the net worth task.",
+      "html": "<section class=\"ds-panel\"><h2>Net worth</h2><strong>EUR 24,700.00</strong><p>Reviewed 1 Jun 2026</p></section>",
+      "css": ".ds-panel{padding:1rem;border:1px solid var(--fish-divider,#c9c7c4);background:var(--fish-page,#f5f4f6);color:var(--fish-ink,#16181a);font:1rem/1.5 Helvetica,Arial,sans-serif}.ds-panel h2{font-size:1.5rem;margin:0}.ds-panel strong{display:block;font:550 2.25rem/1.15 Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;margin-top:1rem}.ds-panel p{color:var(--fish-muted,#54545c);margin:.45rem 0 0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Design annual",
+    "overview": "**Creative North Star: \"Design annual\"**\n\nThe owner approved **Design annual** and the fish symbol for the next iteration. The shared Angular shell and theme implement this identity in U2.2. The approved task compositions guide U3 and U4. See the [six approved wireframes and implementation guide](design-system/fish-app/MASTER.md).\n\nThe interface should feel like one continuous page. Fine rules align names and amounts. Lilac connects a selected control to the figures it governs. When a user opens Details, the amount stays in its column. Keep the name and [fish symbol](design-system/fish-app/fish.svg) together in the header. The symbol is decorative when the name is present.",
+    "keyCharacteristics": ["Ink actions", "Lilac selection", "Aligned tabular amounts"],
+    "rules": [],
+    "dos": [
+      "Do keep dates, currency and reporting state adjacent to the numbers they qualify.",
+      "Do keep keyboard focus distinct from selection, including on lilac backgrounds.",
+      "Do let errors wrap below the field and expose the field before moving focus."
+    ],
+    "donts": [
+      "Don't rely on color alone, truncate financial figures, animate changes in value or use decorative registration marks in the work area.",
+      "Don't put each allocation or holding in its own card."
+    ]
+  }
+}

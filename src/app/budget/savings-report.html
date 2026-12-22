@@ -1,19 +1,19 @@
 <section>
-  <h3>Savings · {{ month().slice(0, 7) }}</h3>
+  <h2 #heading tabindex="-1">Savings · {{ month() | date: 'MMMM y' }}</h2>
   @if (activity.isLoading()) {
     <p role="status">Loading savings…</p>
   } @else if (activity.error()) {
     <p role="alert">Could not load savings.</p>
-    <button type="button" (click)="reload()">Retry savings</button>
+    <button type="button" (click)="heading.focus(); reload()">Retry savings</button>
   } @else {
     @for (report of reports(); track report.currency) {
       @let unit = report.currency;
       @let totals = report.month.total;
       <article>
-        <h4>
+        <h3>
           {{ unit }} · Net savings
           {{ totals.net === null ? 'unreported' : money(totals.net, null) }}
-        </h4>
+        </h3>
         @if (report.planned !== null) {
           <p>
             Planned savings {{ money(report.planned, unit) }}
@@ -40,8 +40,10 @@
         }
         @if (detailed()) {
           @for (period of report.periods; track period.label) {
-            <details [open]="period.label.length === 7">
-              <summary>{{ period.label }} · {{ unit }} breakdown</summary>
+            @let periodLabel =
+              period.label.length === 4 ? period.label : (period.label | date: 'MMMM y');
+            <details>
+              <summary>{{ periodLabel }} · {{ unit }} breakdown</summary>
               @if (period.rows.length) {
                 @if (period.label.length === 4) {
                   <p>
@@ -65,12 +67,12 @@
                     class="scroll"
                     role="region"
                     tabindex="0"
-                    [attr.aria-label]="period.label + ' savings by ' + group.title + ' in ' + unit"
+                    [attr.aria-label]="periodLabel + ' savings by ' + group.title + ' in ' + unit"
                   >
-                    <table>
+                    <table role="table">
                       <caption>
                         {{
-                          period.label
+                          periodLabel
                         }}
                         · By
                         {{
@@ -81,25 +83,31 @@
                           unit
                         }}
                       </caption>
-                      <thead>
-                        <tr>
-                          <th scope="col">{{ group.title }}</th>
-                          <th scope="col">In</th>
-                          <th scope="col">Out</th>
-                          <th scope="col">Net</th>
-                          <th scope="col">Interest</th>
+                      <thead role="rowgroup">
+                        <tr role="row">
+                          <th scope="col" role="columnheader">{{ group.title }}</th>
+                          <th scope="col" role="columnheader">In</th>
+                          <th scope="col" role="columnheader">Out</th>
+                          <th scope="col" role="columnheader">Net</th>
+                          <th scope="col" role="columnheader">Interest</th>
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody role="rowgroup">
                         @for (item of group.items; track item.id) {
-                          <tr>
-                            <th scope="row">{{ item.label }}</th>
-                            <td>{{ money(item.total.contribution, null) }}</td>
-                            <td>{{ money(item.total.withdrawal, null) }}</td>
-                            <td>
+                          <tr role="row">
+                            <th scope="row" role="rowheader">{{ item.label }}</th>
+                            <td role="cell" data-label="Contributions">
+                              {{ money(item.total.contribution, null) }}
+                            </td>
+                            <td role="cell" data-label="Withdrawals">
+                              {{ money(item.total.withdrawal, null) }}
+                            </td>
+                            <td role="cell" data-label="Net">
                               {{ item.total.net === null ? '—' : money(item.total.net, null) }}
                             </td>
-                            <td>{{ money(item.total.interest, null) }}</td>
+                            <td role="cell" data-label="Interest">
+                              {{ money(item.total.interest, null) }}
+                            </td>
                           </tr>
                         }
                       </tbody>
@@ -107,7 +115,10 @@
                   </div>
                 }
               } @else {
-                <p>No entries in {{ period.label }}.</p>
+                <p>
+                  No entries in
+                  {{ periodLabel }}.
+                </p>
               }
             </details>
           }
@@ -115,10 +126,33 @@
             <summary>{{ month().slice(0, 4) }} · {{ unit }} entries</summary>
             <ul>
               @for (entry of report.year.rows; track entry.id) {
-                <li>
-                  {{ entry.month.slice(0, 7) }} · {{ report.labels.get(entry.holding_id) }} ·
-                  {{ entry.purpose ?? 'Unassigned' }} · {{ kinds[entry.kind] }}
-                  {{ money(entry.amount, unit) }}
+                <li class="entry">
+                  <div>
+                    <strong>{{ report.labels.get(entry.holding_id) }}</strong>
+                    <p>{{ entry.month | date: 'MMMM y' }} · {{ entry.purpose ?? 'Unassigned' }}</p>
+                    <details>
+                      <summary
+                        [attr.aria-label]="
+                          'Holding reference for ' +
+                          report.labels.get(entry.holding_id) +
+                          ', entry ' +
+                          ($index + 1)
+                        "
+                      >
+                        Holding reference
+                      </summary>
+                      <p>{{ entry.holding_id }}</p>
+                    </details>
+                    @if (entry.saved_at) {
+                      <p>Recorded {{ entry.saved_at | date: 'd MMM y, HH:mm:ss' }}</p>
+                    }
+                  </div>
+                  <div class="entry-amount">
+                    <span>{{ kinds[entry.kind] }}</span>
+                    <strong>{{
+                      money(entry.kind === 'withdrawal' ? -entry.amount : entry.amount, unit, true)
+                    }}</strong>
+                  </div>
                 </li>
               }
             </ul>

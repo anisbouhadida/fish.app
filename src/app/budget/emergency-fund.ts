@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   afterNextRender,
   Injector,
@@ -13,9 +14,9 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { SaveFeedback } from './save-feedback';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
-import { DecimalPipe } from '@angular/common';
 import { emergencyFund } from '../shared/emergency-fund';
 import { expenseBaseline, type BaselineMethod } from '../shared/expense-baseline';
 import { displayMoney, formatAmount, parseAmount } from '../shared/money';
@@ -23,8 +24,25 @@ import { destinationLabels } from '../shared/savings';
 import { MonthlyPlan, spendingLines } from './budget-model';
 import { EmergencyService, FundConflict, type FundSettings } from './emergency-service';
 
+const monthsFormat = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
+
+function coverageLabel(fund: ReturnType<typeof emergencyFund>, months: number) {
+  if (fund.monthsCovered === null || fund.target === null) return '';
+  const covered = monthsFormat.format(fund.monthsCovered);
+  const target = monthsFormat.format(months);
+  const unit = months === 1 ? 'month' : 'months';
+  // Rounding a ratio must never imply that the exact monetary target has been met.
+  if (covered === target && fund.reserve !== fund.target) {
+    const qualifier = fund.reserve < fund.target ? 'Just under' : 'Just over';
+    return `${qualifier} ${target} ${unit} covered`;
+  }
+  if (fund.reserve > fund.target) return `${covered} months covered`;
+  if (fund.reserve > 0 && covered === '0') return 'Less than 0.01 months covered';
+  return `${covered} of ${target} ${unit} covered`;
+}
+
 @Component({
-  imports: [ReactiveFormsModule, MatButtonModule, RouterLink, DecimalPipe],
+  imports: [SaveFeedback, DatePipe, ReactiveFormsModule, MatButtonModule, RouterLink],
   selector: 'app-emergency-fund',
   styleUrl: './emergency-fund.scss',
   templateUrl: './emergency-fund.html',
@@ -44,7 +62,10 @@ export class EmergencyFund implements OnInit {
   protected readonly saved = signal(false);
   protected readonly error = signal('');
   protected readonly conflict = signal(false);
-  protected readonly invalid = signal('');
+  private readonly submitted = signal(false);
+  protected readonly invalid = computed(() =>
+    this.submitted() ? (this.preview()?.field ?? '') : '',
+  );
   protected readonly money = displayMoney;
   protected readonly expenses = computed(() => spendingLines(this.plan().lines));
   protected readonly labels = computed(() => destinationLabels(this.settings()?.holdings ?? []));
@@ -117,6 +138,20 @@ export class EmergencyFund implements OnInit {
     }
   });
 
+  protected readonly answer = computed(() => {
+    const calculation = this.preview()?.calculation;
+    if (!calculation || calculation.fund.gap === null) {
+      return { gap: '', coverage: '', status: 'Coverage and gap are unavailable.' };
+    }
+    const { fund, months } = calculation;
+    const gap =
+      calculation.fund.gap === 0
+        ? 'Target reached'
+        : displayMoney(calculation.fund.gap, this.plan().currency) + ' still needed';
+    const coverage = coverageLabel(fund, months);
+    return { gap, coverage, status: `${gap}. ${coverage}.` };
+  });
+
   ngOnInit() {
     void this.load();
   }
@@ -169,7 +204,6 @@ export class EmergencyFund implements OnInit {
 
   protected edit() {
     this.saved.set(false);
-    this.invalid.set('');
     if (!this.conflict()) this.error.set('');
   }
 
@@ -184,9 +218,11 @@ export class EmergencyFund implements OnInit {
     if (!data || !result || this.saving() || this.conflict()) return;
     this.edit();
     if (result.message || !result.calculation) {
-      this.error.set(result.message);
-      this.invalid.set(result.field);
-      this.host.nativeElement.querySelector<HTMLElement>('#' + result.field)?.focus();
+      this.submitted.set(true);
+      afterNextRender(
+        () => this.host.nativeElement.querySelector<HTMLElement>('#' + result.field)?.focus(),
+        { injector: this.injector },
+      );
       return;
     }
     const { months, selected, holdings } = result.calculation;
@@ -205,6 +241,7 @@ export class EmergencyFund implements OnInit {
     };
     const payload = JSON.stringify(args);
     if (payload !== this.pending?.payload) this.pending = { payload, id: crypto.randomUUID() };
+    this.submitted.set(false);
     this.saving.set(true);
     try {
       await this.service.save({ ...args, p_request: this.pending.id });
@@ -213,12 +250,6 @@ export class EmergencyFund implements OnInit {
       this.saved.set(true);
       this.form.markAsPristine();
       await this.load();
-      if (!this.destroyRef.destroyed) {
-        afterNextRender(
-          () => this.host.nativeElement.querySelector<HTMLElement>('#fund-saved')?.focus(),
-          { injector: this.injector },
-        );
-      }
     } catch (error) {
       this.conflict.set(error instanceof FundConflict);
       this.error.set(

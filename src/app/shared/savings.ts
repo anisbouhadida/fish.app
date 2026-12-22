@@ -1,3 +1,4 @@
+import { holdingReferences, type NamedHolding } from './holding-references';
 import { checkedAmount, type Currency } from './money';
 import { type Category, categories } from './holding-category';
 
@@ -30,17 +31,14 @@ function totals(rows: SavingsEntry[]) {
   return { ...amounts, net: reported ? amounts.contribution - amounts.withdrawal : null };
 }
 
-type Holding = Pick<SavingsEntry, 'holding_id' | 'name' | 'category' | 'currency'>;
-
-export function destinationLabels(rows: Holding[]) {
-  // The picker includes all eligible holdings, the report only those with activity.
-  // Use the same reference in both even if a namesake has no entries yet.
+export function destinationLabels(rows: readonly NamedHolding[]) {
+  const references = holdingReferences(rows);
   const labels = new Map<string, string>();
   for (const { holding_id, name, category } of rows) {
-    if (labels.has(holding_id)) continue;
     const type = categories[category];
     const label = name === type ? name : name + ' · ' + type;
-    labels.set(holding_id, label + ' · ' + holding_id.slice(0, 8));
+    const ref = references.get(holding_id);
+    labels.set(holding_id, ref ? label + ' · ' + ref : label);
   }
   return labels;
 }
@@ -73,11 +71,16 @@ function period(rows: SavingsEntry[], labels: Map<string, string>) {
   };
 }
 
-export function savingsSummary(entries: SavingsEntry[], month: string, currency: Currency) {
+export function savingsSummary(
+  entries: SavingsEntry[],
+  month: string,
+  currency: Currency,
+  destinations: readonly NamedHolding[] = [],
+) {
   const year = entries.filter(
     (row) => row.currency === currency && row.month.slice(0, 4) === month.slice(0, 4),
   );
-  const labels = destinationLabels(year);
+  const labels = destinationLabels([...destinations, ...year]);
   return {
     currency,
     labels,
