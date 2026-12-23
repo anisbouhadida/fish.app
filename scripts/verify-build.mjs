@@ -26,12 +26,18 @@ assert.equal(
   readFileSync('public/fish.svg', 'utf8'),
   'Unexpected brand asset content.',
 );
+assert.deepEqual(
+  readFileSync(join(directory, 'waterline.jpg')),
+  readFileSync('public/waterline.jpg'),
+  'Unexpected Waterline asset content.',
+);
 for (const file of readdirSync(directory, { withFileTypes: true })) {
   assert(
-    file.isFile() && /^(index\.html|_headers|fish\.svg|[\w-]+\.(js|css))$/.test(file.name),
+    file.isFile() &&
+      /^(index\.html|_headers|fish\.svg|waterline\.jpg|[\w-]+\.(js|css))$/.test(file.name),
     'Unexpected deployment asset.',
   );
-  if (file.name === '_headers') continue;
+  if (file.name === '_headers' || file.name === 'waterline.jpg') continue;
   const body = readFileSync(join(directory, file.name), 'utf8');
   assert(
     !/sb_secret_[\w-]+|postgres(?:ql)?:\/\/|-----BEGIN [\w ]*PRIVATE KEY-----|eyJ[\w-]+\.[\w-]+\.[\w-]+/.test(

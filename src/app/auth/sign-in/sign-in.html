@@ -1,47 +1,79 @@
+<app-waterline />
 <header class="app-header">
   <div class="app-shell sign-in-header"><app-brand /></div>
 </header>
 <main id="main-content" tabindex="-1" class="app-shell">
   <section aria-labelledby="sign-in-heading">
     <h1 appPageHeading id="sign-in-heading">Sign in</h1>
-    <p>Review what you own and owe, and plan your monthly pay.</p>
-    <form [formGroup]="form" (ngSubmit)="submit()">
-      <mat-form-field appearance="outline">
-        <mat-label>Email</mat-label>
+    <p class="intro">Check your net worth and plan your budget.</p>
+    <form #credentials="ngForm" [formGroup]="form" (ngSubmit)="submit()">
+      <div class="credential">
+        <label for="sign-in-email">Email</label>
         <input
-          matInput
+          id="sign-in-email"
           type="email"
           name="email"
           formControlName="email"
           autocomplete="email"
           spellcheck="false"
+          autocapitalize="none"
+          required
+          [attr.aria-invalid]="credentials.submitted && form.controls.email.invalid ? 'true' : null"
+          [attr.aria-describedby]="
+            credentials.submitted && form.controls.email.invalid ? 'email-error' : null
+          "
         />
-        @if (form.controls.email.invalid) {
-          <mat-error>Enter a valid email address.</mat-error>
+        @if (credentials.submitted && form.controls.email.invalid) {
+          <p id="email-error" class="error" role="alert">Enter a valid email address.</p>
         }
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Password</mat-label>
-        <input
-          matInput
-          type="password"
-          name="password"
-          formControlName="password"
-          autocomplete="current-password"
-        />
-        @if (form.controls.password.invalid) {
-          <mat-error>Enter your password.</mat-error>
+      </div>
+      <div class="credential">
+        <label for="sign-in-password">Password</label>
+        <div class="password-field">
+          <input
+            id="sign-in-password"
+            [type]="passwordVisible() ? 'text' : 'password'"
+            name="password"
+            formControlName="password"
+            autocomplete="current-password"
+            spellcheck="false"
+            autocapitalize="none"
+            required
+            [attr.aria-invalid]="
+              credentials.submitted && form.controls.password.invalid ? 'true' : null
+            "
+            [attr.aria-describedby]="
+              credentials.submitted && form.controls.password.invalid ? 'password-error' : null
+            "
+          />
+          <button
+            type="button"
+            class="password-toggle"
+            [attr.aria-label]="passwordVisible() ? 'Hide password' : 'Show password'"
+            (click)="passwordVisible.set(!passwordVisible())"
+          >
+            {{ passwordVisible() ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+        @if (credentials.submitted && form.controls.password.invalid) {
+          <p id="password-error" class="error" role="alert">Enter your password.</p>
         }
-      </mat-form-field>
+      </div>
       @if (error()) {
-        <p role="alert" class="error">{{ error() }}</p>
+        <p id="sign-in-error" tabindex="-1" role="alert" class="error">{{ error() }}</p>
       }
-      <button matButton="filled" type="submit" [disabled]="submitting() || !auth.configured">
+      <button
+        matButton="filled"
+        type="submit"
+        [class.submitting]="submitting()"
+        [disabled]="submitting() || !auth.configured"
+      >
         {{ submitting() ? 'Signing in…' : 'Sign in' }}
       </button>
+      <span class="visually-hidden" role="status">{{ submitting() ? 'Signing in…' : '' }}</span>
     </form>
     @if (!auth.configured) {
-      <p role="alert" class="error">Supabase configuration is missing.</p>
+      <p role="alert" class="error configuration-error">Supabase configuration is missing.</p>
     }
   </section>
 </main>

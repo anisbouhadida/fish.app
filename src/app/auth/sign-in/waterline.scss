@@ -1,0 +1,79 @@
+:host {
+  display: block;
+  grid-area: 1 / 1;
+  position: relative;
+  overflow: hidden;
+  background: #d9d9fb;
+  container-type: size;
+}
+
+.artwork {
+  position: absolute;
+  width: max(100cqw, 100cqh);
+  aspect-ratio: 1;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+canvas {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  width: 100%;
+  height: 34.625%;
+  pointer-events: none;
+}
+
+@media (max-width: 52rem), (max-aspect-ratio: 4/3) {
+  :host {
+    height: min(39svh, 82vw);
+  }
+
+  .artwork {
+    width: min(100%, 46svh);
+    top: 54%;
+    transform: translate(-50%, -54%);
+    mask-image: linear-gradient(90deg, transparent, black 15%, black 85%, transparent);
+  }
+}
+
+@media (max-width: 52rem) and (max-height: 44rem) {
+  :host {
+    height: 30svh;
+  }
+
+  .artwork {
+    width: min(62%, 35svh);
+    right: 0;
+    left: auto;
+    transform: translateY(-54%);
+  }
+}
+
+@media (max-width: 52rem) and (max-height: 32rem) {
+  :host {
+    height: 4.5rem;
+    background: var(--fish-selection);
+  }
+
+  .artwork {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :host {
+    background: Canvas;
+  }
+
+  .artwork {
+    display: none;
+  }
+}

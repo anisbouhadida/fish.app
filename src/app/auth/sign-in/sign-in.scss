@@ -1,24 +1,183 @@
-section {
-  max-width: 24rem;
-  margin: var(--space-8) auto;
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100svh;
+  position: relative;
 }
 
-form {
-  display: grid;
-  gap: 1rem;
+.app-header {
+  border: 0;
+  position: absolute;
+  inset-inline-start: 3.5vw;
+  inset-block-start: 2.25vh;
+  z-index: 0;
 }
 
 .sign-in-header {
   min-height: 4.5rem;
   display: flex;
   align-items: center;
+  padding: 0;
+}
+
+main.app-shell {
+  grid-column: 2;
+  align-self: center;
+  padding: clamp(1rem, calc(30.6svh - 15.4rem), 3rem) 2rem 3rem;
+}
+
+section {
+  max-width: 25rem;
+  margin: auto;
 }
 
 h1 {
-  margin: 0 0 var(--space-2);
+  font-size: clamp(3.25rem, 4.4vw, 4rem);
+  line-height: 1.06;
+  margin: 0 0 var(--space-3);
+}
+
+.intro {
+  color: var(--fish-muted);
+  margin: 0 0 2.5rem;
+  text-wrap: pretty;
+}
+
+form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.credential {
+  display: grid;
+  gap: var(--space-2);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+label {
+  font-weight: 550;
+}
+
+.credential input {
+  width: 100%;
+  height: 3.25rem;
+  padding-inline: var(--space-3);
+}
+
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  padding-inline-end: 4.5rem;
+}
+
+.password-toggle {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block: 0;
+  min-width: 4rem;
+  min-height: 0;
+  border: 0;
+  font: 500 0.875rem var(--fish-font);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+button[type='submit'] {
+  width: 100%;
+  height: 3.25rem;
+  margin-top: var(--space-2);
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+button[type='submit'].submitting {
+  background: var(--fish-ink);
+  color: var(--fish-field);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .password-toggle:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+button[type='submit']:enabled:active {
+  transform: scale(0.986);
 }
 
 .error {
-  color: var(--mat-sys-error);
+  color: var(--fish-error);
   margin: 0;
+  font-size: var(--meta-size);
+}
+
+.configuration-error {
+  margin-top: var(--space-4);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 52rem), (max-aspect-ratio: 4/3) {
+  :host {
+    display: block;
+  }
+
+  .app-header {
+    inset-inline-start: var(--space-6);
+    inset-block-start: 0;
+  }
+
+  main.app-shell {
+    padding: clamp(1.5rem, 5svh, 4rem) var(--space-6);
+  }
+
+  h1 {
+    font-size: 2.5rem;
+    margin-bottom: var(--space-2);
+  }
+
+  .intro {
+    margin-bottom: 1.75rem;
+  }
+
+  .credential input,
+  button[type='submit'] {
+    height: 3rem;
+  }
+}
+
+@media (max-width: 52rem) and (max-height: 44rem) {
+  .app-header {
+    inset-inline-start: var(--space-4);
+  }
+
+  .sign-in-header {
+    min-height: 3rem;
+  }
+
+  main.app-shell {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
+
+  .intro {
+    margin-bottom: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button[type='submit']:enabled:active {
+    transform: none;
+  }
 }
