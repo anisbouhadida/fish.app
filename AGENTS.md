@@ -6,6 +6,8 @@ Use **Fish.app** as the product name and `fish-app` as the package, Angular proj
 
 Start with the [PRD](docs/fish-app-prd.md) for scope, the [V1 spec](docs/fish-app-v1.md) for workflows and calculations, and the [technical design](docs/fish-app-technical-design.md) for stack decisions. The original course notes live in `docs/knowledge/`.
 
+Use [DESIGN.md](DESIGN.md) for visual design and the [Waterline artwork guidelines](DESIGN.md#artwork-and-image-generation) whenever generating new images for Fish.app. Use the approved Waterline artwork as the visual reference so new images share a coherent photographic style.
+
 Organize Angular features under `src/app/` by auth, review, dashboard, and budget. Keep shared money calculations separate from UI and Supabase calls. Place unit tests beside their source and database migrations in `supabase/migrations/`.
 
 ## Build, Test, and Development

@@ -96,6 +96,8 @@ The [desktop](u2.2/overview-1440.png) and [phone](u2.2/overview-375.png) screens
 
 The owner approved an editorial sign-in composition with a black betta fish and its reflection on a lilac field. The wordmark and form use the shared typography, ink, page, focus, field and error colors. The artwork uses a locally hosted photograph with a matching `#D9D9FB` background. The image is decorative and hidden from assistive technology.
 
+The [artwork and image generation guidelines](../../DESIGN.md#artwork-and-image-generation) record the shared Waterline art direction, approved reference image, inspirations, composition and original prompts for future imagery.
+
 - Desktop pairs the full-height artwork with a centered form up to 25 rem wide. At 52 rem and below or a viewport aspect ratio of 4:3 or narrower, the artwork becomes a banner. Short screens retain a smaller artwork or the wordmark alone.
 - The sign-in title uses 52–64 px on desktop, 40 px on phones and 32 px on short screens. Permanent labels use 15 px. Inputs use 16 px text, 12 px horizontal padding, white backgrounds and the shared square-edged boundaries. Controls are 52 px high on desktop and 48 px on phones.
 - Use “Check your net worth and plan your budget.” The password visibility control says “Show” or “Hide” with the corresponding accessible name. Keep credentials compatible with password managers, focus the first invalid field and announce errors and pending authentication.
