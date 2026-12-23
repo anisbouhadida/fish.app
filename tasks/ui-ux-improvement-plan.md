@@ -183,7 +183,7 @@ Use the Agent Skills planning, incremental implementation, frontend UI engineeri
 
 ### Scope boundaries and model workflow
 
-Keep the three top-level destinations, existing database and financial logic. Bank integration, new statements, collaborative use and dark mode remain out of scope. Astra High reviewed U1, U2.2, U3 and U4. Sol implemented U5. Astra High completed the independent pre-release review. Return to **Sol for U5.4**. The owner authorized the frontend release on 2026-12-22 and will perform the physical phone check separately.
+Keep the three top-level destinations, existing database and financial logic. Bank integration, new statements, collaborative use and dark mode remain out of scope. Astra High reviewed U1, U2.2, U3 and U4. Sol implemented U5. Astra High completed the independent pre-release review. Sol completed U5.4 on 2026-12-22 after the owner authorized the frontend release. The owner confirmed the separate physical phone check passed on 2026-12-23.
 
 ### U2.1 approved decisions
 
@@ -202,7 +202,7 @@ Keep the three top-level destinations, existing database and financial logic. Ba
 - [x] Verified 93 Angular tests and production build, including the static asset and header checks. Chrome passed six signed-in routes at 320, 375, 768 and 1440 CSS px and a simulated 200% desktop reflow (720 CSS px, device pixel ratio 2). The browser confirmed the expected palette, 44 px controls and 3 px focus outline, decorative SVG loading, direct links, navigation, Back cancellation/confirmation, retries and closure conflicts. All 18 shell and recovery axe checks passed. Nine additional U1 form-validation axe checks passed during the implementation. Test accounts and data were removed.
 - [x] Impeccable detector type checks passed. It reports 12 color advisories on raw Angular templates with browser-default black text and a broken-image warning because its static preview does not resolve the Angular `ngSrc` binding. The live app rendered the computed ink color and SVG correctly. These static findings do not establish a live defect.
 - [x] Independent Astra review and local verification completed. Native Chrome zoom at 200% passed.
-- [x] Owner to verify physical-device touch and the on-screen keyboard in U5.3. VoiceOver waived by owner.
+- [x] Owner confirmed the U5.3 physical phone check passed on 2026-12-23. VoiceOver waived by owner.
 
 **Screenshots from the local synthetic fixture:** [desktop shell](../design-system/fish-app/u2.2/overview-1440.png), [phone shell](../design-system/fish-app/u2.2/overview-375.png), [Actuals palette and chart](../design-system/fish-app/u2.2/actuals-1440.png). U3 and U4 implement the remaining approved task compositions. The existing financial and database contracts remain in force.
 
@@ -284,10 +284,10 @@ Keep the three top-level destinations, existing database and financial logic. Ba
 
 - [x] **U5.1** — Overview guides an empty account to Start review and Start plan. The new review and plan explain the immediate entry task. Read-only dates use day, abbreviated month and year. Monthly reporting uses the full month and year, while native date/month pickers follow the browser locale. Unique savings destinations omit the ID suffix in the picker and reports. Identical names/categories within the same currency retain distinct references, with full IDs if the short prefixes collide. Annual entry details expose the full holding reference on demand, including where a namesake appears only in the picker. Same-day review ordinals remain visible.
 - [x] **U5.2** — Measured production bundle on the local stack before and after the changes. Overview reserves space for its loading answers and chart, and loads the trend chart when it approaches the viewport. All exact history items and allocations remain available. No virtualization was warranted by the measured editor interaction latency.
-- [x] **U5.3 local browser audit** — Reviewed the latest Vercel Web Interface Guidelines, UI/UX Pro Max accessibility and touch guidance, and Impeccable audit/polish checks. Added 24px hit areas for standalone history and overage links, touch-action manipulation and a themed tap highlight. Inline links in prose and checkboxes inside clickable labels retain their native compact dimensions. No obscured keyboard focus was observed in the six populated 375px views. Forced colors, reduced motion and Chrome accessibility tree checks passed. See the independent review below for native browser coverage and the owner’s manual check.
+- [x] **U5.3 accessibility and visual audit** — Reviewed the latest Vercel Web Interface Guidelines, UI/UX Pro Max accessibility and touch guidance, and Impeccable audit/polish checks. Added 24px hit areas for standalone history and overage links, touch-action manipulation and a themed tap highlight. Inline links in prose and checkboxes inside clickable labels retain their native compact dimensions. No obscured keyboard focus was observed in the six populated 375px views. Forced colors, reduced motion and Chrome accessibility tree checks passed. The independent review below documents native browser coverage. The owner confirmed the physical phone check passed on 2026-12-23, completing U5.3 under the agreed scope with VoiceOver waived.
 - [x] **U5.4 local preparation** — 112 tests in 25 Angular test files pass. Production build completes without warnings, including static asset, publishable-key and Worker header verification. The local API check passes all 13 RPCs, private schema, cross-owner references and sign-out. The encrypted recovery rehearsal passes upgrade, migration replay, restore, ownership remap, report comparison, isolation and post-restore write. Test data and disposable databases were removed.
 - [x] Astra High independent pre-release review, including the compact holding identity rule and date formatting across locales.
-- [x] Owner to confirm the separate physical phone and on-screen keyboard check. VoiceOver was waived at the owner’s request.
+- [x] Owner confirmed the separate physical phone check passed on 2026-12-23. VoiceOver was waived at the owner’s request.
 - [x] Confirm the release scope, commit/push the reviewed implementation, deploy and record the deployed version after release smoke checks.
 
 #### Production performance measurements
@@ -330,9 +330,9 @@ A fresh Astra reviewer examined the working tree based on `dc8992c`. The owner s
 
 **Accessibility evidence.** All 84 axe scans on the reviewed production build returned zero violations, including repeated sign-in states. The runs covered annual and monthly flows, keyboard navigation, error recovery, forced colors, reduced motion, simulated touch, 320–1440 CSS px and native 200% Chrome zoom. Native Safari was accessed directly with a temporary local account. Synthetic accounts and rows were removed. The owner asked to skip VoiceOver during the test. The partial session was stopped and the original off setting restored. No full screen-reader pass is claimed.
 
-**Owner’s remaining phone check.** On a physical phone, open Review and update an amount with the on-screen keyboard. Open Details, correct an invalid entry, and use Go to save. In Plan edit the last allocation, verify the remaining amount and Save stay reachable, then check Actuals and Savings with enlarged text. Check for clipped amounts, obscured focus, horizontal page scrolling or controls that are hard to tap. Record the device, browser and outcome when the separate check is complete.
+**Owner’s physical phone checklist.** On a physical phone, open Review and update an amount with the on-screen keyboard. Open Details, correct an invalid entry, and use Go to save. In Plan edit the last allocation, verify the remaining amount and Save stay reachable, then check Actuals and Savings with enlarged text. Check for clipped amounts, obscured focus, horizontal page scrolling or controls that are hard to tap. The owner confirmed on 2026-12-23 that the physical phone check was complete and everything worked. Device model, browser and individual step results were unspecified.
 
-**Release status.** The independent review and the refined UI release are complete. The separate physical phone check is pending.
+**Release status.** U5.1–U5.4, the independent review, release verification and the owner’s physical phone check are complete. VoiceOver remains waived at the owner’s request.
 
 #### U5.4 release record · 2026-12-22
 
@@ -342,7 +342,7 @@ A fresh Astra reviewer examined the working tree based on `dc8992c`. The owner s
 - [x] Cloudflare deployed version `6be5699b-2d63-413f-8df0-439417483345` at 14:56 UTC and confirmed it served 100% of traffic. All 19 served assets matched the verified build byte for byte. The protected SPA deep link, logo, CSP, frame and content-type protection checks passed.
 - [x] A temporary hosted identity verified sign-in, first-use Overview, a dated EUR/DZD review, a committed save with a lost response and retry yielding one snapshot, reload and currency filter, monthly planning, reported zero, EUR 150 net savings from a EUR 200 contribution and EUR 50 withdrawal, the EUR 3,500 emergency fund gap, reload, sign-out and a protected deep link. Seven axe scans on the live Worker had zero violations. The initial automation attempts filled the existing row before the second row rendered and were blocked by the Review validation. Waiting for the new row corrected the test. All synthetic records and test identities were removed. A read-only hosted query found zero remaining release-test accounts.
 - [x] Rollback is available using the previous compatible Worker version `233af3d6-0604-4b60-b7c4-3cb102591d77` and the existing [recovery runbook](../README.md#release-and-recovery). The database remains at its current migration revision.
-- [x] Owner's separate physical phone check. VoiceOver was waived by the owner.
+- [x] The owner confirmed the physical phone check passed on 2026-12-23. U5.3 is complete. VoiceOver was waived by the owner.
 
 Live application [Fish.app](https://fish-app.anisbouhadida-dev.workers.dev/).
 
