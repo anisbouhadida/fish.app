@@ -417,3 +417,16 @@ Physical-device testing, mobile keyboard Return and a full VoiceOver session rem
 [Uncertain save, phone](../design-system/fish-app/r6-followup/failure-375.png) · [Desktop](../design-system/fish-app/r6-followup/failure-1440.png) · [iOS creation](../design-system/fish-app/r6-followup/ios-4.png) · [iOS update](../design-system/fish-app/r6-followup/ios-7.png) · [iOS closure](../design-system/fish-app/r6-followup/ios-11.png).
 
 No hosted database or Worker deployment performed.
+
+## R6 production release · 2026-12-23
+
+**Released.** The owner authorized deployment after the independent R6 review, follow-up fixes and full local verification. An additional independent review was not required. Physical-device testing, mobile keyboard Return and full VoiceOver remain unverified for this iteration.
+
+- Release source commit `4678da3`. A clean archive installed with `npm ci`, passed all 157 Angular tests and built with the hosted publishable configuration. Dependency audit reported zero vulnerabilities. The hosted static asset verifier and Wrangler dry run passed.
+- Before migration, a new encrypted finance export and encrypted Auth identity list were saved outside the checkout using the existing recovery certificate and separate key. Decryption and all nine finance COPY statements were verified. Production aggregate row counts were recorded privately.
+- The linked Fish.app Supabase project received the nine reviewed migrations, through `20261223181000_current_holding_comparison.sql`. All 20 migration revisions now match. Production row counts matched the pre-migration records. All ten finance tables have RLS enabled, and all 17 application RPCs use caller privileges with authenticated grants and no anonymous execute access.
+- Cloudflare published Worker version `fb1d62a0-5286-4af4-8114-98c708af0ed6` at 15:54 UTC, serving 100% of traffic. All 20 served assets matched the verified build byte for byte. The protected deep link, security headers, disabled public sign-ups and anonymous read denial passed.
+- A disposable hosted account verified first-use Review, a lost successful save response and exact retry producing one asset, EUR 1,000 to EUR 1,500 replacement, +EUR 500 headline change, one daily history point, the bank-to-investment path, exact gold weight, separate EUR and DZD totals, reload, Budget navigation and authenticated deep-link protection after sign-out. Five live axe scans returned zero violations. The smoke test initially encountered the production CSP blocking an inline test script and a currency assertion before navigation settled. Using browser evaluation and waiting for the currency headline allowed the complete journey to pass. All disposable hosted accounts and data were removed. A final query confirmed pre-release row counts and zero synthetic release accounts.
+- The preceding compatible Worker version is `553daaf4-2212-4c00-a638-1898690e5afe`. The [release and recovery runbook](../README.md#release-and-recovery) covers rollback. Keep the migrated database in place.
+
+Live application [Fish.app](https://fish-app.anisbouhadida-dev.workers.dev/).
