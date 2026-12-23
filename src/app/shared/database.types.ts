@@ -17,6 +17,31 @@ export type Database = {
           is_closure: boolean;
           previous_amount: number;
           saved_at: string;
+          weight_mg: number;
+        }[];
+      };
+      cancel_holding_save: { Args: { p_request_id: string }; Returns: Json };
+      daily_net_worth: {
+        Args: { p_today: string };
+        Returns: {
+          account_type: string;
+          added_holding_id: string;
+          amount: number;
+          bank_account_type: string;
+          category: string;
+          currency: string;
+          due: number;
+          holding_id: string;
+          institution: string;
+          investment_holding_type: string;
+          is_closure: boolean;
+          name: string;
+          position_date: string;
+          previous_net: number;
+          resulting_net: number;
+          saved_at: string;
+          valuation_date: string;
+          weight_mg: number;
         }[];
       };
       expense_history: {
@@ -52,11 +77,12 @@ export type Database = {
           version: number;
         }[];
       };
-      review_balances: {
-        Args: { p_date: string; p_review_id?: string };
+      holding_positions: {
+        Args: { p_date: string };
         Returns: {
           account_type: string;
           amount: number;
+          bank_account_type: string;
           carried: boolean;
           category: string;
           currency: string;
@@ -64,22 +90,50 @@ export type Database = {
           entry_id: string;
           holding_id: string;
           institution: string;
+          investment_holding_type: string;
           is_closure: boolean;
           name: string;
           review_date: string;
           saved_at: string;
           valuation_date: string;
+          weight_mg: number;
+        }[];
+      };
+      review_balances: {
+        Args: { p_date: string; p_review_id?: string };
+        Returns: {
+          account_type: string;
+          amount: number;
+          bank_account_type: string;
+          carried: boolean;
+          category: string;
+          currency: string;
+          due: number;
+          entry_id: string;
+          holding_id: string;
+          institution: string;
+          investment_holding_type: string;
+          is_closure: boolean;
+          name: string;
+          review_date: string;
+          saved_at: string;
+          valuation_date: string;
+          weight_mg: number;
         }[];
       };
       review_history: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          account_type: string;
           amount: number;
+          bank_account_type: string;
           carried: boolean;
           category: string;
           currency: string;
           due: number;
           holding_id: string;
+          institution: string;
+          investment_holding_type: string;
           is_closure: boolean;
           name: string;
           review_date: string;
@@ -87,6 +141,7 @@ export type Database = {
           save_order: number;
           saved_at: string;
           valuation_date: string;
+          weight_mg: number;
         }[];
       };
       save_budget: {
@@ -118,6 +173,10 @@ export type Database = {
         };
         Returns: number;
       };
+      save_holding: {
+        Args: { p_item: Json; p_request_id: string; p_today: string };
+        Returns: Json;
+      };
       save_review: {
         Args: {
           p_date: string;
@@ -143,11 +202,15 @@ export type Database = {
       savings_activity: {
         Args: { p_month: string };
         Returns: {
+          account_type: string;
           amount: number;
+          bank_account_type: string;
           category: string;
           currency: string;
           holding_id: string;
           id: string;
+          institution: string;
+          investment_holding_type: string;
           kind: string;
           month: string;
           name: string;
@@ -159,10 +222,12 @@ export type Database = {
         Args: { p_month: string };
         Returns: {
           account_type: string;
+          bank_account_type: string;
           category: string;
           currency: string;
           holding_id: string;
           institution: string;
+          investment_holding_type: string;
           name: string;
         }[];
       };

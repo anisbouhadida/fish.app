@@ -7,6 +7,9 @@ export interface Snapshot {
   order: number;
   savedAt: string;
   items: Valuation[];
+  daily?: boolean;
+  current?: boolean;
+  lastSave?: { previous: number | null; resulting: number; addedHolding?: string };
 }
 
 export function timeline(history: Snapshot[], currency: Currency) {

@@ -14,10 +14,21 @@ create table finance.holdings (
   institution text,
   account_type text,
   closed_on date,
+  bank_account_type text,
+  investment_holding_type text,
   unique (owner_id, id),
   check (category <> 'bank' or (
     nullif(btrim(institution), '') is not null and nullif(btrim(account_type), '') is not null
-  ))
+  )),
+  constraint holdings_bank_account_type check (
+    bank_account_type is null or (category='bank' and bank_account_type in
+      ('checking','savings','regulated_savings','money_market_deposit','other'))
+  ),
+  constraint holdings_investment_holding_type check (
+    investment_holding_type is null or (category='investment' and
+      ((investment_holding_type='account' and nullif(btrim(institution),'') is not null and account_type is null)
+        or (investment_holding_type in ('business','other') and institution is null and account_type is null)))
+  )
 );
 
 create table finance.balance_entries (
@@ -31,6 +42,7 @@ create table finance.balance_entries (
   is_closure boolean not null default false,
   amount bigint not null check (amount between 0 and 9007199254740991),
   due bigint check (due between 0 and amount),
+  weight_mg bigint check (weight_mg between 1 and 9007199254740991),
   foreign key (owner_id, holding_id) references finance.holdings (owner_id, id),
   unique (owner_id, holding_id, id)
 );
@@ -65,6 +77,9 @@ create table finance.review_items (
   valuation_date date not null,
   amount bigint not null check (amount between 0 and 9007199254740991),
   due bigint check (due between 0 and amount),
+  bank_account_type text,
+  investment_holding_type text,
+  weight_mg bigint check (weight_mg is null or (category='gold' and weight_mg between 1 and 9007199254740991)),
   primary key (review_id, holding_id),
   foreign key (owner_id, review_id) references finance.reviews (owner_id, id),
   foreign key (owner_id, holding_id, entry_id)

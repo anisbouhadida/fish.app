@@ -201,9 +201,6 @@
           <div class="holding">
             <div [id]="'balance-' + i">
               <strong>{{ labels().get(row.holding_id) }}</strong>
-              @if (row.institution) {
-                <p>{{ row.institution }} · {{ row.account_type }}</p>
-              }
               <p>
                 @if (row.closed_on) {
                   Closed {{ row.closed_on | date: 'd MMM y' }}

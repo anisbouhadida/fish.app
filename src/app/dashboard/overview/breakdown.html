@@ -14,9 +14,15 @@
           @if (references().get(item.holding_id); as ref) {
             · {{ ref }}
           }
-          {{ added().includes(item) ? ' · New' : '' }}</span
+          {{ addedIds().has(item.holding_id) ? ' · New' : '' }}</span
         >
         <span>{{ money(item.amount, unit) }}</span>
+        @if (item.category === 'gold') {
+          <small>Weight · {{ goldWeight(item.weight_mg) }}</small>
+        }
+        @if (item.category === 'bank' || item.category === 'investment') {
+          <small>{{ description(item) }}</small>
+        }
         <small
           >{{ item.carried ? 'Carried from' : 'Valued' }}
           {{ item.valuation_date | date: 'd MMM y' }}</small
@@ -40,6 +46,9 @@
     }
     closed {{ item.valuation_date | date: 'd MMM y' }} · Final balance
     {{ money(item.amount, unit) }} excluded from totals
+    @if (item.category === 'gold') {
+      · Weight {{ goldWeight(item.weight_mg) }}
+    }
   </p>
 }
 <details class="formulas">

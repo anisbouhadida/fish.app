@@ -1,6 +1,7 @@
 import { holdingReferences, type NamedHolding } from './holding-references';
 import { checkedAmount, type Currency } from './money';
-import { type Category, categories } from './holding-category';
+import { holdingLabel, type HoldingDetails } from './holding-details';
+import { type Category } from './holding-category';
 
 export const savingsKinds = {
   contribution: 'Contribution',
@@ -9,7 +10,7 @@ export const savingsKinds = {
 };
 export type SavingsKind = keyof typeof savingsKinds;
 
-export interface SavingsEntry {
+export interface SavingsEntry extends HoldingDetails {
   id: string;
   month: string;
   holding_id: string;
@@ -31,14 +32,11 @@ function totals(rows: SavingsEntry[]) {
   return { ...amounts, net: reported ? amounts.contribution - amounts.withdrawal : null };
 }
 
-export function destinationLabels(rows: readonly NamedHolding[]) {
+export function destinationLabels(rows: readonly (NamedHolding & HoldingDetails)[]) {
   const references = holdingReferences(rows);
   const labels = new Map<string, string>();
-  for (const { holding_id, name, category } of rows) {
-    const type = categories[category];
-    const label = name === type ? name : name + ' · ' + type;
-    const ref = references.get(holding_id);
-    labels.set(holding_id, ref ? label + ' · ' + ref : label);
+  for (const item of rows) {
+    labels.set(item.holding_id, holdingLabel(item, references.get(item.holding_id)));
   }
   return labels;
 }
@@ -75,12 +73,12 @@ export function savingsSummary(
   entries: SavingsEntry[],
   month: string,
   currency: Currency,
-  destinations: readonly NamedHolding[] = [],
+  destinations: readonly (NamedHolding & HoldingDetails)[] = [],
 ) {
   const year = entries.filter(
     (row) => row.currency === currency && row.month.slice(0, 4) === month.slice(0, 4),
   );
-  const labels = destinationLabels([...destinations, ...year]);
+  const labels = destinationLabels([...year, ...destinations]);
   return {
     currency,
     labels,

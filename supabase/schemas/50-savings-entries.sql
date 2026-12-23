@@ -19,10 +19,10 @@ grant select, insert on finance.savings_entries to authenticated;
 
 -- The same month-end eligibility rule applies to both selection and submission.
 create function public.savings_destinations(p_month date)
-returns table (holding_id uuid, name text, category text, currency text, institution text, account_type text)
+returns table (holding_id uuid, name text, category text, currency text, institution text, account_type text, bank_account_type text, investment_holding_type text)
 language sql stable security invoker set search_path = ''
 as $$
-  select h.id,h.name,h.category,h.currency,h.institution,h.account_type
+  select h.id,h.name,h.category,h.currency,h.institution,h.account_type,h.bank_account_type,h.investment_holding_type
   from finance.holdings h
   where h.category in ('bank','investment','cash','gold')
     and (h.closed_on is null or h.closed_on >= p_month + interval '1 month')
@@ -31,10 +31,12 @@ $$;
 
 create function public.savings_activity(p_month date)
 returns table (id uuid, month date, holding_id uuid, name text, category text,
-  currency text, kind text, amount bigint, purpose text, saved_at timestamptz)
+  currency text, kind text, amount bigint, purpose text, saved_at timestamptz, institution text, account_type text,
+  bank_account_type text, investment_holding_type text)
 language sql stable security invoker set search_path = ''
 as $$
-  select e.id,e.month,e.holding_id,h.name,h.category,e.currency,e.kind,e.amount,e.purpose,e.saved_at
+  select e.id,e.month,e.holding_id,h.name,h.category,e.currency,e.kind,e.amount,e.purpose,e.saved_at,
+    h.institution,h.account_type,h.bank_account_type,h.investment_holding_type
   from finance.savings_entries e
   join finance.holdings h on (h.owner_id,h.id)=(e.owner_id,e.holding_id)
   where e.month >= date_trunc('year',p_month::timestamp)

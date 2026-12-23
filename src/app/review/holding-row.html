@@ -1,299 +1,110 @@
-@let group = row().form;
-@let source = row().source;
-@let identity =
-  (source?.name || group.controls.name.value || 'new holding') +
-  (reference() ? ' · ' + reference() : '');
-@let closing = group.controls.closing.value;
-@let invalidField = group.touched ? group.errors?.['field'] : null;
-@let errorId = (debt() ? 'debt-error-' : 'asset-error-') + index();
-<ng-template #fieldError let-field>
-  @if (invalidField === field) {
-    <span class="field-error" role="alert" [id]="errorId">{{ group.errors?.['message'] }}</span>
-  }
-</ng-template>
-<fieldset class="holding-row" tabindex="-1" [formGroup]="group">
-  <legend class="visually-hidden">{{ debt() ? 'Liability' : 'Asset' }} {{ index() + 1 }}</legend>
-  <div class="primary-row" [class.long-amount]="group.controls.amount.value.length > 10">
-    <div class="identity">
-      <strong>
-        @if (ambiguous()) {
-          {{ debt() ? 'Liability' : 'Asset' }} {{ index() + 1 }} ·
-        }
-        {{
-          source?.name || group.controls.name.value || (debt() ? 'New liability' : 'New asset')
-        }}</strong
-      >
+@let item = holding();
+<div class="primary-row">
+  <div class="identity">
+    <strong>{{ identity() }}</strong>
+    <span>{{ description(item) }}</span>
+    @if (item.category === 'gold' && item.amount !== null) {
+      <span>Weight · {{ goldWeight(item.weight_mg) }}</span>
+    }
+    @if (item.valuation_date) {
       <span
-        >{{ categories[group.controls.category.value] }} · {{ group.controls.currency.value }}</span
+        >{{ item.is_closure ? 'Closed' : 'Valued' }}
+        {{ item.valuation_date | date: 'd MMM y' }}</span
       >
-      @if (reference()) {
-        <span>{{ reference() }}</span>
-      }
-      @if ((ambiguous() || reference()) && source?.institution) {
-        <span>{{ source?.institution }} · {{ source?.account_type }}</span>
-      }
-      @if (closing) {
-        <span>Closure pending · Excluded on save</span>
-      } @else if (source && carried(row())) {
-        <span>Carried from {{ source.valuation_date | date: 'd MMM y' }}</span>
-        @if (
-          source.category === 'current_debt' && source.due !== null && source.due !== source.amount
-        ) {
-          <small
-            >Recorded due {{ format(source.due) }}. Confirming or editing counts the full balance as
-            due.</small
-          >
-        }
-      } @else {
-        <span
-          >{{ source?.amount == null ? 'New value' : 'Updated' }} ·
-          {{ group.controls.valuationDate.value | date: 'd MMM y' }}</span
-        >
-      }
-      @if (source && source.amount !== null && !carried(row())) {
-        <span
-          >Previous {{ format(source.amount) }} ·
-          {{ source.valuation_date | date: 'd MMM y' }}</span
-        >
-      }
-    </div>
-    @if (!closing) {
-      <div class="field">
-        <label
-          ><span class="visually-hidden"
-            >{{ debt() ? 'Amount owed' : 'Balance' }} for {{ identity }}
-            @if (reference() && source?.institution) {
-              · {{ source?.institution }}
-            }
-            , {{ group.controls.currency.value }}, {{ index() + 1 }}</span
-          >
-          <input
-            type="text"
-            inputmode="decimal"
-            #amountField
-            name="amount"
-            formControlName="amount"
-            placeholder="0.00"
-            aria-required="true"
-            [attr.id]="invalidField === 'amount' ? errorId + '-field' : null"
-            [attr.aria-invalid]="invalidField === 'amount' ? true : null"
-            [attr.aria-describedby]="invalidField === 'amount' ? errorId : null"
-          /> </label
-        ><ng-container
-          [ngTemplateOutlet]="fieldError"
-          [ngTemplateOutletContext]="{ $implicit: 'amount' }"
-        />
-      </div>
     } @else {
-      <div class="closure-preview">
-        Final {{ group.controls.finalAmount.value || '—' }} {{ group.controls.currency.value }} ·
-        {{ (group.controls.closedOn.value | date: 'd MMM y') || 'Date needed' }}
-      </div>
+      <span>No balance recorded as of today</span>
     }
   </div>
-  @if (source && carried(row())) {
+  <div class="amount">
+    @if (item.amount !== null) {
+      @if (item.is_closure) {
+        <span>Final balance</span>
+        <strong>{{ money(item.amount, item.currency) }}</strong>
+      } @else if (disabled()) {
+        <strong class="recorded-amount">{{ money(item.amount, item.currency) }}</strong>
+      } @else {
+        <button
+          class="amount-button"
+          type="button"
+          matButton
+          [disabled]="disabled()"
+          (click)="update.emit('amount-button')"
+          [attr.aria-label]="'Update ' + identity() + ', ' + money(item.amount, item.currency)"
+        >
+          {{ money(item.amount, item.currency) }}
+        </button>
+      }
+    } @else {
+      <span>{{ item.currency }} · Missing</span>
+    }
+    @if (debt() && !item.is_closure && item.amount !== null) {
+      <span
+        >Due within a year ·
+        {{ amountDue(item) === null ? 'Missing' : money(amountDue(item)!, item.currency) }}</span
+      >
+    }
+  </div>
+  @if (!item.is_closure) {
     <button
-      class="confirm"
+      class="update"
       type="button"
-      matButton
-      [attr.aria-label]="'Confirm for this review: ' + identity + ', ' + (index() + 1)"
-      (click)="confirmAmount()"
+      matButton="outlined"
+      [disabled]="disabled()"
+      (click)="update.emit('update')"
+      [attr.aria-label]="'Update balance for ' + identity()"
     >
-      Confirm
+      Update
     </button>
   }
-  <details #details [attr.open]="!source || source.amount === null ? '' : null">
-    <summary [attr.aria-label]="'Details for ' + identity + ', ' + (index() + 1)">Details</summary>
-    <div class="fields">
-      @if (!source) {
-        <label
-          >Type
-          <select name="category" formControlName="category">
-            @for (option of debt() ? debtOptions : assetOptions; track option[0]) {
-              <option [value]="option[0]">{{ option[1] }}</option>
-            }
-          </select>
-        </label>
-        <div class="field">
-          <label
-            >Name<input
-              name="name"
-              formControlName="name"
-              aria-required="true"
-              [attr.id]="invalidField === 'name' ? errorId + '-field' : null"
-              [attr.aria-invalid]="invalidField === 'name' ? true : null"
-              [attr.aria-describedby]="invalidField === 'name' ? errorId : null" /></label
-          ><ng-container
-            [ngTemplateOutlet]="fieldError"
-            [ngTemplateOutletContext]="{ $implicit: 'name' }"
-          />
+</div>
+<details>
+  <summary [attr.aria-label]="'Details for ' + identity()">Details</summary>
+  @if (item.category === 'bank' || item.category === 'investment') {
+    <dl class="holding-details">
+      @if (item.category === 'bank') {
+        <div>
+          <dt>Account type</dt>
+          <dd>{{ item.account_type || 'Not recorded' }}</dd>
         </div>
-        <label
-          >Currency
-          <select name="currency" formControlName="currency">
-            <option>EUR</option>
-            <option>DZD</option>
-          </select>
-        </label>
-      } @else if (source.institution) {
-        <p>{{ source.institution }} · {{ source.account_type }}</p>
-      }
-      @if (closing) {
-        <div class="field">
-          <label
-            >Final balance
-            <input
-              #nextField
-              type="text"
-              inputmode="decimal"
-              name="finalAmount"
-              formControlName="finalAmount"
-              aria-required="true"
-              [attr.id]="invalidField === 'finalAmount' ? errorId + '-field' : null"
-              [attr.aria-invalid]="invalidField === 'finalAmount' ? true : null"
-              [attr.aria-describedby]="invalidField === 'finalAmount' ? errorId : null"
-            /> </label
-          ><ng-container
-            [ngTemplateOutlet]="fieldError"
-            [ngTemplateOutletContext]="{ $implicit: 'finalAmount' }"
-          />
-        </div>
-        <div class="field">
-          <label
-            >Closure date
-            <input
-              type="date"
-              name="closedOn"
-              formControlName="closedOn"
-              [min]="source?.valuation_date ?? ''"
-              [max]="date()"
-              aria-required="true"
-              (input)="closureChanged.emit()"
-              [id]="errorId + (invalidField === 'closedOn' ? '-field' : '-closure')"
-              [attr.aria-invalid]="invalidField === 'closedOn' || closureConflict() ? true : null"
-              [attr.aria-describedby]="
-                invalidField === 'closedOn'
-                  ? errorId
-                  : closureConflict()
-                    ? 'review-save-error'
-                    : null
-              "
-            /> </label
-          ><ng-container
-            [ngTemplateOutlet]="fieldError"
-            [ngTemplateOutletContext]="{ $implicit: 'closedOn' }"
-          />
-          @if (closureConflict()) {
-            <span id="review-save-error" class="field-error" role="alert">{{
-              closureConflict()
-            }}</span>
-          }
-        </div>
-        <span>{{
-          debt()
-            ? 'Enter zero for a repaid liability.'
-            : 'The final balance stays in history and is excluded from totals.'
-        }}</span>
       } @else {
-        @if (!source || !carried(row())) {
-          <div class="field">
-            <label
-              >Valuation date<input
-                #nextField
-                type="date"
-                name="valuationDate"
-                formControlName="valuationDate"
-                [max]="date()"
-                aria-required="true"
-                [attr.id]="invalidField === 'valuationDate' ? errorId + '-field' : null"
-                [attr.aria-invalid]="invalidField === 'valuationDate' ? true : null"
-                [attr.aria-describedby]="
-                  invalidField === 'valuationDate' ? errorId : null
-                " /></label
-            ><ng-container
-              [ngTemplateOutlet]="fieldError"
-              [ngTemplateOutletContext]="{ $implicit: 'valuationDate' }"
-            />
-          </div>
-        }
-        @if (!source && group.controls.category.value === 'bank') {
-          <div class="field">
-            <label
-              >Institution<input
-                name="institution"
-                formControlName="institution"
-                aria-required="true"
-                [attr.id]="invalidField === 'institution' ? errorId + '-field' : null"
-                [attr.aria-invalid]="invalidField === 'institution' ? true : null"
-                [attr.aria-describedby]="invalidField === 'institution' ? errorId : null" /></label
-            ><ng-container
-              [ngTemplateOutlet]="fieldError"
-              [ngTemplateOutletContext]="{ $implicit: 'institution' }"
-            />
-          </div>
-          <div class="field">
-            <label
-              >Account type<input
-                name="accountType"
-                formControlName="accountType"
-                aria-required="true"
-                [attr.id]="invalidField === 'accountType' ? errorId + '-field' : null"
-                [attr.aria-invalid]="invalidField === 'accountType' ? true : null"
-                [attr.aria-describedby]="invalidField === 'accountType' ? errorId : null" /></label
-            ><ng-container
-              [ngTemplateOutlet]="fieldError"
-              [ngTemplateOutletContext]="{ $implicit: 'accountType' }"
-            />
-          </div>
-        }
-        @if (group.controls.category.value === 'current_debt') {
-          @if (source && carried(row()) && source.due !== null && source.due !== source.amount) {
-            <span
-              >Recorded due within a year · {{ format(source.due) }}. Confirming or editing counts
-              the full balance as due.</span
-            >
-          } @else {
-            <span>The full balance is due within a year.</span>
-          }
-        } @else if (debt()) {
-          <div class="field">
-            <label
-              >Due within a year (optional)<input
-                inputmode="decimal"
-                name="due"
-                formControlName="due"
-                [attr.id]="invalidField === 'due' ? errorId + '-field' : null"
-                [attr.aria-invalid]="invalidField === 'due' ? true : null"
-                [attr.aria-describedby]="invalidField === 'due' ? errorId : null" /></label
-            ><ng-container
-              [ngTemplateOutlet]="fieldError"
-              [ngTemplateOutletContext]="{ $implicit: 'due' }"
-            />
-          </div>
-        }
+        <div>
+          <dt>How it is held</dt>
+          <dd>{{ holdingType() }}</dd>
+        </div>
       }
-    </div>
-    @if (group.touched && group.invalid && !invalidField) {
-      <p role="alert">Complete the required fields.</p>
-    }
-    @if (!source || source.amount === null) {
-      <button matButton type="button" (click)="remove.emit()">
-        Remove {{ debt() ? 'liability' : 'asset' }}
-      </button>
-    } @else {
-      <button matButton type="button" (click)="toggleClosure()">
-        {{ closing ? 'Cancel closure' : debt() ? 'Close liability' : 'Close asset' }}
-      </button>
-      <app-balance-history [holding]="source" [reference]="reference()" />
-    }
-  </details>
-  <button
-    class="save-jump"
-    matButton
-    type="button"
-    aria-label="Go to save review"
-    (click)="summaryRequested.emit()"
-  >
-    Go to save
-  </button>
-</fieldset>
+      @if (item.institution) {
+        <div>
+          <dt>Institution</dt>
+          <dd>{{ item.institution }}</dd>
+        </div>
+      }
+    </dl>
+  }
+  @if (item.amount !== null) {
+    <app-balance-history [holding]="item" [reference]="reference()" />
+  }
+  @if (item.is_closure && item.amount !== null) {
+    <button
+      type="button"
+      matButton
+      [disabled]="disabled()"
+      (click)="update.emit('correct')"
+      class="correct"
+      [attr.aria-label]="'Correct earlier balance for ' + identity()"
+    >
+      Correct earlier balance
+    </button>
+  }
+  @if (!item.is_closure && item.amount !== null) {
+    <button
+      type="button"
+      matButton
+      [disabled]="disabled()"
+      class="close"
+      (click)="close.emit()"
+      [attr.aria-label]="'Close ' + (debt() ? 'liability' : 'asset') + ' ' + identity()"
+    >
+      Close {{ debt() ? 'liability' : 'asset' }}
+    </button>
+  }
+</details>

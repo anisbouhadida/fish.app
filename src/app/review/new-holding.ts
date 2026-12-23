@@ -1,0 +1,70 @@
+import {
+  afterNextRender,
+  Component,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  output,
+} from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { NgTemplateOutlet } from '@angular/common';
+import { assets, debts } from '../shared/holding-category';
+import { bankAccountTypes, investmentHoldingTypes } from '../shared/holding-details';
+import { HoldingRow } from './holding-form';
+
+@Component({
+  selector: 'app-new-holding',
+  imports: [ReactiveFormsModule, MatButtonModule, NgTemplateOutlet],
+  host: { '(keydown.enter)': 'submitFromKeyboard($event)' },
+  templateUrl: './new-holding.html',
+  styleUrl: './new-holding.scss',
+})
+export class NewHolding {
+  readonly row = input.required<HoldingRow>();
+  readonly debt = input.required<boolean>();
+  readonly date = input.required<string>();
+  readonly saving = input(false);
+  readonly retrying = input(false);
+  readonly cancelPending = input(false);
+  readonly saveError = input('');
+  readonly cancel = output<void>();
+  readonly save = output<void>();
+  protected readonly assets = Object.entries(assets);
+  protected readonly debts = Object.entries(debts);
+  protected readonly bankTypes = Object.entries(bankAccountTypes);
+  protected readonly investmentTypes = Object.entries(investmentHoldingTypes);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  protected selectBankType(event: Event) {
+    if ((event.target as HTMLSelectElement).value !== 'investment_account') return;
+    const form = this.row().form;
+    form.patchValue({ category: 'investment', investmentHoldingType: 'account', accountType: '' });
+    form.controls.accountType.markAsUntouched();
+    afterNextRender(
+      () =>
+        this.host.nativeElement
+          .querySelector<HTMLSelectElement>('select[name=investmentHoldingType]')
+          ?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  protected submitFromKeyboard(event: Event) {
+    if (event.target instanceof HTMLInputElement) {
+      event.preventDefault();
+      if (!this.saving() && !this.cancelPending()) this.save.emit();
+    }
+  }
+
+  protected errorMessage(field: string): string | undefined {
+    return this.row().form.errors?.['fields']?.[field];
+  }
+
+  protected invalid(field: string) {
+    const form = this.row().form;
+    return !!this.errorMessage(field) && !!form.get(field)?.touched;
+  }
+}

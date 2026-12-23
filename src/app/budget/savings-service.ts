@@ -1,5 +1,6 @@
 import { inject, Service } from '@angular/core';
 import type { Database } from '../shared/database.types';
+import type { HoldingDetails } from '../shared/holding-details';
 import { checkClassification, type Category } from '../shared/holding-category';
 import { checkedAmount, type Currency } from '../shared/money';
 import { readPages } from '../shared/read-pages';
@@ -10,7 +11,7 @@ type Functions = Database['public']['Functions'];
 type Activity = Functions['savings_activity']['Returns'][number];
 type DestinationRow = Functions['savings_destinations']['Returns'][number];
 
-export interface Destination {
+export interface Destination extends HoldingDetails {
   holding_id: string;
   name: string;
   currency: Currency;

@@ -47,9 +47,13 @@ function asUser(db, id, query) {
   return sql(db, `set role authenticated; set request.jwt.claim.sub='${id}'; ${query}`);
 }
 const snapshots =
+  "select to_jsonb(r) - 'institution' - 'account_type' - 'bank_account_type' - 'investment_holding_type' - 'weight_mg' from public.review_history() r order by review_date,holding_id;";
+const originalDetails =
+  "select jsonb_build_object('review_id',review_id,'holding_id',holding_id,'institution',institution,'account_type',account_type) from finance.review_items order by review_id,holding_id;";
+const fullSnapshots =
   'select to_jsonb(r) from public.review_history() r order by review_date,holding_id;';
 const reports =
-  snapshots +
+  fullSnapshots +
   `
  select to_jsonb(b) from public.get_budget('2026-01-01') b;
  select to_jsonb(s) from public.savings_activity('2026-01-01') s;
@@ -107,8 +111,33 @@ try {
       jsonb_build_object('holding_id',holding_id,'entry_id',entry_id))) from public.review_balances('2026-01-01');`);
   const original = query(snapshots);
   assert.equal(original.split('\n').length, 4);
-  migrate(source, migrations.slice(annual.length));
+  const oldDetails = query(originalDetails);
+  const beforeR4 = migrations.filter((name) => name < '20261223162000');
+  migrate(source, beforeR4.slice(annual.length));
+  const oldBankRequest = randomUUID();
+  const oldBankSave = `select public.save_holding('${oldBankRequest}','{"name":"Old independent account","category":"bank","currency":"DZD","amount":120,"institution":"Example","account_type":"Unknown legacy label","valuation_date":"2026-01-01"}','2026-01-01');`;
+  const oldBankOutcome = query(oldBankSave);
+  const beforeR5 = migrations.filter((name) => name < '20261223170000');
+  migrate(source, beforeR5.slice(beforeR4.length));
+  const oldGoldSave = `select public.save_holding('${randomUUID()}','{"name":"Legacy gold","category":"gold","currency":"DZD","amount":1200,"valuation_date":"2026-01-01"}','2026-01-01');`;
+  const oldGoldOutcome = query(oldGoldSave);
+  migrate(source, migrations.slice(beforeR5.length));
+  assert.equal(query(oldGoldSave), oldGoldOutcome);
+  assert.equal(
+    query(
+      "select count(*) from public.holding_positions('2026-01-01') where name='Legacy gold' and weight_mg is null;",
+    ),
+    '1',
+  );
   assert.equal(query(snapshots), original);
+  assert.equal(query(originalDetails), oldDetails);
+  assert.equal(query(oldBankSave), oldBankOutcome);
+  assert.equal(
+    query(
+      "select account_type from public.holding_positions('2026-01-01') where name='Old independent account' and bank_account_type is null;",
+    ),
+    'Unknown legacy label',
+  );
   const line = randomUUID();
   query(`select public.save_budget('2026-01-01',0,gen_random_uuid(),'{"currency":"EUR","received_pay":200000}',
    '[{"id":"${line}","kind":"essentials","category":"Rent","planned":100000}]');
@@ -118,7 +147,54 @@ try {
    select public.save_emergency_fund('2026-01-01','EUR',2,0,gen_random_uuid(),6,'plan',
      array(select category_id from finance.budget_lines),
      (select jsonb_agg(jsonb_build_object('holding_id',id,'amount',250000)) from finance.holdings where currency='EUR'));`);
+  const holdingRequest = randomUUID();
+  const cancelledRequest = randomUUID();
+  const holdingPayload =
+    '{"name":"Independent wallet","category":"cash","currency":"DZD","amount":500,"valuation_date":"2026-02-01"}';
+  const holdingSave = `select public.save_holding('${holdingRequest}','${holdingPayload}','2026-02-01');`;
+  const originalOutcome = query(holdingSave);
+  const first = JSON.parse(originalOutcome);
+  const updatePayload = JSON.stringify({
+    holding_id: first.holding_id,
+    expected_entry_id: first.entry_id,
+    expected_date_entry_id: first.entry_id,
+    valuation_date: '2026-02-01',
+    amount: 750,
+    due: null,
+  });
+  const holdingUpdate = `select public.save_holding('${randomUUID()}','${updatePayload}','2026-02-01');`;
+  const updateOutcome = query(holdingUpdate);
+  query(`select public.save_holding(gen_random_uuid(),
+    '{"name":"Structured bank","category":"bank","currency":"DZD","amount":800,"institution":"Example","bank_account_type":"regulated_savings","valuation_date":"2026-02-01"}','2026-02-01');
+    select public.save_holding(gen_random_uuid(),
+    '{"name":"Investment account","category":"investment","currency":"EUR","amount":2000,"institution":"Broker","investment_holding_type":"account","valuation_date":"2026-02-01"}','2026-02-01');
+    select public.save_savings_entry(gen_random_uuid(),'2026-02-01',id,'EUR','contribution',50,'Investment') from finance.holdings where name='Investment account';`);
+  const gold = JSON.parse(
+    query(
+      `select public.save_holding(gen_random_uuid(),'{"name":"Dated gold","category":"gold","currency":"DZD","amount":2100,"weight_mg":31103,"valuation_date":"2026-01-01"}','2026-01-01');`,
+    ),
+  );
+  const goldUpdate = (entry, datedEntry, date, amount, weight) =>
+    query(
+      `select public.save_holding(gen_random_uuid(),'${JSON.stringify({
+        holding_id: gold.holding_id,
+        expected_entry_id: entry,
+        expected_date_entry_id: datedEntry,
+        valuation_date: date,
+        amount,
+        weight_mg: weight,
+        confirmed_weight: true,
+      })}','2026-02-01');`,
+    );
+  const goldLater = JSON.parse(goldUpdate(gold.entry_id, gold.entry_id, '2026-02-01', 1600, 20000));
+  goldUpdate(goldLater.entry_id, gold.entry_id, '2026-01-15', 1700, 25000);
+  const goldHistory = `select weight_mg from public.balance_history('${gold.holding_id}');`;
+  const goldExpected = query(goldHistory);
+  assert.equal(goldExpected, '20000\n25000\n31103');
+  query(`select public.cancel_holding_save('${cancelledRequest}');`);
   const expected = query(reports);
+  const dailyReport = "select to_jsonb(r) from public.daily_net_worth('2026-02-01') r;";
+  const dailyExpected = query(dailyReport);
   const before = counts(source, owner);
   assert(Object.values(before).every((n) => n > 0));
   const key = join(directory, 'synthetic.key'),
@@ -174,6 +250,40 @@ try {
   sql(restored, 'begin;\n' + remap(plain) + '\ncommit;');
   assert.deepEqual(counts(restored, replacement), before);
   assert.equal(asUser(restored, replacement, reports), expected);
+  assert.equal(asUser(restored, replacement, dailyReport), dailyExpected);
+  assert.equal(asUser(restored, replacement, goldHistory), goldExpected);
+  assert.equal(asUser(restored, replacement, holdingSave), originalOutcome);
+  assert.equal(asUser(restored, replacement, oldBankSave), oldBankOutcome);
+  assert.equal(asUser(restored, replacement, holdingUpdate), updateOutcome);
+  assert.equal(
+    asUser(
+      restored,
+      replacement,
+      `select public.cancel_holding_save('${cancelledRequest}') is null;`,
+    ),
+    't',
+  );
+  assert.equal(
+    asUser(
+      restored,
+      replacement,
+      `select count(*) from finance.holding_saves where request_id='${cancelledRequest}' and item is null;`,
+    ),
+    '1',
+  );
+  // The declarative schema must also be sufficient to restore the same data.
+  const declared = create(replacement);
+  for (const file of readdirSync('supabase/schemas')
+    .filter((name) => name.endsWith('.sql'))
+    .sort()) {
+    sql(declared, 'begin;\n' + readFileSync('supabase/schemas/' + file, 'utf8') + '\ncommit;');
+  }
+  sql(declared, 'begin;\n' + remap(plain) + '\ncommit;');
+  assert.deepEqual(counts(declared, replacement), before);
+  assert.equal(asUser(declared, replacement, reports), expected);
+  assert.equal(asUser(declared, replacement, dailyReport), dailyExpected);
+  assert.equal(asUser(declared, replacement, goldHistory), goldExpected);
+  assert.equal(asUser(declared, replacement, holdingUpdate), updateOutcome);
   assert(Object.values(counts(restored, owner)).every((n) => n === 0));
   assert(Object.values(counts(restored, randomUUID())).every((n) => n === 0));
   asUser(
@@ -182,9 +292,12 @@ try {
     `select public.save_review('2026-02-01',gen_random_uuid(),jsonb_agg(
     jsonb_build_object('holding_id',holding_id,'amount',amount))) from public.review_balances('2026-02-01');`,
   );
-  assert.equal(asUser(restored, replacement, snapshots).split('\n').length, 6);
+  assert.equal(
+    asUser(restored, replacement, snapshots).split('\n').length,
+    original.split('\n').length + before.holdings,
+  );
   console.log(
-    'Upgrade, clean replay, encrypted restore, ownership remap, reports, isolation and post-restore write passed.',
+    'Upgrade, migration and declarative replay, encrypted restore, ownership remap, reports, isolation and post-restore write passed.',
     before,
   );
 } finally {

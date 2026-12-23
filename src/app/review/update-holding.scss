@@ -1,0 +1,42 @@
+.preview {
+  margin: var(--space-4) 0;
+  border-top: 1px solid var(--fish-divider);
+  padding-top: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+}
+.preview div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+.preview dt {
+  color: var(--fish-muted);
+}
+.preview dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.confirmation {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 400;
+}
+.confirmation input {
+  width: 1.25rem;
+  min-width: 1.25rem;
+  min-height: 1.25rem;
+  flex: none;
+}
+p {
+  margin-block: var(--space-3);
+  color: var(--fish-muted);
+}
+.error {
+  color: var(--fish-error);
+}

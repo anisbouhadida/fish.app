@@ -10,8 +10,8 @@ The first release is successful when the user can update their net worth in one 
 
 | Capability | Required behavior |
 | --- | --- |
-| **Net worth review** | Open a dated checklist of accounts, cash, investments, gold, property, and debts. Update existing amounts or add an item in the same flow. Keep dated history and allow prior values to be carried forward with their dates visible. |
-| **Net worth dashboard** | Show assets minus liabilities, category subtotals, latest review and source dates, and changes from the preceding review. The timeline uses saved review dates. Separate totals and charts by currency. |
+| **Net worth review** | Save each asset or liability independently and include it in net worth immediately. Keep every valuation and show the original dates of untouched balances. |
+| **Net worth dashboard** | Show assets minus liabilities, category subtotals, valuation dates and the change since the last update. Plot one closing position per day with activity. Separate totals and charts by currency. |
 | **Paycheck budget** | Enter expected and received net salary in a monthly plan. Reuse the previous plan or start fresh. Allocate amounts to essentials, discretionary and occasional spending, debt, and savings. Show what's left and support optional 50/30/20 targets. |
 | **Budget review** | Let users record optional monthly actual totals and compare those categories with what was planned. Use the results to revise the next month while preserving past plans. |
 | **Savings** | Record amounts set aside or withdrawn, with a destination and an optional purpose. Show monthly and annual contributions by purpose and destination. Support bank savings, investments, cash, and gold. Interest credited can be noted separately. |
@@ -19,7 +19,7 @@ The first release is successful when the user can update their net worth in one 
 
 ### Reporting rules
 
-- Compare net worth at saved review dates. Show recorded dates on older values and identify items added since the prior review. Display unavailable comparisons when there is no earlier review. EUR and DZD stay separate in V1. A combined total would require an explicit exchange-rate policy.
+- Compare the current total before and after each save in its currency. Show the first total alone. Identify newly tracked holdings and show the original dates on older values. Historical corrections preserve later valuations. EUR and DZD stay separate in V1. A combined total would require an explicit exchange-rate policy.
 - Keep budget plans, monthly actuals, savings contributions, and balance valuations distinct. A budget allocation is an intention. A savings entry records money set aside. A balance review records what is currently held. Moving an existing balance, or revaluing gold or investments, does not create new income or a new contribution.
 - Net worth answers whether recorded assets minus debts have increased. Actual income, spending, and savings answer different questions about cash during a period. Present them alongside each other when available and avoid attributing a net worth change to earnings without supporting data.
 - Keep financial records available across sessions. Enter balances and monthly amounts by hand in V1. An entered zero means none and missing values display as unavailable where they affect a calculation.
@@ -32,7 +32,7 @@ The first release is successful when the user can update their net worth in one 
 | **Decide what to do with my paycheck** | Take-home budget and spending categories | Start from available income. Allocate essential, discretionary, and occasional expenses, debt payments, and savings. Show remaining money or an overage as the plan changes. Keep personal targets adjustable, including the workbook's 50/30/20 split. |
 | **Check last month and adjust** | Budget variance and the planning cycle | Compare the original plan with reported actuals by category and carry changes into the next plan. Label partial months and preserve the original plan so the comparison stays meaningful. |
 | **Set money aside** | Goal-based savings and emergency liquidity | Show where money was set aside and what it is for. Compare the accessible amount reserved for emergencies with the cost of maintaining selected expenses. |
-| **Understand progress over time** | Net worth trend and income and expense statement | In V1, use saved reviews for wealth trends and reported contributions for savings trends. The later statement adds income, spending, cash surplus or deficit, and savings ratios from complete reporting periods. |
+| **Understand progress over time** | Net worth trend and income and expense statement | In V1, use daily net worth positions for wealth trends and reported contributions for savings trends. The later statement adds income, spending, cash surplus or deficit, and savings ratios from complete reporting periods. |
 
 Use plain-language labels such as **Left to allocate**, **Over plan**, and **Months covered**. Pair each with a relevant action. Open the category allocations when money is left, open last month's comparison when reviewing an overage, and show the emergency fund gap beside the option to allocate savings. Reveal formulas and source amounts on demand. An empty month can still be budgeted, and a net worth review can use the latest recorded values with their dates visible. [Course notes on getting started](<knowledge/Introduction to personal financial planning - Section 1 : Getting started.md>), [course notes on financial tools](<knowledge/Introduction to personal financial planning - Section 2 : Basic tools of personal finance.md>), [course notes on liquid assets](<knowledge/Managing Personal Cash and Credit - Section 1 : Managing liquid assets.md>).
 
@@ -44,8 +44,8 @@ Use plain-language labels such as **Left to allocate**, **Over plan**, and **Mon
 
 ## Acceptance criteria
 
-1. I can refresh a review after six or twelve months, add a new account or liability during the review, and see a new net worth point. The previous review keeps its values, and carried-forward estimates show their dates.
-2. I can see totals for EUR and DZD independently. A first review shows its own totals without implying a prior change. Marking a paid debt as closed keeps it in earlier reviews.
+1. I can save an account and see it in net worth straight away. Six months later, I can replace its balance and see a new chart point. Same-day saves update that point and retain individual history.
+2. I can see totals for EUR and DZD independently. A first save shows its own total without implying a prior change. Marking a paid debt as closed keeps it in earlier reviews.
 3. I can enter one net paycheck amount, see how much is unallocated, and adjust or ignore the optional 50/30/20 targets. Starting the next month reuses my plan without changing the old one.
 4. I can compare last month's reported actuals with its plan even if other categories are blank. The app distinguishes missing figures from zero and flags spending above plan in reported categories.
 5. I can record savings for an emergency fund in a bank account and separately record cash or gold held for another purpose. Contributions appear once and manual balance updates still determine the value on the net worth dashboard.

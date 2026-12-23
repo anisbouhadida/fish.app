@@ -140,7 +140,7 @@ export class FinanceChart {
         aria: {
           enabled: true,
           label: {
-            description: `Net worth in ${currency} by review date. Exact values are in the review history table.`,
+            description: `Net worth in ${currency} by recorded date. Exact values are in the net worth history table.`,
           },
         },
         grid: { left: 8, right: 14, top: 16, bottom: 12, containLabel: true },

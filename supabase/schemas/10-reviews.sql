@@ -11,6 +11,7 @@ declare
   entry finance.balance_entries;
   item record;
   effective date;
+  resolved_weight bigint;
 begin
   if auth.uid() is null or p_date is null or not isfinite(p_date)
       or jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items) = 0 then
@@ -43,10 +44,12 @@ begin
     values (p_date, p_request_id, p_items, p_draft_id) returning * into review;
 
   for item in
-    select * from jsonb_to_recordset(p_items) as rows(
+    select rows.*, j.value ? 'weight_mg' as has_weight
+    from jsonb_array_elements(p_items) j
+    cross join lateral jsonb_to_record(j.value) as rows(
       holding_id uuid, entry_id uuid, name text, category text, currency text,
       institution text, account_type text, valuation_date date, amount bigint, due bigint,
-      is_closure boolean
+      is_closure boolean, weight_mg bigint, confirmed_weight boolean
     )
   loop
     if item.holding_id is null then
@@ -86,7 +89,7 @@ begin
 
     if item.entry_id is not null then
       if entry.id is distinct from item.entry_id or item.amount is not null
-          or item.due is not null or item.valuation_date is not null then
+          or item.due is not null or item.valuation_date is not null or item.has_weight then
         raise exception 'Carried balance has changed. Reload the review.';
       end if;
     else
@@ -96,17 +99,27 @@ begin
       if holding.category = 'current_debt' and item.due <> item.amount then
         raise exception 'Current debt is due in full';
       end if;
-      insert into finance.balance_entries (holding_id, effective_date, previous_amount, amount, due, is_closure)
-        values (holding.id, effective, entry.amount, item.amount, item.due, coalesce(item.is_closure, false))
+      resolved_weight := case when item.has_weight then item.weight_mg else entry.weight_mg end;
+      if resolved_weight is not null and (holding.category<>'gold' or resolved_weight not between 1 and 9007199254740991) then
+        raise exception 'Invalid gold weight';
+      end if;
+      if item.holding_id is not null and holding.category='gold'
+        and resolved_weight is distinct from entry.weight_mg
+        and not coalesce(item.confirmed_weight,false) then
+        raise exception 'Confirm gold weight value';
+      end if;
+      insert into finance.balance_entries (holding_id, effective_date, previous_amount, amount, due, is_closure, weight_mg)
+        values (holding.id, effective, entry.amount, item.amount, item.due, coalesce(item.is_closure, false), resolved_weight)
         returning * into entry;
     end if;
 
     insert into finance.review_items (
       review_id, holding_id, entry_id, name, category, currency, institution,
-      account_type, valuation_date, amount, due
+      account_type, valuation_date, amount, due, bank_account_type, investment_holding_type, weight_mg
     ) values (
       review.id, holding.id, entry.id, holding.name, holding.category, holding.currency,
-      holding.institution, holding.account_type, entry.effective_date, entry.amount, entry.due
+      holding.institution, holding.account_type, entry.effective_date, entry.amount, entry.due,
+      holding.bank_account_type,holding.investment_holding_type,entry.weight_mg
     );
   end loop;
 
@@ -118,6 +131,10 @@ begin
   ) then
     raise exception 'Total exceeds the supported amount';
   end if;
+  perform finance.check_balance_totals(
+    (select min(i.valuation_date) from finance.review_items i where i.review_id=review.id),
+    array(select distinct i.currency from finance.review_items i where i.review_id=review.id)
+  );
   return review.id;
 end;
 $$;
@@ -139,7 +156,7 @@ create function public.review_balances(p_date date, p_review_id uuid default nul
 returns table (
   holding_id uuid, entry_id uuid, name text, category text, currency text,
   institution text, account_type text, valuation_date date, amount bigint, due bigint,
-  review_date date, saved_at timestamptz, is_closure boolean, carried boolean
+  review_date date, saved_at timestamptz, is_closure boolean, carried boolean, bank_account_type text, investment_holding_type text, weight_mg bigint
 )
 language sql stable
 security invoker
@@ -147,14 +164,14 @@ set search_path = ''
 as $$
   select i.holding_id, i.entry_id, i.name, i.category, i.currency, i.institution,
          i.account_type, i.valuation_date, i.amount, i.due, r.review_date, r.saved_at,
-         e.is_closure, finance.was_carried(i.entry_id, r.save_order)
+         e.is_closure, finance.was_carried(i.entry_id, r.save_order), i.bank_account_type, i.investment_holding_type, i.weight_mg
   from finance.review_items i
   join finance.reviews r on r.id = i.review_id
   join finance.balance_entries e on e.id = i.entry_id
   where i.review_id = p_review_id
   union all
   select h.id, b.id, h.name, h.category, h.currency, h.institution, h.account_type,
-         b.effective_date, b.amount, b.due, null, null, false, false
+         b.effective_date, b.amount, b.due, null, null, false, false, h.bank_account_type, h.investment_holding_type, b.weight_mg
   from finance.holdings h
   left join lateral (
     select * from finance.balance_entries e
@@ -169,3 +186,20 @@ revoke execute on function public.save_review(date, uuid, jsonb, uuid, uuid[]),
   public.review_balances(date, uuid) from public, anon, service_role;
 grant execute on function public.save_review(date, uuid, jsonb, uuid, uuid[]),
   public.review_balances(date, uuid) to authenticated;
+
+-- Check every affected dated position, including later carried balances.
+create function finance.check_balance_totals(p_from date, p_currencies text[])
+returns void language plpgsql security invoker set search_path = '' as $$
+begin
+  if exists (
+    select 1
+    from (select distinct effective_date from finance.balance_entries where effective_date >= p_from) d
+    cross join lateral public.review_balances(d.effective_date) b
+    where b.currency = any(p_currencies) and b.amount is not null
+    group by d.effective_date, b.currency, (b.category in ('current_debt','credit','long_term_debt'))
+    having sum(b.amount) > 9007199254740991
+  ) then raise exception 'Total exceeds the supported amount'; end if;
+end;
+$$;
+revoke execute on function finance.check_balance_totals(date,text[]) from public, anon, service_role;
+grant execute on function finance.check_balance_totals(date,text[]) to authenticated;

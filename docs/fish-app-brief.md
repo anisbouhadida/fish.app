@@ -6,7 +6,7 @@ Fish.app helps me answer three questions. What do I own and owe today? How shoul
 
 | When | What I do | What I see |
 | --- | --- | --- |
-| Every six to twelve months, or whenever I want a fresh picture | Update bank balances, cash, investments, property, gold, and debts. Add anything new and save the review. | Assets, liabilities, and net worth by currency, with a timeline and the change since the previous review. |
+| Every six to twelve months, or whenever I want a fresh picture | Update bank balances, cash, investments, property, gold, and debts. Save each new holding or updated balance as you go. | Assets, liabilities, and net worth by currency, with a timeline and the change since the last update in each currency. |
 | When I get paid | Enter the net amount received and allocate it to bills, spending, savings, and debt payments. Start from last month's plan or use optional 50/30/20 targets. | How much is allocated, where it should go, and how much is left. |
 | When I review the previous month | Enter spending totals I know, compare them with the plan, and adjust the next month. Record how much I actually saved and where I put it. | Budget differences and contributions by purpose and destination, such as an emergency fund in savings, cash set aside, or gold held as an asset. |
 

@@ -5,7 +5,6 @@
 
 header,
 .section-heading,
-footer,
 li {
   display: flex;
   align-items: center;
@@ -17,8 +16,7 @@ li {
 h1,
 h2,
 p,
-ul,
-.checklist {
+ul {
   margin: 0;
 }
 
@@ -30,13 +28,6 @@ header {
   margin-bottom: 2rem;
 }
 
-label {
-  display: grid;
-  gap: 0.35rem;
-  font-weight: 600;
-}
-
-.checklist,
 ul {
   padding: 0;
   border: 0;
@@ -55,38 +46,9 @@ ul {
   font-size: 1.125rem;
 }
 
-button.include {
-  height: auto;
-  min-height: var(--control-height);
-  max-width: 100%;
-  padding-block: var(--space-2);
-  margin-block-start: var(--space-2);
-  overflow-wrap: anywhere;
-}
-
-footer {
-  padding-block: 0.25rem 1.5rem;
-}
-footer button {
-  min-width: 9rem;
-}
 [role='alert'] {
   color: var(--mat-sys-error);
   margin-bottom: 1rem;
-}
-.validation-list {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-.validation-list li {
-  display: block;
-  padding-block: 0.5rem;
-}
-.validation-list a {
-  color: var(--mat-sys-primary);
-  overflow-wrap: anywhere;
 }
 li {
   padding-block: 1rem;
@@ -119,10 +81,6 @@ ul {
   background: transparent;
   padding: var(--space-2) 0;
 }
-.progress {
-  font-weight: 600;
-  margin-bottom: var(--space-3);
-}
 .section-heading {
   margin-bottom: var(--space-2);
 }
@@ -143,10 +101,17 @@ ul {
     margin-bottom: var(--space-3);
     gap: var(--space-2);
   }
-  header label {
-    width: 100%;
-  }
   section {
     margin-bottom: var(--space-3);
   }
+}
+
+.add[hidden] {
+  display: none;
+}
+.save-status {
+  overflow-wrap: anywhere;
+}
+.save-status:empty {
+  margin: 0;
 }

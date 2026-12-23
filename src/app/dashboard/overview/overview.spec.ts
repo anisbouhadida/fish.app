@@ -177,6 +177,229 @@ describe('Overview', () => {
     expect(rows[0].querySelector('a')?.getAttribute('href')).toBe('/review?saved=later');
   });
 
+  it('uses the latest daily position and compares with the previous save in that currency', async () => {
+    const item = {
+      holding_id: 'cash',
+      name: 'Cash',
+      category: 'cash',
+      currency: 'EUR',
+      valuation_date: '2026-06-01',
+      amount: 150000,
+      due: null,
+    };
+    history.mockResolvedValue([
+      {
+        id: 'old-receipt',
+        date: '2026-06-01',
+        savedAt: '2026-06-01T08:00:00Z',
+        order: 1,
+        items: [{ ...item, amount: 100000 }],
+      },
+      {
+        id: 'daily-EUR-2026-06-01',
+        date: '2026-06-01',
+        savedAt: '2026-06-01T09:00:00Z',
+        order: 0,
+        daily: true,
+        items: [item],
+        lastSave: { previous: 100000, resulting: 150000 },
+      },
+    ]);
+    const harness = await RouterTestingHarness.create('/');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.headline')?.textContent).toContain('1,500.00');
+    expect(page.querySelector('.change')?.textContent).toContain('+EUR 500.00');
+    expect(page.querySelector('.change')?.textContent).toContain('since last update');
+    expect(page.querySelectorAll('.history tbody tr')).toHaveLength(1);
+    expect(page.querySelector('a[href="/review?saved=old-receipt"]')).not.toBeNull();
+  });
+
+  it('keeps a first-save comparison absent when an earlier valuation is added', async () => {
+    const item = {
+      holding_id: 'cash',
+      name: 'Cash',
+      category: 'cash',
+      currency: 'EUR',
+      valuation_date: '2026-06-01',
+      amount: 100000,
+      due: null,
+    };
+    const lastSave = { previous: null, resulting: 100000 };
+    history.mockResolvedValue([
+      {
+        id: 'earlier',
+        daily: true,
+        date: '2026-05-01',
+        order: 0,
+        savedAt: '2026-06-01T09:00:00Z',
+        items: [{ ...item, amount: 80000 }],
+        lastSave,
+      },
+      {
+        id: 'latest',
+        daily: true,
+        date: '2026-06-01',
+        order: 0,
+        savedAt: '2026-06-01T09:00:00Z',
+        items: [item],
+        lastSave,
+      },
+    ]);
+    const harness = await RouterTestingHarness.create('/');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.change')?.textContent).toContain('No earlier comparison');
+    expect(page.querySelector('.change')?.textContent).not.toContain('200.00');
+    expect(page.querySelector('.history tbody')?.textContent).toContain('+EUR 200.00');
+  });
+
+  it('matches newly tracked namesakes by holding ID in the current breakdown', async () => {
+    const item = {
+      holding_id: 'aaaaaaaa-aaaa',
+      name: 'Wallet',
+      category: 'cash',
+      currency: 'EUR',
+      valuation_date: '2026-06-01',
+      amount: 100000,
+      due: null,
+    };
+    const added = { ...item, holding_id: 'bbbbbbbb-bbbb' };
+    const daily = {
+      id: 'daily',
+      daily: true,
+      date: '2026-06-01',
+      order: 0,
+      savedAt: '2026-06-01T09:00:00Z',
+      items: [item, added],
+      lastSave: { previous: 100000, resulting: 200000, addedHolding: added.holding_id },
+    };
+    history.mockResolvedValue([
+      daily,
+      {
+        ...daily,
+        id: 'current-EUR',
+        current: true,
+        items: daily.items.map((item) => ({ ...item })),
+      },
+    ]);
+    const harness = await RouterTestingHarness.create('/');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.added')?.textContent).toContain('bbbbbbbb');
+    const rows = Array.from(page.querySelectorAll('app-breakdown .item'));
+    expect(rows.find((row) => row.textContent?.includes('bbbbbbbb'))?.textContent).toContain('New');
+    expect(rows.find((row) => row.textContent?.includes('aaaaaaaa'))?.textContent).not.toContain(
+      'New',
+    );
+  });
+
+  it('uses the current balance for V1-only currencies and retains future receipts without plotting them', async () => {
+    const item = {
+      holding_id: 'a',
+      name: 'Cash',
+      category: 'cash',
+      currency: 'EUR',
+      valuation_date: '2026-01-01',
+      amount: 10000,
+      due: null,
+    };
+    history.mockResolvedValue([
+      {
+        id: 'legacy',
+        date: '2026-01-01',
+        savedAt: '2026-01-01T12:00:00Z',
+        order: 1,
+        items: [item],
+      },
+      {
+        id: 'future',
+        date: '2027-01-01',
+        savedAt: '2026-01-01T12:00:00Z',
+        order: 2,
+        items: [{ ...item, amount: 100000 }],
+      },
+      {
+        id: 'current-EUR',
+        current: true,
+        date: '2026-06-01',
+        savedAt: '2026-06-01T12:00:00Z',
+        order: 0,
+        items: [{ ...item, amount: 15000 }],
+      },
+    ]);
+    const harness = await RouterTestingHarness.create('/');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.headline')?.textContent).toContain('150.00');
+    expect(page.querySelector('.change')?.textContent).toContain('Current balances');
+    expect(page.querySelectorAll('.history tbody tr')).toHaveLength(1);
+    expect(page.querySelector('a[href="/review?saved=future"]')).not.toBeNull();
+  });
+
+  it('identifies a newly tracked asset within a single daily position', async () => {
+    const item = {
+      holding_id: 'one',
+      name: 'Wallet',
+      category: 'cash',
+      currency: 'EUR',
+      valuation_date: '2026-01-01',
+      amount: 100000,
+      due: null,
+    };
+    const added = { ...item, holding_id: 'two', name: 'Savings', amount: 50000 };
+    const daily = {
+      id: 'daily',
+      date: '2026-01-01',
+      savedAt: '2026-01-01T12:00:00Z',
+      order: 0,
+      daily: true,
+      items: [item, added],
+      lastSave: { previous: 100000, resulting: 150000, addedHolding: 'two' },
+    };
+    history.mockResolvedValue([
+      daily,
+      { ...daily, id: 'current-EUR', current: true, daily: false, lastSave: undefined },
+    ]);
+    const harness = await RouterTestingHarness.create('/');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.added')?.textContent).toContain('Savings');
+    expect(page.querySelector('.change')?.textContent).toContain('+EUR 500.00');
+    expect(page.querySelectorAll('.history tbody tr')).toHaveLength(1);
+  });
+
+  it('keeps identities and same-second legacy receipts distinguishable after cutover', async () => {
+    const item = {
+      holding_id: 'aaaaaaaa-aaaa',
+      name: 'Wallet',
+      category: 'cash',
+      currency: 'EUR',
+      valuation_date: '2026-01-01',
+      amount: 10000,
+      due: null,
+    };
+    const receipt = { date: '2026-01-01', savedAt: '2026-01-01T12:00:00Z', items: [item] };
+    history.mockResolvedValue([
+      { ...receipt, id: 'one', order: 1 },
+      { ...receipt, id: 'two', order: 2 },
+      {
+        ...receipt,
+        id: 'daily',
+        order: 0,
+        daily: true,
+        items: [item, { ...item, holding_id: 'bbbbbbbb-bbbb' }],
+      },
+    ]);
+    const harness = await RouterTestingHarness.create('/');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('a[href="/review?saved=one"]')?.textContent).toContain('Review 1');
+    expect(page.querySelector('a[href="/review?saved=two"]')?.textContent).toContain('Review 2');
+    expect(page.querySelector('.history tbody')?.textContent).toContain('aaaaaaaa');
+    expect(page.querySelector('.history tbody')?.textContent).toContain('bbbbbbbb');
+  });
+
   it('shows the worked example and keeps each currency separate', async () => {
     const item = {
       name: 'Wallet',

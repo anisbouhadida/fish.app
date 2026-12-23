@@ -1,7 +1,18 @@
 import { FormControl, FormGroup } from '@angular/forms';
 import { Currency, formatAmount, parseAmount } from '../shared/money';
 import { Category, debts } from '../shared/holding-category';
+import { formatGoldWeight, parseGoldWeight } from '../shared/gold-weight';
+import { bankAccountTypes, investmentHoldingTypes } from '../shared/holding-details';
 import { Holding, ReviewItem } from './review-service';
+
+export function today(): string {
+  const date = new Date();
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+}
 
 function field<T>(value: T) {
   return new FormControl(value, { nonNullable: true });
@@ -13,7 +24,12 @@ export function createHolding(category: Category, date: string, source?: Holding
     name: field(source?.name ?? ''),
     currency: field<Currency>(source?.currency ?? 'EUR'),
     institution: field(source?.institution ?? ''),
-    accountType: field(source?.account_type ?? ''),
+    accountType: field(source?.bank_account_type ?? ''),
+    otherAccountType: field(
+      source?.bank_account_type === 'other' ? (source.account_type ?? '') : '',
+    ),
+    investmentHoldingType: field(source?.investment_holding_type ?? ''),
+    weightGrams: field(formatGoldWeight(source?.weight_mg)),
     amount: field(source?.amount != null ? formatAmount(source.amount) : ''),
     due: field(source?.due != null ? formatAmount(source.due) : ''),
     valuationDate: field(date),
@@ -24,11 +40,29 @@ export function createHolding(category: Category, date: string, source?: Holding
   const form = new FormGroup(controls, {
     validators: () => {
       const value = controls.category.value;
-      if (!controls.name.value.trim()) return { field: 'name', message: 'Enter a name.' };
-      if (value === 'bank' && !controls.institution.value.trim())
-        return { field: 'institution', message: 'Enter the institution.' };
-      if (value === 'bank' && !controls.accountType.value.trim())
-        return { field: 'accountType', message: 'Enter the account type.' };
+      const errors: Record<string, string> = {};
+      if (!controls.name.value.trim()) errors['name'] = 'Enter a name.';
+      if (!source) {
+        const bankType = controls.accountType.value;
+        const viaBank = value === 'bank' && bankType === 'investment_account';
+        const investmentType = viaBank ? 'account' : controls.investmentHoldingType.value;
+        if (value === 'bank' && !Object.hasOwn(bankAccountTypes, bankType))
+          errors['accountType'] = 'Choose an account type.';
+        if (
+          value === 'bank' &&
+          bankType === 'other' &&
+          (!controls.otherAccountType.value.trim() ||
+            controls.otherAccountType.value.trim().length > 80)
+        )
+          errors['otherAccountType'] = 'Enter an account type up to 80 characters.';
+        if (value === 'investment' && !Object.hasOwn(investmentHoldingTypes, investmentType))
+          errors['investmentHoldingType'] = 'Choose how the investment is held.';
+        if (
+          (value === 'bank' || (value === 'investment' && investmentType === 'account')) &&
+          !controls.institution.value.trim()
+        )
+          errors['institution'] = 'Enter the institution.';
+      }
       const closing = controls.closing.value;
       if (
         closing &&
@@ -36,70 +70,51 @@ export function createHolding(category: Category, date: string, source?: Holding
           controls.closedOn.value < source.valuation_date ||
           controls.closedOn.value > date)
       ) {
-        return {
-          field: 'closedOn',
-          message: 'Choose a closure date between the last valuation and this review.',
-        };
+        errors['closedOn'] = 'Choose a closure date between the last valuation and today.';
       }
       if (!closing && (!controls.valuationDate.value || controls.valuationDate.value > date)) {
-        return {
-          field: 'valuationDate',
-          message: 'Choose a valuation date on or before the review.',
-        };
+        errors['valuationDate'] = 'Choose a valuation date on or before today.';
       }
-      let amountField = closing ? 'finalAmount' : 'amount';
+      const amountField = closing ? 'finalAmount' : 'amount';
+      const invalidAmount =
+        'Use zero or a positive amount with up to two decimal places within the supported range.';
+      let amount: number | null = null;
       try {
-        const amount = parseAmount(closing ? controls.finalAmount.value : controls.amount.value);
+        amount = parseAmount(controls[amountField].value);
         if (amount === null)
-          return { field: amountField, message: 'Enter the amount, including zero if applicable.' };
-        if (closing) {
-          return Object.hasOwn(debts, value) && amount !== 0
-            ? {
-                field: 'finalAmount',
-                message: 'A repaid liability must have a final balance of zero.',
-              }
-            : null;
-        }
-        amountField = 'due';
-        if (
-          Object.hasOwn(debts, value) &&
-          value !== 'current_debt' &&
-          (parseAmount(controls.due.value) ?? 0) > amount
-        ) {
-          return { field: 'due', message: 'The portion due cannot exceed the outstanding amount.' };
-        }
+          errors[amountField] = 'Enter the amount, including zero if applicable.';
+        else if (closing && Object.hasOwn(debts, value) && amount !== 0)
+          errors[amountField] = 'A repaid liability must have a final balance of zero.';
       } catch {
-        return {
-          field: amountField,
-          message:
-            'Use zero or a positive amount with up to two decimal places within the supported range.',
-        };
+        errors[amountField] = invalidAmount;
       }
-      return null;
+      if (!closing && Object.hasOwn(debts, value) && value !== 'current_debt') {
+        try {
+          const due = parseAmount(controls.due.value);
+          if (amount !== null && due !== null && due > amount)
+            errors['due'] = 'The portion due cannot exceed the outstanding amount.';
+        } catch {
+          errors['due'] = invalidAmount;
+        }
+      }
+      if (value === 'gold') {
+        try {
+          parseGoldWeight(controls.weightGrams.value);
+        } catch {
+          errors['weightGrams'] =
+            'Enter a positive weight with up to three decimal places within the supported range.';
+        }
+      }
+      const first = Object.keys(errors)[0];
+      return first ? { field: first, message: errors[first], fields: errors } : null;
     },
   });
   return { form, source };
 }
 export type HoldingRow = ReturnType<typeof createHolding>;
 
-export function isCarried(row: HoldingRow) {
-  return row.source?.amount != null && !row.form.controls.closing.value && row.form.pristine;
-}
-
 export function reviewItem(row: HoldingRow): ReviewItem {
-  const { source, form } = row;
-  if (source?.entry_id && isCarried(row))
-    return { holding_id: source.holding_id, entry_id: source.entry_id };
-  const value = form.getRawValue();
-  if (source && value.closing) {
-    return {
-      holding_id: source.holding_id,
-      is_closure: true,
-      valuation_date: value.closedOn,
-      amount: parseAmount(value.finalAmount) ?? undefined,
-      due: Object.hasOwn(debts, value.category) ? 0 : null,
-    };
-  }
+  const value = row.form.getRawValue();
   const amounts = {
     valuation_date: value.valuationDate,
     amount: parseAmount(value.amount) ?? undefined,
@@ -110,14 +125,25 @@ export function reviewItem(row: HoldingRow): ReviewItem {
           ? parseAmount(value.due)
           : null,
   };
-  if (source) return { ...amounts, holding_id: source.holding_id };
-  return {
-    ...amounts,
-    name: value.name.trim(),
-    currency: value.currency,
-    category: value.category,
-    ...(value.category === 'bank'
-      ? { institution: value.institution.trim(), account_type: value.accountType.trim() }
-      : {}),
-  };
+  const viaBank = value.category === 'bank' && value.accountType === 'investment_account';
+  const category = viaBank ? 'investment' : value.category;
+  const investmentType = viaBank ? 'account' : value.investmentHoldingType;
+  const common = { ...amounts, name: value.name.trim(), currency: value.currency, category };
+  if (category === 'gold') return { ...common, weight_mg: parseGoldWeight(value.weightGrams) };
+  if (category === 'bank') {
+    return {
+      ...common,
+      institution: value.institution.trim(),
+      bank_account_type: value.accountType,
+      ...(value.accountType === 'other' ? { account_type: value.otherAccountType.trim() } : {}),
+    };
+  }
+  if (category === 'investment') {
+    return {
+      ...common,
+      investment_holding_type: investmentType,
+      ...(investmentType === 'account' ? { institution: value.institution.trim() } : {}),
+    };
+  }
+  return common;
 }

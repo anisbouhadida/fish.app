@@ -1,7 +1,8 @@
+import type { HoldingDetails } from './holding-details';
 import { Category, debts } from './holding-category';
 import { checkedAmount, Currency, sumAmounts } from './money';
 
-export interface Valuation {
+export interface Valuation extends HoldingDetails {
   holding_id: string;
   category: Category;
   name: string;
@@ -9,6 +10,7 @@ export interface Valuation {
   valuation_date: string;
   amount: number;
   due: number | null;
+  weight_mg?: number | null;
   is_closure?: boolean;
   carried?: boolean;
 }
@@ -75,4 +77,19 @@ export function netWorth(items: Valuation[], currency: Currency) {
     solvency: assets > 0 ? net / assets : null,
     liquidity: due !== null && due > 0 ? liquid / due : null,
   };
+}
+
+export function positionCount(totals: NonNullable<ReturnType<typeof netWorth>>) {
+  const assets = totals.groups
+    .filter((group) => !group.debt)
+    .reduce((count, group) => count + group.items.length, 0);
+  const debts = totals.groups
+    .filter((group) => group.debt)
+    .reduce((count, group) => count + group.items.length, 0);
+  return [
+    assets ? assets + (assets === 1 ? ' asset' : ' assets') : '',
+    debts ? debts + (debts === 1 ? ' liability' : ' liabilities') : '',
+  ]
+    .filter(Boolean)
+    .join(' and ');
 }

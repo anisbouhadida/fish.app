@@ -1,0 +1,78 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select no_plan();
+insert into auth.users(id) values ('10000000-0000-4000-8000-000000000031'), ('10000000-0000-4000-8000-000000000032');
+set local role authenticated;
+set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000031';
+create temporary table first as select public.save_holding(gen_random_uuid(),'{"name":"Wallet","category":"cash","currency":"EUR","amount":100000,"valuation_date":"2026-01-01"}','2026-01-01') as r;
+create temporary table upd as select gen_random_uuid() as request_id,jsonb_build_object('holding_id',r->>'holding_id','expected_entry_id',r->>'entry_id','expected_date_entry_id',r->>'entry_id','amount',150000,'valuation_date','2026-07-01') as item from first;
+create temporary table second as select public.save_holding(request_id,item,'2026-07-01') as r from upd;
+select is((select (r->>'previous_net')::bigint from second),100000::bigint,'old total');
+select is((select (r->>'resulting_net')::bigint from second),150000::bigint,'new total');
+select is((select count(*) from finance.holdings),1::bigint,'updated same holding');
+select is((select count(*) from finance.balance_entries),2::bigint,'retains both balances');
+select is((select public.save_holding(request_id,item,'2026-07-01') from upd),(select r from second),'retry returns outcome');
+select throws_ok(format('select public.save_holding(gen_random_uuid(),%L,%L)',(select item from upd),'2026-07-01'),'P0001','Holding balance changed','stale edit rejected');
+create temporary table earlier as select jsonb_build_object('holding_id',s.r->>'holding_id','expected_entry_id',s.r->>'entry_id','expected_date_entry_id',f.r->>'entry_id','amount',120000,'valuation_date','2026-03-01') item from second s,first f;
+select is((select (public.save_holding(gen_random_uuid(),item,'2026-07-01')->>'affects_current')::boolean from earlier),false,'earlier correction affects history only');
+select is((select distinct previous_net from public.daily_net_worth('2026-07-01')),100000::bigint,'earlier correction preserves previous comparison');
+select is((select sum(amount)::bigint from public.daily_net_worth('2026-07-01') where position_date='2026-07-01'),150000::bigint,'latest unchanged');
+select is((select sum(amount)::bigint from public.daily_net_worth('2026-07-01') where position_date='2026-03-01'),120000::bigint,'earlier chart position corrected');
+select throws_ok(format('select public.save_holding(gen_random_uuid(),%L,%L)',(select item from earlier),'2026-07-01'),'P0001','Holding balance changed','stale historical edit rejected');
+-- Unchanged current valuation requires explicit confirmation.
+create temporary table confirm_item as select jsonb_build_object('holding_id',r->>'holding_id','expected_entry_id',r->>'entry_id','expected_date_entry_id',r->>'entry_id','amount',150000,'valuation_date','2026-07-02') item from second;
+select throws_ok(format('select public.save_holding(gen_random_uuid(),%L,%L)',(select item from confirm_item),'2026-07-02'),'P0001','Confirm unchanged balance','unchanged needs confirmation');
+create temporary table confirmed as select public.save_holding(gen_random_uuid(),item||'{"confirmed_unchanged":true}','2026-07-02') r from confirm_item;
+select is((select distinct previous_net from public.daily_net_worth('2026-07-02')),150000::bigint,'unchanged confirmation previous amount');
+select is((select distinct resulting_net from public.daily_net_worth('2026-07-02')),150000::bigint,'unchanged confirmation exact zero change');
+select public.save_savings_entry(gen_random_uuid(),'2026-07-01',(select (r->>'holding_id')::uuid from first),'EUR','contribution',100);
+create temporary table close_item as select jsonb_build_object('holding_id',r->>'holding_id','expected_entry_id',r->>'entry_id','expected_date_entry_id',r->>'entry_id','amount',5000,'valuation_date','2026-07-03','is_closure',true) item from confirmed;
+select throws_ok(format('select public.save_holding(gen_random_uuid(),%L,%L)',(select item from close_item),'2026-07-03'),'P0001','Closure conflicts with savings activity','closure cannot remove a savings destination during its recorded month');
+select is((select count(*) from finance.balance_entries),4::bigint,'rejected closure did not append entry');
+create temporary table closed as select public.save_holding(gen_random_uuid(),item||'{"valuation_date":"2026-08-01"}','2026-08-01') r from close_item;
+select is((select (r->>'resulting_net')::bigint from closed),0::bigint,'closing last asset leaves recorded zero');
+select ok((select is_closure and amount=5000 from public.holding_positions('2026-08-01')),'final amount retained in closure');
+select is((select count(*) from public.review_balances('2026-08-01')),0::bigint,'closed holding excluded from active reserve and review balances');
+select is((select count(*) from public.savings_destinations('2026-08-01')),0::bigint,'closed holding excluded from later savings');
+select is((select distinct resulting_net from public.daily_net_worth('2026-08-01')),0::bigint,'daily closure zero comparison');
+select is((select count(*) from public.balance_history((select (r->>'holding_id')::uuid from first))),5::bigint,'all asset entries preserved independently');
+
+create temporary table loan as select public.save_holding(gen_random_uuid(),'{"name":"Loan","category":"long_term_debt","currency":"DZD","amount":20000,"due":5000,"valuation_date":"2026-01-01"}','2026-07-01') r;
+create temporary table repayment as select public.save_holding(gen_random_uuid(),jsonb_build_object('holding_id',r->>'holding_id','expected_entry_id',r->>'entry_id','expected_date_entry_id',r->>'entry_id','amount',15000,'due',3000,'valuation_date','2026-07-01'),'2026-07-01') r from loan;
+select is((select (r->>'previous_net')::bigint from repayment),-20000::bigint,'debt balance previous total negative');
+select is((select (r->>'resulting_net')::bigint from repayment),-15000::bigint,'decrease in debt increases net worth');
+select is((select due from public.holding_positions('2026-07-01') where currency='DZD'),3000::bigint,'debt portion saved');
+create temporary table debt_close as select jsonb_build_object('holding_id',r->>'holding_id','expected_entry_id',r->>'entry_id','expected_date_entry_id',r->>'entry_id','amount',1,'due',0,'valuation_date','2026-07-02','is_closure',true) item from repayment;
+select throws_ok(format('select public.save_holding(gen_random_uuid(),%L,%L)',(select item from debt_close),'2026-07-02'),'P0001','Invalid closure','liability closure requires zero');
+select is((select (public.save_holding(gen_random_uuid(),item||'{"amount":0}','2026-07-02')->>'resulting_net')::bigint from debt_close),0::bigint,'repaid liability closes to zero');
+select is((select distinct resulting_net from public.daily_net_worth('2026-08-01') where currency='EUR'),0::bigint,'other currency comparison unchanged');
+-- A historical correction to a closed holding must retain the closure and latest zero.
+create temporary table closed_correction as select jsonb_build_object('holding_id',c.r->>'holding_id','expected_entry_id',c.r->>'entry_id','expected_date_entry_id',f.r->>'entry_id','amount',90000,'valuation_date','2026-02-01') item from closed c,first f;
+select is((select (public.save_holding(gen_random_uuid(),item,'2026-08-01')->>'affects_current')::boolean from closed_correction),false,'can correct a date before closure');
+select ok((select is_closure and amount=5000 from public.holding_positions('2026-08-01') where name='Wallet'),'closed holding remains closed after correction');
+select is((select amount from public.holding_positions('2026-02-01') where name='Wallet'),90000::bigint,'historical position corrected');
+select is((select distinct resulting_net from public.daily_net_worth('2026-08-01') where currency='EUR'),0::bigint,'closed correction leaves comparison intact');
+select throws_ok(format('select public.save_holding(gen_random_uuid(),%L,%L)',(select item||jsonb_build_object('valuation_date','2026-08-01','expected_date_entry_id',(select r->>'entry_id' from closed)) from closed_correction),'2026-08-01'),'P0001','Holding balance changed','cannot reopen on closure day');
+-- Upgrade boundary: a V1 holding can receive its first independent update
+-- without creating a duplicate holding or editing the frozen receipt.
+create temporary table legacy as select public.save_review('2026-08-01',gen_random_uuid(),'[{"name":"Bank","category":"bank","currency":"EUR","institution":"Example","account_type":"Current","amount":200000}]') id;
+create temporary table legacy_position as select * from public.review_balances(null,(select id from legacy));
+select is((select (public.save_holding(gen_random_uuid(),jsonb_build_object('holding_id',holding_id,'expected_entry_id',entry_id,'expected_date_entry_id',entry_id,'valuation_date','2026-08-02','amount',250000),'2026-08-02')->>'resulting_net')::bigint from legacy_position),250000::bigint,'first update to legacy holding uses independent API');
+select is((select amount from public.review_balances(null,(select id from legacy))),200000::bigint,'original V1 receipt unchanged');
+select is((select count(*) from finance.holdings where name='Bank'),1::bigint,'legacy holding identity retained');
+select is((select count(*) from public.savings_destinations('2026-08-01') where name='Bank'),1::bigint,'updated bank remains savings destination');
+select is((select balance from finance.reserve_balances('EUR','2026-08-02') where name='Bank'),250000::bigint,'reserve reads updated bank amount');
+-- A future-valued legacy holding can be included on today's earlier date.
+select public.save_review('2027-01-01',gen_random_uuid(),'[{"name":"Future","category":"cash","currency":"EUR","amount":30000}]');
+select is((select amount from public.holding_positions('2026-08-02') where name='Future'),null::bigint,'future valuation excluded from current position');
+select is((select (public.save_holding(gen_random_uuid(),jsonb_build_object('holding_id',holding_id,'expected_entry_id',null,'expected_date_entry_id',null,'valuation_date','2026-08-02','amount',15000),'2026-08-02')->>'resulting_net')::bigint from public.holding_positions('2026-08-02') where name='Future'),265000::bigint,'can add earlier balance for known holding');
+select is((select amount from public.holding_positions('2027-01-01') where name='Future'),30000::bigint,'future recorded value preserved');
+create temporary table new_asset as select public.save_holding(gen_random_uuid(),'{"name":"New cash","category":"cash","currency":"EUR","amount":100,"valuation_date":"2026-08-02"}','2026-08-02') r;
+select is((select distinct added_holding_id from public.daily_net_worth('2026-08-02') where currency='EUR'),(select (r->>'holding_id')::uuid from new_asset),'same-day independently added holding identified');
+select public.save_holding(gen_random_uuid(),jsonb_build_object('holding_id',r->>'holding_id','expected_entry_id',r->>'entry_id','expected_date_entry_id',r->>'entry_id','valuation_date','2026-08-02','amount',200),'2026-08-02') from new_asset;
+select is((select distinct added_holding_id from public.daily_net_worth('2026-08-02') where currency='EUR'),null::uuid,'ordinary update is not marked as newly tracked');
+set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000032';
+select is((select count(*) from public.holding_positions('2026-08-01')),0::bigint,'foreign positions private');
+select throws_ok(format('select public.save_holding(gen_random_uuid(),%L,%L)',(select item from debt_close),'2026-07-02'),'P0001','Holding balance changed','foreign holding write rejected');
+select * from finish();
+rollback;

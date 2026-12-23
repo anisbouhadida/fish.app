@@ -1,0 +1,221 @@
+@let form = row().form;
+@let amountField = closing() ? 'finalAmount' : 'amount';
+@let dateField = closing() ? 'closedOn' : 'valuationDate';
+<ng-template #error let-field>
+  @if (invalid(field)) {
+    <span class="error" role="alert" [id]="'update-error-' + field">{{ message(field) }}</span>
+  }
+</ng-template>
+<form novalidate autocomplete="off" (submit)="submit($event)">
+  <fieldset class="editor" [formGroup]="form" [disabled]="saving()">
+    <legend>
+      {{ closing() ? (debt() ? 'Close liability' : 'Close asset') : 'Update balance' }} ·
+      {{ source().name }}{{ reference() ? ' · ' + reference() : '' }}
+    </legend>
+    <fieldset class="fields" [disabled]="retrying()" (input)="changed()" (change)="changed()">
+      <div class="field">
+        <label
+          >{{
+            closing()
+              ? gold()
+                ? 'Final total value'
+                : 'Final balance'
+              : debt()
+                ? 'New amount owed'
+                : gold()
+                  ? 'New total value'
+                  : source().category === 'investment'
+                    ? source().investment_holding_type === 'business'
+                      ? 'New value of your stake'
+                      : 'New total value'
+                    : 'New balance'
+          }}
+          ({{ currency() }})
+          <input
+            type="text"
+            inputmode="decimal"
+            [name]="amountField"
+            [formControlName]="amountField"
+            aria-required="true"
+            [attr.aria-invalid]="invalid(amountField) ? true : null"
+            [attr.aria-describedby]="invalid(amountField) ? 'update-error-' + amountField : null"
+          />
+        </label>
+        <ng-container
+          [ngTemplateOutlet]="error"
+          [ngTemplateOutletContext]="{ $implicit: amountField }"
+        />
+      </div>
+      <div class="field">
+        <label
+          >{{ closing() ? 'Closure date' : 'Valuation date' }}
+          <input
+            type="date"
+            [name]="dateField"
+            [formControlName]="dateField"
+            [max]="maxDate()"
+            [attr.min]="closing() ? source().valuation_date : null"
+            aria-required="true"
+            [attr.aria-invalid]="invalid(dateField) ? true : null"
+            [attr.aria-describedby]="invalid(dateField) ? 'update-error-' + dateField : null"
+          />
+        </label>
+        <ng-container
+          [ngTemplateOutlet]="error"
+          [ngTemplateOutletContext]="{ $implicit: dateField }"
+        />
+      </div>
+      @if (gold()) {
+        <div class="field">
+          <label
+            >Weight in grams (optional)
+            <input
+              type="text"
+              name="weightGrams"
+              inputmode="decimal"
+              formControlName="weightGrams"
+              [attr.aria-invalid]="invalid('weightGrams') ? true : null"
+              [attr.aria-describedby]="invalid('weightGrams') ? 'update-error-weightGrams' : null"
+            />
+          </label>
+          <ng-container
+            [ngTemplateOutlet]="error"
+            [ngTemplateOutletContext]="{ $implicit: 'weightGrams' }"
+          />
+        </div>
+      }
+      @if (!closing() && debt() && source().category !== 'current_debt') {
+        <div class="field">
+          <label
+            >Due within a year (optional)
+            <input
+              type="text"
+              name="due"
+              inputmode="decimal"
+              formControlName="due"
+              [attr.aria-invalid]="invalid('due') ? true : null"
+              [attr.aria-describedby]="invalid('due') ? 'update-error-due' : null"
+            />
+          </label>
+          <ng-container
+            [ngTemplateOutlet]="error"
+            [ngTemplateOutletContext]="{ $implicit: 'due' }"
+          />
+        </div>
+      }
+    </fieldset>
+    @if (selectedDate() && selectedDate() < date()) {
+      @if (historical.isLoading()) {
+        <p role="status">Loading balances for this date…</p>
+      } @else if (historical.error()) {
+        <p role="alert" class="error">Could not load the balances for this date.</p>
+        <button matButton type="button" (click)="historical.reload()">Retry date</button>
+      } @else if (datedReady()) {
+        <p>
+          Balance on {{ selectedDate() | date: 'd MMM y' }}:
+          {{ prior()?.amount == null ? 'No earlier balance' : money(prior()!.amount!, currency()) }}
+          @if (prior()?.valuation_date) {
+            · Valued {{ prior()!.valuation_date | date: 'd MMM y' }}
+          }
+          @if (gold() && prior()) {
+            · Weight {{ goldWeight(prior()?.weight_mg) }}
+          }
+          @if (debt() && prior()?.due != null) {
+            · Due within a year {{ money(prior()!.due!, currency()) }}
+          }
+        </p>
+        @if (!closing() && source().valuation_date && selectedDate() < source().valuation_date!) {
+          @if (source().is_closure) {
+            <p>The holding stays closed. Today's net worth will stay unchanged.</p>
+          } @else {
+            <p>Today's balance will stay {{ money(source().amount!, currency()) }}.</p>
+          }
+        }
+      }
+    }
+    @if (closing()) {
+      <p>
+        The final balance remains in history. This holding is excluded from net worth from the
+        closure date.
+      </p>
+    }
+    @if (preview(); as result) {
+      @if (result.exceeds) {
+        <p class="error" role="alert">The total exceeds the supported amount.</p>
+      } @else {
+        <dl class="preview" aria-label="Net worth preview" aria-live="polite" aria-atomic="true">
+          @if (selectedDate() !== date() && result.before !== null) {
+            <div>
+              <dt>Net worth before saving · {{ selectedDate() | date: 'd MMM y' }}</dt>
+              <dd>{{ money(result.before, currency()) }}</dd>
+            </div>
+          }
+          <div>
+            <dt>
+              Net worth after saving
+              @if (selectedDate() !== date()) {
+                · {{ selectedDate() | date: 'd MMM y' }}
+              }
+            </dt>
+            <dd>{{ money(result.after, currency()) }}</dd>
+          </div>
+          @if (result.change !== null) {
+            <div>
+              <dt>Change in net worth</dt>
+              <dd>{{ money(result.change, currency(), true) }}</dd>
+            </div>
+          }
+        </dl>
+      }
+    }
+    @if (confirmationRequired()) {
+      <label class="confirmation">
+        <input
+          type="checkbox"
+          [disabled]="retrying()"
+          [checked]="confirmed()"
+          (change)="confirm($event)"
+          [attr.aria-invalid]="attempted() && !confirmed() ? true : null"
+        />
+        {{
+          weightChanged()
+            ? 'Confirm the total value for this weight and date.'
+            : 'Confirm this unchanged balance for the selected date.'
+        }}
+        @if (attempted() && !confirmed()) {
+          <span class="error" role="alert">Confirmation required.</span>
+        }
+      </label>
+    }
+    @if (saveError()) {
+      <p class="error save-error" id="update-save-error" role="alert">{{ saveError() }}</p>
+    }
+    @if (conflict()) {
+      <p>Your typed values are kept. Check the latest balance above before continuing.</p>
+      <button matButton="outlined" class="reconcile" type="button" (click)="reconcile.emit()">
+        Refresh and review
+      </button>
+    }
+    <!-- Keep the focused field stable until the browser delivers the native click.
+       Otherwise blur validation can move a button during a press. -->
+    <div class="actions" (pointerdown)="$event.preventDefault()">
+      <button matButton="outlined" type="button" (click)="cancel.emit()">Cancel</button>
+      <button
+        matButton="filled"
+        type="submit"
+        [disabled]="cancelPending() || conflict() || (!retrying() && !datedReady())"
+        [attr.aria-describedby]="saveError() ? 'update-save-error' : null"
+      >
+        {{
+          saving()
+            ? 'Saving…'
+            : closing()
+              ? debt()
+                ? 'Close liability'
+                : 'Close asset'
+              : 'Save changes'
+        }}
+      </button>
+    </div>
+  </fieldset>
+</form>

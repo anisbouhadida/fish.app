@@ -1,3 +1,21 @@
+<ng-template #updateEditor let-pending>
+  <app-update-holding
+    [row]="pending.row"
+    [reference]="references().get(pending.row.source.holding_id)"
+    [date]="reviewDate()"
+    [positions]="positions()"
+    [saving]="saving()"
+    [saveError]="saveError()"
+    [cancelPending]="cancelPending()"
+    [conflict]="conflict()"
+    [retrying]="!!pendingSave()"
+    (retry)="retrySave()"
+    (refreshDate)="refreshDay()"
+    (cancel)="cancel()"
+    (save)="saveDraft($event)"
+    (reconcile)="rebase()"
+  />
+</ng-template>
 <header>
   <div>
     <h1 #heading appPageHeading>{{ reviewId() ? 'Saved review' : 'Review net worth' }}</h1>
@@ -8,28 +26,11 @@
         · Saved {{ saved()[0].saved_at | date: 'd MMM y, HH:mm:ss' }}
       </p>
     } @else if (!reviewId()) {
-      @if (!loading() && !loadError() && !rows().length && !unvalued().length) {
-        <p>Add the balances of what you own and owe as of the review date.</p>
-      } @else {
-        <p>Update balances or keep their previous values and dates.</p>
-      }
+      <p>Add what you own and what you owe. Update a balance whenever it changes.</p>
     }
   </div>
   @if (reviewId()) {
-    <a matButton="outlined" routerLink="/review">Start another review</a>
-  } @else {
-    <label
-      >Review date
-      <input
-        type="date"
-        name="review-date"
-        autocomplete="off"
-        [formControl]="date"
-        (change)="changeDate()"
-        [readOnly]="saving()"
-        required
-      />
-    </label>
+    <a matButton="outlined" routerLink="/review">Review net worth</a>
   }
 </header>
 @if (loading()) {
@@ -64,13 +65,13 @@
               · {{ ref }}
             }
           </strong>
-          <p>{{ categories[item.category] }}</p>
-          @if (item.institution) {
-            <p>{{ item.institution }} · {{ item.account_type }}</p>
-          }
+          <p>{{ description(item) }}</p>
         </div>
         <div class="amount">
           <strong>{{ item.currency }} {{ format(item.amount!) }}</strong>
+          @if (item.category === 'gold') {
+            <p>Weight · {{ goldWeight(item.weight_mg) }}</p>
+          }
           @if (item.is_closure) {
             <p>
               Closed {{ item.valuation_date | date: 'd MMM y' }} · Final balance excluded from
@@ -95,113 +96,98 @@
     }
   </ul>
 } @else {
-  <form
-    autocomplete="off"
-    novalidate
-    (submit)="$event.preventDefault(); submit()"
-    [attr.aria-busy]="saving()"
-  >
-    @if (submitted() && reviewErrors().length > 1) {
-      <section
-        id="review-errors"
-        tabindex="-1"
-        aria-labelledby="review-errors-heading"
-        role="region"
-      >
-        <h2 id="review-errors-heading">Correct {{ reviewErrors().length }} items before saving</h2>
-        <ul class="validation-list">
-          @for (error of reviewErrors(); track error.target) {
-            <li>
-              <a [href]="'#' + error.target" (click)="focusError($event, error.target)"
-                >{{ error.label }} — {{ error.message }}</a
-              >
-            </li>
+  @if (currentTotals().length) {
+    <section class="receipt" aria-label="Net worth">
+      @for (entry of currentTotals(); track entry.currency) {
+        <div>
+          <h2>Net worth · {{ entry.currency }}</h2>
+          <strong class="receipt-amount">{{ money(entry.totals.net, entry.currency) }}</strong>
+          @if (positionCount(entry.totals); as count) {
+            <p>Based on {{ count }}</p>
           }
-        </ul>
-      </section>
-    }
-    @let counts = progress();
-    <div class="progress" aria-live="polite">
-      {{ counts.updated }} updated or new · {{ counts.carried }} carried
-      @if (counts.closing) {
-        · {{ counts.closing }} closing
+          <p>
+            Assets {{ money(entry.totals.assets, entry.currency) }} · Liabilities
+            {{ money(entry.totals.liabilities, entry.currency) }}
+          </p>
+        </div>
       }
-    </div>
-    <fieldset
-      class="checklist"
-      [disabled]="saving()"
-      (input)="progressRevision.update(incrementProgress)"
-      (change)="progressRevision.update(incrementProgress)"
-    >
-      @if (unvalued().length) {
-        <section>
-          <h2>Holdings first valued later</h2>
-          <p>Include a holding only if you owned or owed it on this date. Enter its value then.</p>
-          @for (item of unvalued(); track item.holding_id) {
-            <button type="button" class="include" matButton (click)="include(item)">
-              Include {{ item.name }} · {{ categories[item.category] }} · {{ item.currency }}
-              @if (item.institution) {
-                · {{ item.institution }} · {{ item.account_type }}
-              }
-              @if (references().get(item.holding_id); as ref) {
-                · {{ ref }}
-              }
-            </button>
-          }
-        </section>
-      }
-      @for (section of sections(); track section.title) {
-        <section [id]="section.debt ? 'debt' : 'asset'">
-          <div class="section-heading">
-            <h2>{{ section.title }}</h2>
-            <button class="add" matButton="outlined" type="button" (click)="add(section.debt)">
-              <span aria-hidden="true">+</span> {{ section.action }}
-            </button>
-          </div>
-          @for (row of section.rows; track row; let i = $index) {
-            <app-holding-row
-              [row]="row"
-              [reference]="row.source ? references().get(row.source.holding_id) : undefined"
-              [debt]="section.debt"
-              [index]="i"
-              [ambiguous]="duplicateNames().has(row.form.controls.name.value.trim())"
-              [date]="reviewDate()"
-              [closureConflict]="
-                closureErrors().length === 1 && closureErrors()[0].row === row ? saveError() : ''
-              "
-              (closureChanged)="clearSaveError()"
-              (remove)="remove(row, section.debt)"
-              (summaryRequested)="summary.focus()"
-              (edited)="progressRevision.update(incrementProgress)"
-            />
-          } @empty {
-            <p>{{ section.empty }}</p>
-          }
-        </section>
-      }
-    </fieldset>
-    @if (saveError() && closureErrors().length !== 1) {
-      <div id="review-save-error" tabindex="-1" role="alert">
-        {{ saveError() }}
-        @if (closureErrors().length > 1) {
-          Check these closure dates.
-          <ul class="validation-list">
-            @for (item of closureErrors(); track item.row) {
-              <li>
-                <a [href]="'#' + item.target" (click)="focusError($event, item.target)">{{
-                  item.label
-                }}</a>
-              </li>
-            }
-          </ul>
-        }
+    </section>
+  }
+  <p class="save-status" role="status">{{ status() }}</p>
+  @for (section of sections(); track section.title) {
+    <section [id]="section.debt ? 'debt' : 'asset'">
+      <div class="section-heading">
+        <h2>{{ section.title }}</h2>
+        <button
+          class="add"
+          matButton="outlined"
+          type="button"
+          [disabled]="!!draft() || saving()"
+          [hidden]="draft()?.debt === section.debt && !draft()?.row?.source"
+          (click)="add(section.debt)"
+        >
+          <span aria-hidden="true">+</span> {{ section.action }}
+        </button>
       </div>
-    }
-    <footer #summary tabindex="-1">
-      <p>{{ rows().length }} {{ rows().length === 1 ? 'item' : 'items' }} in this review</p>
-      <button matButton="filled" type="submit" [disabled]="saving() || !rows().length">
-        {{ saving() ? 'Saving…' : 'Save review' }}
-      </button>
-    </footer>
-  </form>
+      @for (item of section.rows; track item.holding_id) {
+        <app-holding-row
+          [id]="'holding-' + item.holding_id"
+          [holding]="item"
+          [reference]="references().get(item.holding_id)"
+          [disabled]="!!draft() || saving()"
+          (update)="edit(item, false, $event)"
+          (close)="edit(item, true, 'close')"
+        />
+        @if (draft(); as pending) {
+          @if (pending.row.source?.holding_id === item.holding_id) {
+            <ng-container
+              [ngTemplateOutlet]="updateEditor"
+              [ngTemplateOutletContext]="{ $implicit: pending }"
+            />
+          }
+        }
+      } @empty {
+        @if (draft()?.debt !== section.debt) {
+          <p>{{ section.empty }}</p>
+        }
+      }
+      @if (draft(); as pending) {
+        @if (!pending.row.source && pending.debt === section.debt) {
+          <app-new-holding
+            [row]="pending.row"
+            [retrying]="!!pendingSave()"
+            [debt]="pending.debt"
+            [date]="reviewDate()"
+            [saving]="saving()"
+            [saveError]="saveError()"
+            [cancelPending]="cancelPending()"
+            (cancel)="cancel()"
+            (save)="saveNew()"
+          />
+        }
+      }
+    </section>
+  }
+  @if (closed().length) {
+    <section aria-labelledby="closed-holdings">
+      <h2 id="closed-holdings">Closed holdings</h2>
+      @for (item of closed(); track item.holding_id) {
+        <app-holding-row
+          [id]="'holding-' + item.holding_id"
+          [holding]="item"
+          [reference]="references().get(item.holding_id)"
+          [disabled]="!!draft() || saving()"
+          (update)="edit(item, false, $event)"
+        />
+        @if (draft(); as pending) {
+          @if (pending.row.source?.holding_id === item.holding_id) {
+            <ng-container
+              [ngTemplateOutlet]="updateEditor"
+              [ngTemplateOutletContext]="{ $implicit: pending }"
+            />
+          }
+        }
+      }
+    </section>
+  }
 }

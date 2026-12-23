@@ -11,18 +11,22 @@ import { ReviewService, ReviewValidationError } from './review-service';
 describe('Review route', () => {
   const session = signal<object | null>(null);
   const load = vi.fn();
-  const save = vi.fn();
+  const saveHolding = vi.fn();
+  const cancelHolding = vi.fn();
   beforeEach(() => {
     session.set(null);
     load.mockReset().mockResolvedValue([]);
-    save.mockReset();
+    saveHolding.mockReset();
+    cancelHolding.mockReset();
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
         { provide: Auth, useValue: { session, ready: Promise.resolve(), configured: true } },
       ],
     }).overrideComponent(Review, {
-      set: { providers: [{ provide: ReviewService, useValue: { load, save } }] },
+      set: {
+        providers: [{ provide: ReviewService, useValue: { load, saveHolding, cancelHolding } }],
+      },
     });
   });
   it('protects a deep link', async () => {
@@ -74,7 +78,7 @@ describe('Review route', () => {
     const page = harness.routeNativeElement!;
     page.querySelector<HTMLButtonElement>('#asset button')!.click();
     await harness.fixture.whenStable();
-    page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    page.querySelector<HTMLButtonElement>('app-new-holding .actions button:last-child')!.click();
     await harness.fixture.whenStable();
     expect(page.querySelector('[role=alert]')?.textContent).toContain('Enter a name');
     const name = page.querySelector<HTMLInputElement>('[formcontrolname=name]')!;
@@ -85,173 +89,147 @@ describe('Review route', () => {
     );
   });
 
-  it('protects edited reviews on route, saved-link, date and browser unload changes', async () => {
+  it('opens the new editor at Type without adding a holding and cancels independently', async () => {
     session.set({ user: { id: 'a' } });
-    vi.spyOn(TestBed.inject(HistoryService), 'load').mockResolvedValue([]);
-    load.mockResolvedValue([
-      { category: 'cash', amount: 100, currency: 'EUR', name: 'Wallet', entry_id: 'e' },
-    ]);
     const harness = await RouterTestingHarness.create('/review');
     await harness.fixture.whenStable();
     const page = harness.routeNativeElement!;
-    const amount = page.querySelector<HTMLInputElement>('[formcontrolname=amount]')!;
-    amount.value = '125';
-    amount.dispatchEvent(new Event('input'));
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    try {
-      const unload = new Event('beforeunload', { cancelable: true });
-      expect(window.dispatchEvent(unload)).toBe(false);
-      await harness.navigateByUrl('/');
-      await harness.navigateByUrl('/review?saved=old');
-      expect(TestBed.inject(Router).url).toBe('/review');
-      expect(amount.value).toBe('125');
-      expect(load).toHaveBeenCalledTimes(1);
-      expect(confirm).toHaveBeenCalledTimes(2);
-      const date = page.querySelector<HTMLInputElement>('input[type=date]')!;
-      const original = date.value;
-      date.value = '2025-01-01';
-      date.dispatchEvent(new Event('input'));
-      date.dispatchEvent(new Event('change'));
-      expect(date.value).toBe(original);
-      confirm.mockReturnValue(true);
-      await harness.navigateByUrl('/');
-      expect(TestBed.inject(Router).url).toBe('/');
-      expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
-    } finally {
-      confirm.mockRestore();
-    }
-  });
-  it('keeps backdated namesakes identifiable before and after including one', async () => {
-    session.set({ user: { id: 'a' } });
-    const account = {
-      category: 'bank',
-      name: 'Joint',
-      account_type: 'Savings',
-      currency: 'EUR',
-      amount: null,
-    };
-    load.mockResolvedValue(
-      ['North', 'South'].map((institution) => ({
-        ...account,
-        institution,
-        holding_id: institution + '-account',
-      })),
-    );
-    const harness = await RouterTestingHarness.create('/review');
-    await harness.fixture.whenStable();
-    const page = harness.routeNativeElement!;
-    const choices = page.querySelectorAll<HTMLButtonElement>('.include');
-    expect(choices[0].textContent).toContain('North');
-    expect(choices[1].textContent).toContain('South');
-    choices[1].click();
-    await harness.fixture.whenStable();
-    expect(page.querySelector('.primary-row')?.textContent).toContain('South');
-    expect(page.querySelector('.include')?.textContent).toContain('North');
-    expect(document.activeElement).toBe(page.querySelector('input[name=amount]'));
-  });
-
-  it('starts each new row at the required amount before the Details fields', async () => {
-    session.set({ user: { id: 'a' } });
-    const harness = await RouterTestingHarness.create('/review');
-    await harness.fixture.whenStable();
     for (const section of ['asset', 'debt', 'asset']) {
-      const group = harness.routeNativeElement!.querySelector('#' + section)!;
+      const group = page.querySelector('#' + section)!;
       group.querySelector<HTMLButtonElement>('.add')!.click();
       await harness.fixture.whenStable();
-      const row = group.querySelector('app-holding-row:last-of-type')!;
-      expect(document.activeElement).toBe(row.querySelector('input[name=amount]'));
-      expect(row.querySelector('details')!.open).toBe(true);
+      const editor = group.querySelector('app-new-holding')!;
+      expect(document.activeElement).toBe(editor.querySelector('select[name=category]'));
+      expect(page.querySelector('app-holding-row')).toBeNull();
+      const type = editor.querySelector<HTMLSelectElement>('select[name=category]')!;
+      type.dispatchEvent(new Event('blur'));
+      await harness.fixture.whenStable();
+      expect(editor.querySelector('[role=alert]')).toBeNull();
+      editor.querySelector<HTMLButtonElement>('.actions button:first-child')!.click();
+      await harness.fixture.whenStable();
+      expect(group.querySelector('app-new-holding')).toBeNull();
+      expect(document.activeElement).toBe(group.querySelector('.add'));
     }
+    expect(saveHolding).not.toHaveBeenCalled();
   });
 
-  it('links multiple invalid rows from a focused error summary', async () => {
+  it('keeps field focus through pointer press and submits only on activation', async () => {
+    const { harness, page, editor, fill } = await openWallet();
+    await fill('amount', '');
+    const amount = editor.querySelector<HTMLInputElement>('input[name=amount]')!;
+    const cancel = editor.querySelector<HTMLButtonElement>('.actions button:first-child')!;
+    amount.focus();
+    expect(
+      cancel.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true })),
+    ).toBe(false);
+    await harness.fixture.whenStable();
+    expect(document.activeElement).toBe(amount);
+    expect(editor.querySelector('#update-error-amount')).toBeNull();
+    expect(saveHolding).not.toHaveBeenCalled();
+    cancel.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('app-update-holding')).toBeNull();
+    expect(document.activeElement).toBe(page.querySelector('.update'));
+  });
+
+  it('saves an explicit zero cash balance independently and retries the same request', async () => {
     session.set({ user: { id: 'a' } });
+    saveHolding
+      .mockRejectedValueOnce(new Error('Response lost'))
+      .mockResolvedValueOnce({ holding_id: 'wallet', previous_net: null, resulting_net: 0 });
     const harness = await RouterTestingHarness.create('/review');
     await harness.fixture.whenStable();
     const page = harness.routeNativeElement!;
-    page.querySelector<HTMLButtonElement>('#asset button')!.click();
+    page.querySelector<HTMLButtonElement>('#asset .add')!.click();
     await harness.fixture.whenStable();
-    page.querySelector<HTMLButtonElement>('#debt button')!.click();
+    const editor = page.querySelector('app-new-holding')!;
+    for (const [name, value] of [
+      ['name', 'Wallet'],
+      ['amount', '0'],
+    ]) {
+      const input = editor.querySelector<HTMLInputElement>(`input[name=${name}]`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    const button = editor.querySelector<HTMLButtonElement>('.actions button:last-child')!;
+    button.click();
     await harness.fixture.whenStable();
-    page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
-    await harness.fixture.whenStable();
-    const summary = page.querySelector('#review-errors')!;
-    expect(document.activeElement).toBe(summary);
-    const link = summary.querySelectorAll<HTMLAnchorElement>('a')[1];
-    link.click();
-    expect(document.activeElement).toBe(page.querySelector(link.getAttribute('href')!));
-  });
-
-  it('ignores a slow response for the previous review date', async () => {
-    session.set({ user: { email: 'demo@example.test' } });
-    let finishPrevious!: (rows: unknown[]) => void;
-    load.mockReturnValueOnce(new Promise<unknown[]>((resolve) => (finishPrevious = resolve)));
-    const harness = await RouterTestingHarness.create('/review');
-    const page = harness.routeNativeElement!;
-    const date = page.querySelector<HTMLInputElement>('input[type=date]')!;
-    date.value = '2025-01-01';
-    date.dispatchEvent(new Event('input'));
-    date.dispatchEvent(new Event('change'));
-    await harness.fixture.whenStable();
-    finishPrevious([{ name: 'Later account', amount: 100, category: 'cash' }]);
-    await harness.fixture.whenStable();
-    expect(load).toHaveBeenLastCalledWith('2025-01-01', undefined);
-    expect(page.textContent).not.toContain('Later account');
-  });
-  it('updates the carried count on confirmation and reveals hidden valuation errors', async () => {
-    session.set({ user: { id: 'a' } });
+    expect(page.querySelector('#new-save-error')?.textContent).toContain('Retry');
     load.mockResolvedValue([
       {
+        holding_id: 'wallet',
         category: 'cash',
-        amount: 100,
         currency: 'EUR',
         name: 'Wallet',
-        entry_id: 'e',
-        valuation_date: '2025-01-01',
+        amount: 0,
+        due: null,
+        entry_id: 'entry',
+        valuation_date: '2026-12-23',
       },
     ]);
-    const harness = await RouterTestingHarness.create('/review');
+    button.click();
     await harness.fixture.whenStable();
-    const page = harness.routeNativeElement!;
-    expect(page.querySelector('.progress')?.textContent).toContain('1 carried');
-    page.querySelector<HTMLButtonElement>('.confirm')!.click();
-    await harness.fixture.whenStable();
-    expect(page.querySelector('.progress')?.textContent).toContain('1 updated');
-    const date = page.querySelector<HTMLInputElement>('input[name=valuationDate]')!;
-    date.value = '2999-01-01';
-    date.dispatchEvent(new Event('input', { bubbles: true }));
-    await harness.fixture.whenStable();
-    const details = date.closest('details')!;
-    expect(details.open).toBe(false);
-    page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
-    await harness.fixture.whenStable();
-    expect(details.open).toBe(true);
-    expect(document.activeElement).toBe(date);
-    expect(save).not.toHaveBeenCalled();
+    expect(saveHolding).toHaveBeenCalledTimes(2);
+    expect(saveHolding.mock.calls[0]).toEqual(saveHolding.mock.calls[1]);
+    expect(saveHolding.mock.calls[0][1]).toMatchObject({
+      name: 'Wallet',
+      amount: 0,
+      currency: 'EUR',
+    });
+    expect(page.querySelector('app-new-holding')).toBeNull();
+    expect(page.querySelector('app-holding-row')?.textContent).toContain('Wallet');
+    expect(page.querySelector('.receipt-amount')?.textContent).toContain('EUR 0.00');
+    expect(TestBed.inject(Router).url).toBe('/review');
   });
 
-  it('allows a confirmed save to open its snapshot without discarding the draft', async () => {
+  it('reconciles a possibly committed asset when cancelling after a lost response', async () => {
     session.set({ user: { id: 'a' } });
-    const row = { category: 'cash', amount: 100, currency: 'EUR', name: 'Wallet', entry_id: 'e' };
-    load.mockResolvedValue([row]);
-    save.mockResolvedValue('saved-id');
+    saveHolding.mockRejectedValueOnce(new Error('Response lost'));
+    cancelHolding
+      .mockRejectedValueOnce(new Error('Offline'))
+      .mockResolvedValueOnce({ holding_id: 'cash', previous_net: null, resulting_net: 1200 });
     const harness = await RouterTestingHarness.create('/review');
     await harness.fixture.whenStable();
     const page = harness.routeNativeElement!;
-    const amount = page.querySelector<HTMLInputElement>('[formcontrolname=amount]')!;
-    amount.value = '125';
-    amount.dispatchEvent(new Event('input'));
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    try {
-      page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
-      await harness.fixture.whenStable();
-      expect(TestBed.inject(Router).url).toBe('/review?saved=saved-id');
-      expect(confirm).not.toHaveBeenCalled();
-      expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
-    } finally {
-      confirm.mockRestore();
+    page.querySelector<HTMLButtonElement>('#asset .add')!.click();
+    await harness.fixture.whenStable();
+    const editor = page.querySelector('app-new-holding')!;
+    for (const [name, value] of [
+      ['name', 'Cash'],
+      ['amount', '12'],
+    ]) {
+      const input = editor.querySelector<HTMLInputElement>(`input[name=${name}]`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
     }
+    editor.querySelector<HTMLButtonElement>('.actions button:last-child')!.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('#new-save-error')).not.toBeNull();
+    load.mockResolvedValue([
+      {
+        holding_id: 'cash',
+        category: 'cash',
+        currency: 'EUR',
+        name: 'Cash',
+        amount: 1200,
+        due: null,
+        entry_id: 'entry',
+        valuation_date: '2026-12-23',
+      },
+    ]);
+    editor.querySelector<HTMLButtonElement>('.actions button:first-child')!.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('app-new-holding')).not.toBeNull();
+    expect(page.querySelector('#new-save-error')).not.toBeNull();
+    editor.querySelector<HTMLButtonElement>('.actions button:first-child')!.click();
+    await harness.fixture.whenStable();
+    expect(cancelHolding.mock.calls[0]).toEqual(cancelHolding.mock.calls[1]);
+    expect(page.querySelector('app-new-holding')).toBeNull();
+    expect(page.querySelector('.receipt-amount')?.textContent).toContain('EUR 12.00');
+    expect(saveHolding).toHaveBeenCalledOnce();
+    expect(page.textContent).toContain('Cash was already saved');
   });
+
   it('clears the checklist on session loss', async () => {
     session.set({ user: { email: 'demo@example.test' } });
     const harness = await RouterTestingHarness.create('/review');
@@ -271,109 +249,734 @@ describe('Review route', () => {
     await harness.fixture.whenStable();
     session.set({ user: { id: 'b' } });
     await harness.fixture.whenStable();
-    expect(harness.routeNativeElement?.querySelector('app-holding-row')).toBeNull();
+    expect(harness.routeNativeElement?.querySelector('app-new-holding')).toBeNull();
     expect(load).toHaveBeenCalledTimes(2);
   });
 
-  it('blocks navigation during a save and still clears private state on session loss', async () => {
-    const history = vi.spyOn(TestBed.inject(HistoryService), 'load').mockResolvedValue([]);
+  const wallet = {
+    holding_id: 'wallet',
+    category: 'cash',
+    currency: 'EUR',
+    name: 'Wallet',
+    amount: 100000,
+    due: null,
+    entry_id: 'first',
+    valuation_date: '2025-01-01',
+    is_closure: false,
+  };
+  async function openWallet(holding = wallet) {
     session.set({ user: { id: 'a' } });
-    load.mockResolvedValue([
-      { category: 'cash', amount: 100, currency: 'EUR', name: 'Wallet', entry_id: 'e' },
-    ]);
-    let finish!: (id: string) => void;
-    save.mockReturnValueOnce(new Promise<string>((resolve) => (finish = resolve)));
+    load.mockResolvedValue([holding]);
     const harness = await RouterTestingHarness.create('/review');
     await harness.fixture.whenStable();
-    harness.routeNativeElement!.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
-    expect(save).toHaveBeenCalledOnce();
-    expect(save).toHaveBeenCalledWith(expect.any(String), expect.any(Array), ['e']);
-    await harness.navigateByUrl('/');
+    const page = harness.routeNativeElement!;
+    page.querySelector<HTMLButtonElement>('.update')!.click();
     await harness.fixture.whenStable();
-    expect(TestBed.inject(Router).url).toBe('/review');
-    expect(history).not.toHaveBeenCalled();
+    const editor = page.querySelector('app-update-holding')!;
+    const fill = async (name: string, value: string) => {
+      const field = editor.querySelector<HTMLInputElement>('input[name=' + name + ']')!;
+      field.value = value;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+      await harness.fixture.whenStable();
+    };
+    const submit = async () => {
+      editor.querySelector<HTMLButtonElement>('.actions button:last-child')!.click();
+      await harness.fixture.whenStable();
+    };
+    return { harness, page, editor, fill, submit };
+  }
+
+  it('refreshes an idle review before opening an editor on the next day', async () => {
+    vi.setSystemTime(new Date(2026, 11, 23, 23, 59));
+    try {
+      const { harness, page } = await openWallet();
+      page
+        .querySelector<HTMLButtonElement>('app-update-holding .actions button:first-child')!
+        .click();
+      await harness.fixture.whenStable();
+      vi.setSystemTime(new Date(2026, 11, 24, 0, 1));
+      load.mockResolvedValue([{ ...wallet, entry_id: 'tomorrow', amount: 150000 }]);
+      page.querySelector<HTMLButtonElement>('.update')!.click();
+      await harness.fixture.whenStable();
+      expect(load).toHaveBeenLastCalledWith('2026-12-24', undefined);
+      expect(page.querySelector<HTMLInputElement>('input[name=amount]')!.value).toBe('1500.00');
+      expect(page.querySelector<HTMLInputElement>('input[name=valuationDate]')!.value).toBe(
+        '2026-12-24',
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('refreshes a draft across midnight without sending an unreviewed save', async () => {
+    vi.setSystemTime(new Date(2026, 11, 23, 23, 59));
+    try {
+      const { page, fill, submit } = await openWallet();
+      await fill('amount', '1200');
+      vi.setSystemTime(new Date(2026, 11, 24, 0, 1));
+      await submit();
+      expect(saveHolding).not.toHaveBeenCalled();
+      expect(page.querySelector<HTMLInputElement>('input[name=valuationDate]')!.value).toBe(
+        '2026-12-24',
+      );
+      expect(page.querySelector<HTMLInputElement>('input[name=amount]')!.value).toBe('1200');
+      saveHolding.mockResolvedValue({
+        holding_id: 'wallet',
+        entry_id: 'second',
+        previous_net: 100000,
+        resulting_net: 120000,
+        affects_current: true,
+      });
+      await submit();
+      expect(saveHolding.mock.calls[0][0]).toBe('2026-12-24');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('preserves an explicit historical date and typed value when another tab saves across midnight', async () => {
+    vi.setSystemTime(new Date(2026, 11, 23, 23, 59));
+    try {
+      const { harness, page, fill, submit } = await openWallet();
+      await fill('valuationDate', '2026-12-22');
+      await fill('amount', '1200');
+      vi.setSystemTime(new Date(2026, 11, 24, 0, 1));
+      const current = {
+        ...wallet,
+        entry_id: 'tomorrow',
+        amount: 150000,
+        valuation_date: '2026-12-24',
+      };
+      load.mockImplementation((date: string) =>
+        Promise.resolve([date === '2026-12-24' ? current : wallet]),
+      );
+      await submit();
+      expect(saveHolding).not.toHaveBeenCalled();
+      expect(page.querySelector('.receipt-amount')?.textContent).toContain('1,500.00');
+      page.querySelector<HTMLButtonElement>('.reconcile')!.click();
+      await harness.fixture.whenStable();
+      expect(page.querySelector<HTMLInputElement>('input[name=amount]')!.value).toBe('1200');
+      expect(page.querySelector<HTMLInputElement>('input[name=valuationDate]')!.value).toBe(
+        '2026-12-22',
+      );
+      saveHolding.mockResolvedValue({
+        holding_id: 'wallet',
+        entry_id: 'earlier',
+        previous_net: 150000,
+        resulting_net: 150000,
+        affects_current: false,
+      });
+      await submit();
+      expect(saveHolding.mock.calls[0][1]).toMatchObject({
+        expected_entry_id: 'tomorrow',
+        expected_date_entry_id: 'first',
+        valuation_date: '2026-12-22',
+        amount: 120000,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('retries an uncertain request across midnight with its original intent and fresh as-of date', async () => {
+    vi.setSystemTime(new Date(2026, 11, 23, 23, 59));
+    try {
+      const { fill, submit } = await openWallet();
+      await fill('amount', '1200');
+      saveHolding.mockRejectedValueOnce(new Error('Connection lost'));
+      await submit();
+      vi.setSystemTime(new Date(2026, 11, 24, 0, 1));
+      saveHolding.mockResolvedValue({
+        holding_id: 'wallet',
+        entry_id: 'saved',
+        previous_net: 100000,
+        resulting_net: 120000,
+        affects_current: true,
+      });
+      await submit();
+      expect(saveHolding.mock.calls[1]).toEqual([
+        '2026-12-24',
+        ...saveHolding.mock.calls[0].slice(1),
+      ]);
+      expect(load).toHaveBeenLastCalledWith('2026-12-24');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('refreshes a rejected new asset across midnight before accepting the correction', async () => {
+    vi.setSystemTime(new Date(2026, 11, 23, 23, 59));
+    try {
+      const { harness, page } = await openWallet();
+      page
+        .querySelector<HTMLButtonElement>('app-update-holding .actions button:first-child')!
+        .click();
+      await harness.fixture.whenStable();
+      page.querySelector<HTMLButtonElement>('#asset .add')!.click();
+      await harness.fixture.whenStable();
+      const editor = page.querySelector('app-new-holding')!;
+      const fill = (name: string, value: string) => {
+        const field = editor.querySelector<HTMLInputElement>('input[name=' + name + ']')!;
+        field.value = value;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      const save = editor.querySelector<HTMLButtonElement>('.actions button:last-child')!;
+      fill('name', 'Cash');
+      fill('amount', '90071992547409.91');
+      saveHolding.mockRejectedValueOnce(
+        new ReviewValidationError('The total exceeds the supported amount.'),
+      );
+      save.click();
+      await harness.fixture.whenStable();
+      vi.setSystemTime(new Date(2026, 11, 24, 0, 1));
+      window.dispatchEvent(new Event('focus'));
+      await harness.fixture.whenStable();
+      expect(editor.querySelector<HTMLInputElement>('input[name=valuationDate]')!.value).toBe(
+        '2026-12-24',
+      );
+      expect(editor.textContent).toContain('The day changed');
+      fill('amount', '45');
+      saveHolding.mockResolvedValue({ holding_id: 'cash', affects_current: true });
+      save.click();
+      await harness.fixture.whenStable();
+      expect(saveHolding.mock.calls[1][1]).toMatchObject({
+        name: 'Cash',
+        amount: 4500,
+        valuation_date: '2026-12-24',
+      });
+      expect(saveHolding.mock.calls[1][2]).not.toBe(saveHolding.mock.calls[0][2]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('refreshes the editor when a rejection arrives after midnight', async () => {
+    vi.setSystemTime(new Date(2026, 11, 23, 23, 59));
+    try {
+      const { harness, editor, fill } = await openWallet();
+      await fill('amount', '1200');
+      let reject!: (error: Error) => void;
+      saveHolding.mockReturnValueOnce(new Promise((_, fail) => (reject = fail)));
+      editor.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+      vi.setSystemTime(new Date(2026, 11, 24, 0, 1));
+      reject(new ReviewValidationError('Check the amount.'));
+      await harness.fixture.whenStable();
+      expect(editor.querySelector<HTMLInputElement>('input[name=valuationDate]')!.value).toBe(
+        '2026-12-24',
+      );
+      expect(editor.querySelector<HTMLInputElement>('input[name=amount]')!.value).toBe('1200');
+      expect(editor.textContent).toContain('The day changed');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps a chosen historical date after rejection and refreshes before retrying', async () => {
+    vi.setSystemTime(new Date(2026, 11, 23, 23, 59));
+    try {
+      const { editor, fill, submit } = await openWallet();
+      await fill('valuationDate', '2026-12-22');
+      await fill('amount', '1200');
+      saveHolding.mockRejectedValueOnce(new ReviewValidationError('Check the amount.'));
+      await submit();
+      vi.setSystemTime(new Date(2026, 11, 24, 0, 1));
+      await submit();
+      expect(saveHolding).toHaveBeenCalledOnce();
+      expect(editor.querySelector<HTMLInputElement>('input[name=valuationDate]')!.value).toBe(
+        '2026-12-22',
+      );
+      expect(editor.querySelector<HTMLInputElement>('input[name=amount]')!.value).toBe('1200');
+      saveHolding.mockResolvedValue({ holding_id: 'wallet', affects_current: false });
+      await submit();
+      expect(saveHolding.mock.calls[1][1]).toMatchObject({
+        valuation_date: '2026-12-22',
+        amount: 120000,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('allows correcting a rejected closure after the month changes', async () => {
+    vi.setSystemTime(new Date(2026, 10, 30, 23, 59));
+    try {
+      const { harness, page } = await openWallet();
+      page
+        .querySelector<HTMLButtonElement>('app-update-holding .actions button:first-child')!
+        .click();
+      await harness.fixture.whenStable();
+      page.querySelector<HTMLDetailsElement>('app-holding-row details')!.open = true;
+      page.querySelector<HTMLButtonElement>('.close')!.click();
+      await harness.fixture.whenStable();
+      const editor = page.querySelector('app-update-holding')!;
+      const final = editor.querySelector<HTMLInputElement>('input[name=finalAmount]')!;
+      final.value = '0';
+      final.dispatchEvent(new Event('input', { bubbles: true }));
+      saveHolding.mockRejectedValueOnce(
+        new ReviewValidationError('Closure conflicts with savings activity', 'closure'),
+      );
+      editor.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+      await harness.fixture.whenStable();
+      vi.setSystemTime(new Date(2026, 11, 1, 0, 1));
+      window.dispatchEvent(new Event('focus'));
+      await harness.fixture.whenStable();
+      expect(editor.querySelector<HTMLInputElement>('input[name=closedOn]')!.max).toBe(
+        '2026-12-01',
+      );
+      expect(editor.querySelector<HTMLInputElement>('input[name=closedOn]')!.value).toBe(
+        '2026-12-01',
+      );
+      expect(final.value).toBe('0');
+      saveHolding.mockResolvedValue({ holding_id: 'wallet', affects_current: true });
+      editor.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+      await harness.fixture.whenStable();
+      expect(saveHolding.mock.calls[1][1]).toMatchObject({
+        is_closure: true,
+        valuation_date: '2026-12-01',
+        amount: 0,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the original retry intent when the write succeeds but the refresh fails', async () => {
+    vi.setSystemTime(new Date(2026, 11, 23, 23, 59));
+    try {
+      const { editor, fill, submit } = await openWallet();
+      await fill('amount', '1500');
+      saveHolding.mockResolvedValue({ holding_id: 'wallet', affects_current: true });
+      load.mockRejectedValueOnce(new Error('Refresh lost'));
+      await submit();
+      expect(
+        editor.querySelector<HTMLInputElement>('input[name=amount]')!.matches(':disabled'),
+      ).toBe(true);
+      vi.setSystemTime(new Date(2026, 11, 24, 0, 1));
+      await submit();
+      expect(saveHolding.mock.calls[1]).toEqual([
+        '2026-12-24',
+        ...saveHolding.mock.calls[0].slice(1),
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('distinguishes an absent earlier currency total from a recorded zero', async () => {
+    const { editor, fill } = await openWallet();
+    load.mockResolvedValueOnce([{ ...wallet, holding_id: 'dzd', currency: 'DZD', amount: 0 }]);
+    await fill('valuationDate', '2024-06-01');
+    expect(editor.querySelector('.preview')?.textContent).not.toContain('Change in net worth');
+    expect(editor.querySelector('.preview')?.textContent).not.toContain('Net worth before saving');
+    load.mockResolvedValueOnce([{ ...wallet, amount: 0 }]);
+    await fill('valuationDate', '2024-06-02');
+    expect(editor.querySelector('.preview')?.textContent).toContain('EUR 0.00');
+    expect(editor.querySelector('.preview')?.textContent).toContain('+EUR 1,000.00');
+  });
+
+  it('restores focus to the amount and closure actions when cancelling', async () => {
+    const { harness, page } = await openWallet();
+    const cancel = async () => {
+      page
+        .querySelector<HTMLButtonElement>('app-update-holding .actions button:first-child')!
+        .click();
+      await harness.fixture.whenStable();
+    };
+    await cancel();
+    page.querySelector<HTMLButtonElement>('.amount-button')!.click();
+    await harness.fixture.whenStable();
+    await cancel();
+    expect(document.activeElement).toBe(page.querySelector('.amount-button'));
+    page.querySelector<HTMLDetailsElement>('app-holding-row details')!.open = true;
+    page.querySelector<HTMLButtonElement>('app-holding-row .close')!.click();
+    await harness.fixture.whenStable();
+    await cancel();
+    expect(document.activeElement).toBe(page.querySelector('app-holding-row .close'));
+  });
+
+  it('distinguishes namesakes in the editor and save status', async () => {
+    const first = { ...wallet, holding_id: 'aaaaaaaa-aaaa' };
+    const second = { ...wallet, holding_id: 'bbbbbbbb-bbbb', entry_id: 'second' };
+    session.set({ user: { id: 'a' } });
+    load.mockResolvedValue([first, second]);
+    const harness = await RouterTestingHarness.create('/review');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    page.querySelector<HTMLButtonElement>('#holding-bbbbbbbb-bbbb .update')!.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('app-update-holding legend')?.textContent).toContain(
+      'Wallet · bbbbbbbb',
+    );
+    const amount = page.querySelector<HTMLInputElement>('app-update-holding input[name=amount]')!;
+    amount.value = '1200';
+    amount.dispatchEvent(new Event('input', { bubbles: true }));
+    saveHolding.mockResolvedValue({
+      holding_id: second.holding_id,
+      entry_id: 'changed',
+      previous_net: 200000,
+      resulting_net: 220000,
+      affects_current: true,
+    });
+    page.querySelector<HTMLButtonElement>('app-update-holding button[type=submit]')!.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('.save-status')?.textContent).toContain('Wallet · bbbbbbbb saved.');
+  });
+
+  it('restores the earlier correction action within a closed liability', async () => {
+    const closed = {
+      ...wallet,
+      category: 'long_term_debt',
+      amount: 0,
+      is_closure: true,
+      valuation_date: '2026-05-01',
+    };
+    session.set({ user: { id: 'a' } });
+    load.mockResolvedValue([closed]);
+    const harness = await RouterTestingHarness.create('/review');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    page.querySelector<HTMLDetailsElement>('app-holding-row details')!.open = true;
+    page.querySelector<HTMLButtonElement>('.correct')!.click();
+    await harness.fixture.whenStable();
+    page
+      .querySelector<HTMLButtonElement>('app-update-holding .actions button:first-child')!
+      .click();
+    await harness.fixture.whenStable();
+    expect(document.activeElement).toBe(page.querySelector('.correct'));
+  });
+
+  it('updates just the selected balance and shows the preview before saving', async () => {
+    const { page, editor, fill, submit } = await openWallet();
+    expect(page.querySelector('.receipt-amount')?.textContent).toContain('1,000.00');
+    expect(document.activeElement?.getAttribute('name')).toBe('amount');
+    await fill('amount', '1500');
+    expect(editor.querySelector('.preview')?.textContent).toContain('EUR 1,500.00');
+    expect(editor.querySelector('.preview')?.textContent).toContain('+EUR 500.00');
+    expect(page.querySelector('.receipt-amount')?.textContent).toContain('1,000.00');
+    load.mockResolvedValue([{ ...wallet, amount: 150000, entry_id: 'second' }]);
+    saveHolding.mockResolvedValue({
+      holding_id: 'wallet',
+      entry_id: 'second',
+      previous_net: 100000,
+      resulting_net: 150000,
+      affects_current: true,
+    });
+    await submit();
+    expect(saveHolding).toHaveBeenCalledOnce();
+    expect(saveHolding.mock.calls[0][1]).toMatchObject({
+      holding_id: 'wallet',
+      expected_entry_id: 'first',
+      expected_date_entry_id: 'first',
+      amount: 150000,
+    });
+    expect(page.querySelector('.receipt-amount')?.textContent).toContain('1,500.00');
+    expect(page.querySelector('app-update-holding')).toBeNull();
+    expect(document.activeElement).toBe(page.querySelector('.update'));
+    expect(page.textContent).not.toContain('Save review');
+  });
+
+  it('requires confirmation for unchanged balances and lets Cancel discard only the edit', async () => {
+    const { page, editor, fill, submit, harness } = await openWallet();
+    await submit();
+    expect(saveHolding).not.toHaveBeenCalled();
+    const checkbox = editor.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+    expect(checkbox.getAttribute('aria-invalid')).toBe('true');
+    checkbox.click();
+    await harness.fixture.whenStable();
+    expect(checkbox.checked).toBe(true);
+    await fill('amount', '1500');
+    editor.querySelector<HTMLButtonElement>('.actions button:first-child')!.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('.receipt-amount')?.textContent).toContain('1,000.00');
+    expect(page.querySelector('app-update-holding')).toBeNull();
+    expect(saveHolding).not.toHaveBeenCalled();
+  });
+
+  it('loads earlier values, keeps today unchanged, and saves with both expected versions', async () => {
+    const { editor, page, fill, submit } = await openWallet();
+    load.mockResolvedValueOnce([
+      { ...wallet, entry_id: 'earlier', amount: 80000, valuation_date: '2024-01-01' },
+    ]);
+    await fill('valuationDate', '2024-06-01');
+    await fill('amount', '900');
+    expect(editor.textContent).toContain('EUR 800.00');
+    expect(editor.textContent).toContain('EUR 900.00');
+    expect(editor.textContent).toContain('+EUR 100.00');
+    expect(editor.textContent).toContain("Today's balance will stay EUR 1,000.00");
+    saveHolding.mockResolvedValue({
+      holding_id: 'wallet',
+      entry_id: 'historical',
+      previous_net: 100000,
+      resulting_net: 100000,
+      affects_current: false,
+    });
+    await submit();
+    expect(saveHolding.mock.calls[0][1]).toMatchObject({
+      expected_entry_id: 'first',
+      expected_date_entry_id: 'earlier',
+      valuation_date: '2024-06-01',
+      amount: 90000,
+    });
+    expect(page.textContent).toContain('Earlier balance saved');
+  });
+
+  it('prefills dated gold weight, requires value confirmation and preserves the current position', async () => {
+    const gold = { ...wallet, category: 'gold', name: 'Gold', weight_mg: 20000 };
+    const { harness, page, editor, fill, submit } = await openWallet(gold);
+    const weight = editor.querySelector<HTMLInputElement>('input[name=weightGrams]')!;
+    expect(weight.value).toBe('20');
+    load.mockResolvedValueOnce([
+      {
+        ...gold,
+        entry_id: 'earlier',
+        amount: 80000,
+        valuation_date: '2024-01-01',
+        weight_mg: 31103,
+      },
+    ]);
+    await fill('valuationDate', '2024-06-01');
+    expect(weight.value).toBe('31.103');
+    await fill('weightGrams', '25,001');
+    await fill('amount', '900');
+    await submit();
+    expect(saveHolding).not.toHaveBeenCalled();
+    expect(editor.textContent).toContain('Confirm the total value for this weight and date.');
+    editor.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+    await harness.fixture.whenStable();
+    saveHolding.mockResolvedValue({
+      holding_id: gold.holding_id,
+      entry_id: 'historical',
+      previous_net: 100000,
+      resulting_net: 100000,
+      affects_current: false,
+    });
+    await submit();
+    expect(saveHolding.mock.calls[0][1]).toMatchObject({
+      expected_entry_id: 'first',
+      expected_date_entry_id: 'earlier',
+      valuation_date: '2024-06-01',
+      amount: 90000,
+      weight_mg: 25001,
+      confirmed_weight: true,
+    });
+    expect(page.querySelector('app-holding-row')?.textContent).toContain('Weight · 20 g');
+  });
+
+  it('shows a stale balance and retains the typed amount until the user refreshes and reviews', async () => {
+    const { harness, page, editor, fill, submit } = await openWallet();
+    await fill('amount', '1500');
+    const refreshed = { ...wallet, entry_id: 'newer', amount: 125000 };
+    load.mockResolvedValue([refreshed]);
+    saveHolding.mockRejectedValueOnce(new ReviewValidationError('This holding changed.', 'stale'));
+    await submit();
+    expect(page.querySelector('.receipt-amount')?.textContent).toContain('1,250.00');
+    expect(editor.querySelector<HTMLInputElement>('input[name=amount]')?.value).toBe('1500');
+    expect(editor.querySelector<HTMLButtonElement>('button[type=submit]')?.disabled).toBe(true);
+    editor.querySelector<HTMLButtonElement>('.reconcile')!.click();
+    await harness.fixture.whenStable();
+    expect(editor.querySelector<HTMLInputElement>('input[name=amount]')?.value).toBe('1500');
+    expect(editor.querySelector('.preview')?.textContent).toContain('+EUR 250.00');
+    saveHolding.mockResolvedValue({
+      holding_id: 'wallet',
+      entry_id: 'latest',
+      previous_net: 125000,
+      resulting_net: 150000,
+      affects_current: true,
+    });
+    load.mockResolvedValue([{ ...refreshed, amount: 150000 }]);
+    await submit();
+    expect(saveHolding.mock.calls[1][1]).toMatchObject({
+      expected_entry_id: 'newer',
+      expected_date_entry_id: 'newer',
+      amount: 150000,
+    });
+    expect(saveHolding.mock.calls[1][2]).not.toBe(saveHolding.mock.calls[0][2]);
+  });
+
+  it('protects an open editor during navigation and unload and clears state after sign-out', async () => {
+    const { harness, page, fill } = await openWallet();
+    await fill('amount', '1500');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    try {
+      expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
+      await harness.navigateByUrl('/');
+      expect(TestBed.inject(Router).url).toBe('/review');
+      await harness.navigateByUrl('/review?saved=old');
+      expect(TestBed.inject(Router).url).toBe('/review');
+      expect(page.querySelector<HTMLInputElement>('input[name=amount]')?.value).toBe('1500');
+      session.set(null);
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/sign-in');
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
+  it('closes an asset independently and retains its final balance and a zero net worth', async () => {
+    const { harness, page } = await openWallet();
+    page
+      .querySelector<HTMLButtonElement>('app-update-holding .actions button:first-child')!
+      .click();
+    await harness.fixture.whenStable();
+    page.querySelector<HTMLDetailsElement>('app-holding-row details')!.open = true;
+    page.querySelector<HTMLButtonElement>('button[aria-label="Close asset Wallet"]')!.click();
+    await harness.fixture.whenStable();
+    const final = page.querySelector<HTMLInputElement>('input[name=finalAmount]')!;
+    final.value = '75';
+    final.dispatchEvent(new Event('input', { bubbles: true }));
+    await harness.fixture.whenStable();
+    expect(page.querySelector('.preview')?.textContent).toContain('−EUR 1,000.00');
+    saveHolding.mockResolvedValue({
+      holding_id: 'wallet',
+      entry_id: 'closed',
+      previous_net: 100000,
+      resulting_net: 0,
+      affects_current: true,
+    });
+    load.mockResolvedValue([{ ...wallet, amount: 7500, is_closure: true, entry_id: 'closed' }]);
+    page.querySelector<HTMLButtonElement>('app-update-holding button[type=submit]')!.click();
+    await harness.fixture.whenStable();
+    expect(saveHolding.mock.calls[0][1]).toMatchObject({
+      holding_id: 'wallet',
+      amount: 7500,
+      is_closure: true,
+      due: null,
+    });
+    expect(page.querySelector('.receipt-amount')?.textContent).toContain('EUR 0.00');
+    expect(page.textContent).toContain('Closed holdings');
+    expect(page.textContent).toContain('EUR 75.00');
+  });
+  it('saves an explicitly confirmed unchanged balance with its date', async () => {
+    const { harness, page, editor, submit } = await openWallet();
+    editor.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+    await harness.fixture.whenStable();
+    saveHolding.mockResolvedValue({
+      holding_id: 'wallet',
+      entry_id: 'confirmed',
+      previous_net: 100000,
+      resulting_net: 100000,
+      affects_current: true,
+    });
+    await submit();
+    expect(saveHolding.mock.calls[0][1]).toMatchObject({
+      confirmed_unchanged: true,
+      amount: 100000,
+      expected_entry_id: 'first',
+    });
+    expect(page.querySelector('app-update-holding')).toBeNull();
+  });
+
+  it('keeps one update request when a response is lost and prevents double submission', async () => {
+    const { harness, page, editor, fill, submit } = await openWallet();
+    await fill('amount', '1500');
+    let fail!: (reason: Error) => void;
+    saveHolding.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    const button = editor.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    button.click();
+    button.click();
+    expect(saveHolding).toHaveBeenCalledOnce();
+    fail(new Error('Response lost'));
+    await harness.fixture.whenStable();
+    expect(editor.querySelector('input[name=amount]')).not.toBeNull();
+    saveHolding.mockResolvedValue({
+      holding_id: 'wallet',
+      entry_id: 'updated',
+      previous_net: 100000,
+      resulting_net: 150000,
+      affects_current: true,
+    });
+    load.mockResolvedValue([{ ...wallet, amount: 150000, entry_id: 'updated' }]);
+    await submit();
+    expect(saveHolding.mock.calls[0]).toEqual(saveHolding.mock.calls[1]);
+    expect(page.querySelector('.receipt-amount')?.textContent).toContain('1,500.00');
+  });
+
+  it('shows a concurrent closure and cannot reopen it with a stale edit', async () => {
+    const { harness, page, editor, fill, submit } = await openWallet();
+    await fill('amount', '1500');
+    const closed = { ...wallet, entry_id: 'closure', is_closure: true, amount: 0 };
+    load.mockResolvedValue([closed]);
+    saveHolding.mockRejectedValueOnce(new ReviewValidationError('This holding changed.', 'stale'));
+    await submit();
+    expect(page.querySelector('.receipt-amount')?.textContent).toContain('EUR 0.00');
+    expect(editor.querySelector<HTMLInputElement>('input[name=amount]')?.value).toBe('1500');
+    editor.querySelector<HTMLButtonElement>('.reconcile')!.click();
+    await harness.fixture.whenStable();
+    expect(editor.textContent).toContain('This holding is closed');
+    expect(editor.querySelector<HTMLButtonElement>('button[type=submit]')?.disabled).toBe(true);
+    cancelHolding.mockResolvedValue(null);
+    editor.querySelector<HTMLButtonElement>('.actions button:first-child')!.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('app-update-holding')).toBeNull();
+    expect(page.textContent).toContain('Closed holdings');
+  });
+
+  it('allows a dated correction of a closed holding, preserving the final value', async () => {
+    session.set({ user: { id: 'a' } });
+    const closed = {
+      ...wallet,
+      entry_id: 'closure',
+      is_closure: true,
+      amount: 5000,
+      valuation_date: '2026-06-01',
+    };
+    load.mockImplementation((date: string) =>
+      Promise.resolve(date === '2026-05-31' ? [{ ...wallet, entry_id: 'first' }] : [closed]),
+    );
+    const harness = await RouterTestingHarness.create('/review');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    page.querySelector<HTMLButtonElement>('.correct')!.click();
+    await harness.fixture.whenStable();
+    const editor = page.querySelector('app-update-holding')!;
+    expect(editor.querySelector<HTMLInputElement>('input[name=valuationDate]')?.value).toBe(
+      '2026-05-31',
+    );
+    expect(editor.querySelector<HTMLInputElement>('input[name=amount]')?.value).toBe('');
+    expect(editor.textContent).toContain('holding stays closed');
+    const input = editor.querySelector<HTMLInputElement>('input[name=amount]')!;
+    input.value = '900';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await harness.fixture.whenStable();
+    saveHolding.mockResolvedValue({
+      holding_id: 'wallet',
+      entry_id: 'earlier',
+      previous_net: 0,
+      resulting_net: 0,
+      affects_current: false,
+    });
+    editor.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await harness.fixture.whenStable();
+    expect(saveHolding.mock.calls[0][1]).toMatchObject({
+      expected_entry_id: 'closure',
+      expected_date_entry_id: 'first',
+      amount: 90000,
+      valuation_date: '2026-05-31',
+    });
+    expect(page.querySelector('.receipt-amount')?.textContent).toContain('EUR 0.00');
+    expect(page.textContent).toContain('EUR 50.00');
+  });
+
+  it('clears a pending update on session loss and ignores its late response', async () => {
+    const { harness, fill, editor } = await openWallet();
+    await fill('amount', '1500');
+    let finish!: (outcome: object) => void;
+    saveHolding.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    editor.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    expect(saveHolding).toHaveBeenCalledOnce();
     session.set(null);
     await harness.fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/sign-in');
-    finish('saved');
-    await Promise.resolve();
+    finish({
+      holding_id: 'wallet',
+      entry_id: 'updated',
+      previous_net: 100000,
+      resulting_net: 150000,
+      affects_current: true,
+    });
     await harness.fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/sign-in');
-  });
-
-  it('points to the rejected closure date and retains the balance for correction', async () => {
-    session.set({ user: { id: 'a' } });
-    load.mockResolvedValue([
-      {
-        category: 'cash',
-        currency: 'EUR',
-        name: 'Wallet',
-        amount: 500,
-        entry_id: 'e',
-        holding_id: 'h',
-        valuation_date: '2025-02-01',
-      },
-    ]);
-    const harness = await RouterTestingHarness.create('/review');
-    await harness.fixture.whenStable();
-    const page = harness.routeNativeElement!;
-    Array.from(page.querySelectorAll('button'))
-      .find((b) => b.textContent.includes('Close asset'))!
-      .click();
-    await harness.fixture.whenStable();
-    const balance = page.querySelector<HTMLInputElement>('[formcontrolname=finalAmount]')!;
-    balance.value = '0';
-    balance.dispatchEvent(new Event('input'));
-    save.mockRejectedValueOnce(new ReviewValidationError('Check the closure date.', 'closure'));
-    page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
-    await harness.fixture.whenStable();
-    const field = page.querySelector<HTMLInputElement>('[formcontrolname=closedOn]')!;
-    expect(document.activeElement).toBe(field);
-    expect(field.getAttribute('aria-invalid')).toBe('true');
-    expect(document.getElementById(field.getAttribute('aria-describedby')!)?.textContent).toContain(
-      'Check the closure date',
-    );
-    expect(balance.value).toBe('0');
-    field.value = '2025-06-01';
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    await harness.fixture.whenStable();
-    expect(field.getAttribute('aria-invalid')).not.toBe('true');
-  });
-
-  it('lists every possible closure when the server does not identify the conflicting holding', async () => {
-    session.set({ user: { id: 'a' } });
-    load.mockResolvedValue(
-      ['A', 'B'].map((id) => ({
-        category: 'cash',
-        currency: 'EUR',
-        name: 'Wallet',
-        amount: 500,
-        entry_id: id,
-        holding_id: id,
-        valuation_date: '2025-02-01',
-      })),
-    );
-    const harness = await RouterTestingHarness.create('/review');
-    await harness.fixture.whenStable();
-    const page = harness.routeNativeElement!;
-    for (const row of page.querySelectorAll('app-holding-row')) {
-      Array.from(row.querySelectorAll('button'))
-        .find((b) => b.textContent.includes('Close asset'))!
-        .click();
-      await harness.fixture.whenStable();
-      const balance = row.querySelector<HTMLInputElement>('[formcontrolname=finalAmount]')!;
-      balance.value = '0';
-      balance.dispatchEvent(new Event('input'));
-    }
-    save.mockRejectedValueOnce(new ReviewValidationError('Check the closure date.', 'closure'));
-    page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
-    await harness.fixture.whenStable();
-    const summary = page.querySelector('#review-save-error')!;
-    expect(document.activeElement).toBe(summary);
-    const links = summary.querySelectorAll('a');
-    expect(links).toHaveLength(2);
-    expect(links[0].textContent).not.toBe(links[1].textContent);
-    links[1].click();
-    expect(document.activeElement).toBe(page.querySelectorAll('[formcontrolname=closedOn]')[1]);
+    expect(harness.routeNativeElement?.textContent).not.toContain('Wallet');
   });
 });

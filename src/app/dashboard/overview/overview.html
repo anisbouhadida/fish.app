@@ -19,26 +19,43 @@
       }
     </div>
     @if (history.isLoading()) {
-      <p class="answer-loading" role="status">Loading saved reviews…</p>
+      <p class="answer-loading" role="status">Loading net worth…</p>
     } @else if (history.error()) {
-      <p role="alert">Could not load your saved reviews.</p>
+      <p role="alert">Could not load your net worth.</p>
       <button matButton="outlined" type="button" (click)="heading.focus(); history.reload()">
         Retry
       </button>
     } @else if (latest(); as point) {
       @if (point.totals; as totals) {
         <div aria-live="polite" aria-atomic="true">
-          <p class="answer-label">Reviewed {{ point.snapshot.date | date: 'd MMM y' }}</p>
+          <p class="answer-label">
+            {{ point.snapshot.daily ? 'As of' : 'Reviewed' }}
+            {{ point.snapshot.date | date: 'd MMM y' }}
+          </p>
           <strong class="headline"
             ><span>{{ currency() }}</span> {{ money(totals.net, null) }}</strong
           >
-          @if (point.change; as change) {
+          @if (positionCount(totals); as count) {
+            <p>Based on {{ count }}</p>
+          }
+          @if (lastUpdate() !== null) {
+            <p class="change">
+              <strong>{{ money(lastUpdate()!, currency(), true) }}</strong> since last update
+            </p>
+          } @else if (!point.snapshot.lastSave && point.change; as change) {
             <p class="change">
               <strong>{{ money(change.net, currency(), true) }}</strong> since
               {{ change.from | date: 'd MMM y' }}
             </p>
+          } @else if (point.snapshot.lastSave && point.snapshot.lastSave.previous === null) {
+            <p class="change">No earlier comparison for the last update.</p>
+          } @else if (currentDiffers()) {
+            <p class="change">Current balances include changes since the saved positions.</p>
           } @else {
-            <p class="change">First review in {{ currency() }} · No earlier comparison</p>
+            <p class="change">
+              {{ point.snapshot.daily ? 'First recorded position' : 'First review' }} in
+              {{ currency() }} · No earlier comparison
+            </p>
           }
         </div>
       }
@@ -50,7 +67,7 @@
             : 'Start your first review.'
         }}
       </p>
-      <p>Add what you own and owe to see your net worth on the review date.</p>
+      <p>Add what you own and owe to see your net worth.</p>
     }
     <a matButton="filled" routerLink="/review">{{
       latest() || history.isLoading() || history.error() ? 'Review net worth' : 'Start review'
@@ -198,7 +215,7 @@
             <dd>{{ money(totals.assets, unit) }}</dd>
             @if (point.change; as change) {
               <dd class="difference">
-                {{ money(change.assets, unit, true) }} since previous review
+                {{ money(change.assets, unit, true) }} since previous position
               </dd>
             }
           </div>
@@ -207,36 +224,40 @@
             <dd>{{ money(totals.liabilities, unit) }}</dd>
             @if (point.change; as change) {
               <dd class="difference">
-                {{ money(change.liabilities, unit, true) }} since previous review
+                {{ money(change.liabilities, unit, true) }} since previous position
               </dd>
             }
           </div>
         </dl>
         @if (point.added.length) {
           <p class="added">
-            New since last review ·
+            Newly tracked ·
             @for (item of point.added; track item.holding_id; let last = $last) {
-              {{ item.name }} ({{ money(item.amount, unit) }}){{ last ? '' : ',' }}
+              {{ item.name }}
+              @if (references(point.snapshot.items).get(item.holding_id); as ref) {
+                · {{ ref }}
+              }
+              ({{ money(item.amount, unit) }}){{ last ? '' : ',' }}
             }
           </p>
         }
         @defer (on viewport) {
-          <app-finance-chart [currency]="unit" [points]="points()" />
+          <app-finance-chart [currency]="unit" [points]="chartPoints()" />
         } @placeholder {
           <p class="chart-placeholder" role="status">Loading chart…</p>
         } @error {
-          <p>Chart unavailable. See the review history below.</p>
+          <p>Chart unavailable. See the net worth history below.</p>
         }
       </section>
       <app-breakdown class="panel" [totals]="totals" [currency]="unit" [added]="point.added" />
     </div>
     <section class="panel history" aria-labelledby="history-heading">
-      <h2 id="history-heading">Review history · {{ unit }}</h2>
-      <div class="scroll" tabindex="0" role="region" aria-label="Saved amounts by review date">
+      <h2 id="history-heading">Net worth history · {{ unit }}</h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="Saved amounts by date">
         <table role="table" aria-labelledby="history-heading">
           <thead role="rowgroup">
             <tr role="row">
-              <th role="columnheader" scope="col">Review date</th>
+              <th role="columnheader" scope="col">Date</th>
               <th class="wide-only" role="columnheader" scope="col">Assets</th>
               <th class="wide-only" role="columnheader" scope="col">Liabilities</th>
               <th role="columnheader" scope="col">Net worth</th>
@@ -249,12 +270,37 @@
               @let label = (row.snapshot.date | date: 'd MMM y') + row.suffix;
               <tr role="row">
                 <th role="rowheader" scope="row">
-                  <a
-                    class="standalone-link"
-                    routerLink="/review"
-                    [queryParams]="{ saved: row.snapshot.id }"
-                    >{{ label }}</a
-                  >
+                  @if (row.snapshot.daily) {
+                    {{ label }}
+                  } @else {
+                    <a
+                      class="standalone-link"
+                      routerLink="/review"
+                      [queryParams]="{ saved: row.snapshot.id }"
+                      >{{ label }}</a
+                    >
+                  }
+                  @if (row.snapshot.daily) {
+                    <details>
+                      <summary [attr.aria-label]="'Holdings for ' + label">Holdings</summary>
+                      @let refs = references(row.snapshot.items);
+                      @for (item of row.snapshot.items; track item.holding_id) {
+                        <p>
+                          {{ item.name }}
+                          @if (refs.get(item.holding_id); as ref) {
+                            · {{ ref }}
+                          }
+                          · {{ item.category in debts ? 'Liability' : 'Asset' }} ·
+                          {{ description(item) }} · {{ money(item.amount, unit) }} ·
+                          @if (item.category === 'gold') {
+                            Weight {{ goldWeight(item.weight_mg) }} ·
+                          }
+                          {{ item.valuation_date | date: 'd MMM y'
+                          }}{{ item.is_closure ? ' · Closed' : '' }}
+                        </p>
+                      }
+                    </details>
+                  }
                   <small class="wide-only"
                     >Saved {{ row.snapshot.savedAt | date: 'd MMM y, HH:mm:ss' }}</small
                   >
@@ -266,7 +312,7 @@
                     <strong>{{ money(values.net, unit) }}</strong>
                   </td>
                   <td role="cell" data-label="Change">
-                    {{ row.change ? money(row.change.net, unit, true) : 'First review' }}
+                    {{ row.change ? money(row.change.net, unit, true) : 'First recorded position' }}
                   </td>
                   <td role="cell" class="history-details narrow-only">
                     <details>
@@ -291,4 +337,21 @@
       </div>
     </section>
   }
+}
+
+@if (previousReceipts().length) {
+  <section class="panel history" aria-label="Earlier saved receipts">
+    <details>
+      <summary>Saved review receipts</summary>
+      @for (receipt of previousReceipts(); track receipt.snapshot.id) {
+        @let snapshot = receipt.snapshot;
+        <p>
+          <a routerLink="/review" [queryParams]="{ saved: snapshot.id }"
+            >{{ snapshot.date | date: 'd MMM y' }}{{ receipt.suffix }} ·
+            {{ snapshot.savedAt | date: 'HH:mm:ss' }}</a
+          >
+        </p>
+      }
+    </details>
+  </section>
 }

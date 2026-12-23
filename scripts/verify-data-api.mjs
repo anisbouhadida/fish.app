@@ -91,7 +91,39 @@ try {
     p_portions: [{ holding_id: id, amount: 250000 }],
   };
   await rpc(owner, 'save_emergency_fund', fund);
+  const holding = {
+    p_today: month,
+    p_request_id: uuid(),
+    p_item: {
+      name: 'Wallet DZD',
+      category: 'cash',
+      currency: 'DZD',
+      amount: 0,
+      valuation_date: month,
+    },
+  };
+  const outcome = await rpc(owner, 'save_holding', holding);
+  assert.deepEqual(await rpc(owner, 'save_holding', holding), outcome);
+  assert.deepEqual(
+    await rpc(owner, 'cancel_holding_save', { p_request_id: holding.p_request_id }),
+    outcome,
+  );
+  assert.equal(
+    await rpc(other, 'cancel_holding_save', { p_request_id: holding.p_request_id }),
+    null,
+  );
+  const cancelled = { ...holding, p_request_id: uuid() };
+  assert.equal(
+    await rpc(owner, 'cancel_holding_save', { p_request_id: cancelled.p_request_id }),
+    null,
+  );
+  assert.equal(
+    (await owner.rpc('save_holding', cancelled)).error?.message,
+    'Holding save cancelled',
+  );
   const reads = {
+    daily_net_worth: { p_today: month },
+    holding_positions: { p_date: month },
     review_balances: { p_date: month, p_review_id: reviewId },
     review_history: {},
     balance_history: { p_holding_id: id },
@@ -102,6 +134,8 @@ try {
     get_emergency_fund: { p_currency: 'EUR', p_month: month },
   };
   const writes = {
+    save_holding: holding,
+    cancel_holding_save: { p_request_id: holding.p_request_id },
     save_review: review,
     save_budget: plan,
     save_budget_actuals: actuals,
@@ -129,7 +163,11 @@ try {
   }
   for (const [name, args] of Object.entries(reads)) {
     const rows = await rpc(owner, name, args);
-    assert.equal(rows.length, 1, name);
+    assert.equal(
+      rows.length,
+      ['savings_destinations', 'holding_positions'].includes(name) ? 2 : 1,
+      name,
+    );
     const foreign = await rpc(other, name, args);
     if (name === 'get_emergency_fund') {
       assert.equal(rows[0].holdings[0].reserved, 250000);
@@ -142,6 +180,20 @@ try {
   await rpc(other, 'save_budget', { ...plan, p_lines: [{ ...allocation, id: uuid() }] });
   const [own] = await rpc(other, 'get_budget', { p_month: month });
   const attempts = [
+    [
+      'save_holding',
+      {
+        ...holding,
+        p_request_id: uuid(),
+        p_item: {
+          holding_id: outcome.holding_id,
+          expected_entry_id: outcome.entry_id,
+          expected_date_entry_id: outcome.entry_id,
+          valuation_date: month,
+          amount: 10,
+        },
+      },
+    ],
     ['save_review', { ...review, p_items: [{ holding_id: id, amount: 1 }] }],
     ['save_budget', { ...plan, p_request: uuid(), p_version: 1 }],
     ['save_budget_actuals', actuals],
@@ -163,10 +215,136 @@ try {
   assert.equal((await rpc(owner, 'review_history'))[0].amount, 400000);
   assert.equal((await rpc(owner, 'savings_activity', reads.savings_activity)).length, 1);
   assert.equal((await rpc(owner, 'get_emergency_fund', reads.get_emergency_fund))[0].version, 1);
+  const structuredBank = {
+    p_today: month,
+    p_request_id: uuid(),
+    p_item: {
+      name: 'Checking',
+      category: 'bank',
+      currency: 'EUR',
+      amount: 120000,
+      valuation_date: month,
+      institution: 'Example Bank',
+      bank_account_type: 'checking',
+    },
+  };
+  const bankOutcome = await rpc(owner, 'save_holding', structuredBank);
+  const account = {
+    p_today: month,
+    p_request_id: uuid(),
+    p_item: {
+      name: 'Portfolio',
+      category: 'investment',
+      currency: 'EUR',
+      amount: 500000,
+      valuation_date: month,
+      institution: 'Example Broker',
+      investment_holding_type: 'account',
+    },
+  };
+  const accountOutcome = await rpc(owner, 'save_holding', account);
+  assert.deepEqual(await rpc(owner, 'save_holding', account), accountOutcome);
+  assert.equal(
+    (
+      await owner.rpc('save_holding', {
+        ...structuredBank,
+        p_request_id: uuid(),
+        p_item: { ...structuredBank.p_item, bank_account_type: 'investment_account' },
+      })
+    ).error?.message,
+    'Invalid bank account details',
+  );
+  const classified = await rpc(owner, 'holding_positions', { p_date: month });
+  const bankPosition = classified.find((row) => row.holding_id === bankOutcome.holding_id);
+  assert.equal(bankPosition.bank_account_type, 'checking');
+  assert.equal(bankPosition.account_type, 'Checking account (current account)');
+  const accountPosition = classified.find((row) => row.holding_id === accountOutcome.holding_id);
+  assert.equal(accountPosition.investment_holding_type, 'account');
+  assert.equal(accountPosition.institution, 'Example Broker');
+  assert.equal(
+    (await rpc(owner, 'savings_destinations', { p_month: month })).find(
+      (row) => row.holding_id === accountOutcome.holding_id,
+    ).investment_holding_type,
+    'account',
+  );
+  const reserve = (await rpc(owner, 'get_emergency_fund', reads.get_emergency_fund))[0].holdings;
+  assert.ok(reserve.some((row) => row.holding_id === bankOutcome.holding_id));
+  assert.ok(!reserve.some((row) => row.holding_id === accountOutcome.holding_id));
+  assert.equal(
+    (
+      await owner.rpc('save_emergency_fund', {
+        ...fund,
+        p_version: 1,
+        p_request: uuid(),
+        p_portions: [{ holding_id: accountOutcome.holding_id, amount: 100 }],
+      })
+    ).error?.message,
+    'Invalid reserve portion',
+  );
+  await rpc(owner, 'save_savings_entry', {
+    ...savings,
+    p_id: uuid(),
+    p_holding_id: accountOutcome.holding_id,
+    p_amount: 500,
+  });
+  const investmentActivity = (await rpc(owner, 'savings_activity', reads.savings_activity)).find(
+    (row) => row.holding_id === accountOutcome.holding_id,
+  );
+  assert.equal(investmentActivity.investment_holding_type, 'account');
+  assert.equal(
+    (await rpc(owner, 'balance_history', { p_holding_id: accountOutcome.holding_id })).length,
+    1,
+  );
+  const gold = {
+    p_request_id: uuid(),
+    p_today: month,
+    p_item: {
+      name: 'Dated gold',
+      category: 'gold',
+      currency: 'EUR',
+      amount: 210000,
+      weight_mg: 31103,
+      valuation_date: month,
+    },
+  };
+  const goldCreated = await rpc(owner, 'save_holding', gold);
+  const goldUpdate = {
+    p_request_id: uuid(),
+    p_today: month,
+    p_item: {
+      holding_id: goldCreated.holding_id,
+      expected_entry_id: goldCreated.entry_id,
+      expected_date_entry_id: goldCreated.entry_id,
+      valuation_date: month,
+      amount: 160000,
+      weight_mg: 20000,
+      confirmed_weight: true,
+    },
+  };
+  const goldUpdated = await rpc(owner, 'save_holding', goldUpdate);
+  assert.deepEqual(await rpc(owner, 'save_holding', goldUpdate), goldUpdated);
+  assert.equal(
+    (await rpc(owner, 'holding_positions', { p_date: month })).find(
+      (row) => row.holding_id === goldCreated.holding_id,
+    ).weight_mg,
+    20000,
+  );
+  assert.deepEqual(
+    (await rpc(owner, 'balance_history', { p_holding_id: goldCreated.holding_id })).map(
+      (row) => row.weight_mg,
+    ),
+    [20000, 31103],
+  );
+  assert.deepEqual(
+    await rpc(other, 'balance_history', { p_holding_id: goldCreated.holding_id }),
+    [],
+  );
+  assert.deepEqual(await rpc(other, 'holding_positions', { p_date: month }), []);
+  assert.deepEqual(await rpc(other, 'savings_destinations', { p_month: month }), []);
   await owner.auth.signOut();
   assert.equal((await owner.rpc('review_history')).error?.code, '42501');
   console.log(
-    'Local sign-up settings, private schema, all 13 RPCs, cross-owner references and sign-out passed.',
+    'Local sign-up settings, private schema, all 17 RPCs, cross-owner references and sign-out passed.',
   );
 } finally {
   for (const id of users) {
@@ -178,6 +356,7 @@ try {
       'budget_lines',
       'monthly_budgets',
       'review_items',
+      'holding_saves',
       'balance_entries',
       'reviews',
       'holdings',

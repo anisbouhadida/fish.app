@@ -11,7 +11,7 @@ import { ReviewService } from './review/review-service';
 
 describe('Navigation between editors', () => {
   it.each([
-    ['/review', '/budget', '[formcontrolname=amount]'],
+    ['/review', '/budget', 'input[name=amount]'],
     ['/budget', '/review', '#expected'],
   ])('protects edits made in %s while %s downloads', async (from, to, selector) => {
     const account = {
@@ -38,6 +38,10 @@ describe('Navigation between editors', () => {
       });
     const harness = await RouterTestingHarness.create(from);
     await harness.fixture.whenStable();
+    if (from === '/review') {
+      harness.routeNativeElement!.querySelector<HTMLButtonElement>('.update')!.click();
+      await harness.fixture.whenStable();
+    }
     const input = harness.routeNativeElement!.querySelector<HTMLInputElement>(selector)!;
     const router = TestBed.inject(Router);
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { SupabaseClient } from '../shared/supabase-client';
-import { ReviewService, ReviewValidationError } from './review-service';
+import { ReviewService } from './review-service';
 
 describe('ReviewService', () => {
   const rpc = vi.fn();
@@ -11,17 +11,22 @@ describe('ReviewService', () => {
     });
   });
 
-  it('retries the same draft with the original request ID', async () => {
+  it('retries an individual save with the original outcome and request ID', async () => {
     const service = TestBed.inject(ReviewService);
-    const items = [{ name: 'Cash', currency: 'EUR', category: 'cash', amount: 0 }] as const;
+    const item = { name: 'Cash', currency: 'EUR', category: 'cash', amount: 0 } as const;
+    const outcome = {
+      holding_id: 'cash',
+      entry_id: 'entry',
+      previous_net: null,
+      resulting_net: 0,
+      affects_current: true,
+    };
     rpc
       .mockRejectedValueOnce(new Error('Response lost'))
-      .mockResolvedValue({ data: 'saved', error: null });
-    await expect(service.save('2026-03-01', [...items])).rejects.toThrow();
-    await expect(service.save('2026-03-01', [...items])).resolves.toBe('saved');
+      .mockResolvedValue({ data: outcome, error: null });
+    await expect(service.saveHolding('2026-03-01', item, 'request')).rejects.toThrow();
+    await expect(service.saveHolding('2026-03-01', item, 'request')).resolves.toEqual(outcome);
     expect(rpc.mock.calls[0]).toEqual(rpc.mock.calls[1]);
-    await service.save('2026-03-01', [{ ...items[0], amount: 1 }]);
-    expect(rpc.mock.calls[2][1].p_request_id).not.toEqual(rpc.mock.calls[0][1].p_request_id);
   });
 
   it('rejects unsafe amounts returned by the API', async () => {
@@ -51,23 +56,42 @@ describe('ReviewService', () => {
     expect(range.mock.calls[1][0]).toBe(1);
   });
 
-  it('distinguishes an outdated carried balance from a transient failure', async () => {
-    rpc.mockResolvedValue({
-      error: { message: 'Carried balance has changed. Reload the review.' },
-    });
-    await expect(
-      TestBed.inject(ReviewService).save('2026-03-01', [
-        { holding_id: 'account', entry_id: 'old' },
-      ]),
-    ).rejects.toThrow(ReviewValidationError);
-  });
-
-  it('sends the original entry versions on an edited closure and maps a stale checklist', async () => {
-    rpc.mockResolvedValue({ error: { message: 'Checklist changed. Reload the review.' } });
+  it('sends both expected entry versions and maps a stale balance', async () => {
+    rpc.mockResolvedValue({ error: { message: 'Holding balance changed' } });
     const service = TestBed.inject(ReviewService);
-    const items = [{ holding_id: 'loan', amount: 0, is_closure: true }];
-    await expect(service.save('2026-01-01', items, ['old'])).rejects.toThrow(ReviewValidationError);
-    expect(rpc.mock.calls[0][1]).toMatchObject({ p_expected_entries: ['old'], p_items: items });
+    const item = {
+      holding_id: 'loan',
+      amount: 0,
+      is_closure: true,
+      expected_entry_id: 'old',
+      expected_date_entry_id: 'earlier',
+    };
+    await expect(service.saveHolding('2026-01-01', item, 'request')).rejects.toMatchObject({
+      field: 'stale',
+    });
+    expect(rpc.mock.calls[0][1]).toMatchObject({ p_item: item, p_request_id: 'request' });
+  });
+  it('distinguishes server rejection from an uncertain or already committed request', async () => {
+    const service = TestBed.inject(ReviewService);
+    const item = { name: 'Cash', amount: 0 } as const;
+    for (const failure of [
+      { message: 'Invalid holding valuation', code: 'P0001' },
+      { message: 'constraint rejected the value', code: '23514' },
+    ]) {
+      rpc.mockResolvedValueOnce({ error: failure });
+      await expect(service.saveHolding('2026-12-23', item, 'request')).rejects.toMatchObject({
+        message: 'Check the holding details and valuation, then save again.',
+      });
+    }
+    rpc.mockResolvedValueOnce({
+      error: { message: 'Request ID already used for a different holding' },
+    });
+    await expect(service.saveHolding('2026-12-23', item, 'request')).rejects.toMatchObject({
+      field: 'request',
+    });
+    const transport = { message: 'Connection lost', code: '' };
+    rpc.mockResolvedValueOnce({ error: transport });
+    await expect(service.saveHolding('2026-12-23', item, 'request')).rejects.toBe(transport);
   });
 
   it('distinguishes the first history entry from a previous zero', async () => {

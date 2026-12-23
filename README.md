@@ -42,19 +42,21 @@ The production build is a static Angular SPA in `dist/fish-app/browser`. The Clo
 
 ## Dated balance reviews
 
-Sign in and choose **Review net worth**. Select a date before editing, add assets and liabilities, then choose **Save review**. The saved page has a reloadable link. On a subsequent review, untouched amounts retain their valuation dates. Choose **Confirm for this review** to record an unchanged amount with a fresh date.
+Open **Review** and choose **Add asset** or **Add liability**. Enter the full balance, currency and valuation date. Choose **Save asset** or **Save liability** to include it in net worth immediately. You can leave after any save. **Cancel** discards the open edit.
 
-Select **Close asset** or **Close liability** on an existing holding to record a final balance and closure date. Repaid liabilities require a final zero. The closing review keeps the final amount for reference and excludes it from net worth. Record any transferred proceeds in the receiving account. Drafts before the closure date still show the holding. Saved reviews remain unchanged.
+Select a saved amount or **Update**, enter the complete replacement balance, check the preview and choose **Save changes**. For example, replacing €1,000 with €1,500 adds €500 to net worth. Confirm an unchanged balance to record a new date. Other holdings keep their amounts and dates. For an earlier correction, check the figures for that date. A later valuation takes precedence.
 
-Choose **Balance history** on an active or saved holding to see all recorded updates, including effective dates, save times, and previous and new amounts. Carrying a balance leaves its original entry intact.
+- Choose an account type and institution for bank accounts. **Investment account** opens the investment fields. Enter the account name, institution and full account value once. A business investment uses the value of your own stake.
+- For gold, enter the total value. Optional weight accepts grams with up to three decimal places, including `31,103` or `31.103`. Confirm the total when changing or clearing a recorded weight.
+- Open **Details → Balance history** for effective dates, save times and values. Choose **Close asset** or **Close liability** to record a final balance and closure date. Repaid debts require zero. The final balance stays in history and drops out of net worth from closure. Record proceeds in the receiving account. A closed holding allows corrections before closure.
 
-`review_balances` reads a dated checklist or a saved snapshot. `balance_history` lists the owner’s updates for one holding. `save_review` writes the snapshot and changed balances in a single transaction. If another save changed the checklist, reload before editing again. Retrying the same draft after a failed response reuses its request ID.
+If a save response is lost, retry the same values. **Cancel** checks whether the save already went through. If another session changed the balance, choose **Refresh and review** and check your typed value against the latest position.
 
 ## Net worth overview
 
-The Overview displays the latest saved review for the selected currency, with assets, liabilities and changes from the preceding review in that currency. Expand the balance breakdown to see each holding and its valuation date. Current liabilities count in full toward debt due within a year. Earlier reviews with an explicit partial amount keep that recorded input. Open credit and long-term debts use their recorded portions due. Liquidity is unavailable when a required portion is missing or the denominator is zero.
+Overview shows the latest balances for each currency. **Since last update** compares net worth immediately before and after the latest save affecting that currency’s current position. The history chart shows one closing position per valuation day. Multiple saves on one day can therefore give a different headline change and daily change. Expand **Holdings** for the figures behind a point. Older saved reviews remain available through their receipt links.
 
-The history chart and table use frozen review items returned by `review_history`. Select a review date in the table to reopen the saved snapshot.
+Expand the balance breakdown for valuation dates and ratios. Current liabilities count in full toward debt due within a year. Earlier reviews with an explicit partial amount keep that input. Open credit and long-term debts use recorded portions due. Liquidity is unavailable when a required portion is missing or the denominator is zero.
 
 ## Monthly budget
 
@@ -93,7 +95,7 @@ npm run verify:api
 npm run verify:recovery
 ```
 
-The [API check](scripts/verify-data-api.mjs) requires the local API on port 54321. It provisions two synthetic Auth users, checks each exposed application function and removes those users and their rows. The [recovery rehearsal](scripts/rehearse-recovery.mjs) creates two uniquely named disposable databases inside the local container. It upgrades annual fixtures, encrypts a finance-only data dump, replays all migrations into the other database and remaps the owner while restoring. It compares counts and reports, checks isolation, writes a new review and removes its databases and temporary files. The rehearsal uses a minimal Auth identity table. The API check covers real Supabase Auth.
+The [API check](scripts/verify-data-api.mjs) requires the local API on port 54321. It provisions two synthetic Auth users, checks each exposed application function and removes those users and their rows. The [recovery rehearsal](scripts/rehearse-recovery.mjs) creates three uniquely named disposable databases inside the local container. It upgrades annual fixtures, encrypts a finance-only data dump, restores into databases built from migrations and declarative schemas, and remaps the owner. It compares counts and reports, checks isolation, writes a new review and removes its databases and temporary files. The rehearsal uses a minimal Auth identity table. The API check covers real Supabase Auth.
 
 ### Back up and restore owner data
 

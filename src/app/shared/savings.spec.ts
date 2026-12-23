@@ -72,6 +72,32 @@ it('keeps compact labels for distinct holdings and falls back to full references
   expect(labels.get(other.holding_id)).toContain(other.holding_id);
   expect(labels.get(separateCurrency.holding_id)).toBe('Vault · Bank account');
 });
+it('uses structured investment and bank labels without null or duplicate text in Savings', () => {
+  const account = {
+    ...entry,
+    name: 'Investment account',
+    category: 'investment' as const,
+    investment_holding_type: 'account',
+    institution: 'Broker',
+    account_type: null,
+  };
+  const namesake = { ...account, holding_id: 'second', institution: 'Other broker' };
+  const bank = {
+    ...entry,
+    holding_id: 'bank',
+    name: 'Savings account',
+    bank_account_type: 'savings',
+    account_type: 'Savings account',
+    institution: 'Bank',
+  };
+  const labels = destinationLabels([account, namesake, bank]);
+  expect(labels.get(account.holding_id)).toBe('Investment account · a · Broker');
+  expect(labels.get(namesake.holding_id)).toBe('Investment account · second · Other broker');
+  expect(labels.get(bank.holding_id)).toBe('Savings account · Bank');
+  const summary = savingsSummary([account, namesake], '2026-01', 'EUR');
+  expect(summary.month.destinations[0].label).toBe(labels.get(account.holding_id));
+  expect(summary.month.destinations[1].label).toBe(labels.get(namesake.holding_id));
+});
 it('separates missing, interest only, net zero and net withdrawals', () => {
   const net = (rows: SavingsEntry[]) => savingsSummary(rows, '2026-01', 'EUR').month.total.net;
   expect(net([])).toBeNull();

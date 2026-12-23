@@ -1,0 +1,250 @@
+@let form = row().form;
+@let category = form.controls.category.value;
+@let holdingType = form.controls.investmentHoldingType.value;
+@let investmentAccount = category === 'investment' && holdingType === 'account';
+<ng-template #error let-field>
+  @if (invalid(field)) {
+    <span class="error" role="alert" [id]="'new-error-' + field">{{ errorMessage(field) }}</span>
+  }
+</ng-template>
+<fieldset class="editor" [formGroup]="form" [disabled]="saving()">
+  <legend>New {{ debt() ? 'liability' : 'asset' }}</legend>
+  <fieldset class="fields" [disabled]="retrying()">
+    <label
+      >Type
+      <select name="category" formControlName="category">
+        @for (option of debt() ? debts : assets; track option[0]) {
+          <option [value]="option[0]">{{ option[1] }}</option>
+        }
+      </select>
+    </label>
+    <div class="field">
+      <label
+        >{{
+          investmentAccount
+            ? 'Account name'
+            : category === 'investment' && holdingType === 'business'
+              ? 'Business name'
+              : 'Name'
+        }}
+        <input
+          type="text"
+          name="name"
+          formControlName="name"
+          aria-required="true"
+          [attr.aria-invalid]="invalid('name') ? true : null"
+          [attr.aria-describedby]="invalid('name') ? 'new-error-name' : null"
+        />
+      </label>
+      <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: 'name' }" />
+    </div>
+    @if (category === 'bank') {
+      <div class="field">
+        <label
+          >Account type
+          <select
+            name="accountType"
+            formControlName="accountType"
+            aria-required="true"
+            [attr.aria-invalid]="invalid('accountType') ? true : null"
+            [attr.aria-describedby]="invalid('accountType') ? 'new-error-accountType' : null"
+            (change)="selectBankType($event)"
+          >
+            <option value="" disabled>Choose an account type</option>
+            @for (option of bankTypes; track option[0]) {
+              <option [value]="option[0]">{{ option[1] }}</option>
+            }
+          </select>
+        </label>
+        <ng-container
+          [ngTemplateOutlet]="error"
+          [ngTemplateOutletContext]="{ $implicit: 'accountType' }"
+        />
+        @if (form.controls.accountType.value === 'other') {
+          <label class="subfield"
+            >Other account type
+            <input
+              type="text"
+              name="otherAccountType"
+              formControlName="otherAccountType"
+              maxlength="80"
+              aria-required="true"
+              [attr.aria-invalid]="invalid('otherAccountType') ? true : null"
+              [attr.aria-describedby]="
+                invalid('otherAccountType') ? 'new-error-otherAccountType' : null
+              "
+            />
+          </label>
+          <ng-container
+            [ngTemplateOutlet]="error"
+            [ngTemplateOutletContext]="{ $implicit: 'otherAccountType' }"
+          />
+        }
+      </div>
+    }
+    @if (category === 'investment') {
+      <div class="field">
+        <label
+          >How is it held?
+          <select
+            name="investmentHoldingType"
+            formControlName="investmentHoldingType"
+            aria-required="true"
+            [attr.aria-invalid]="invalid('investmentHoldingType') ? true : null"
+            [attr.aria-describedby]="
+              invalid('investmentHoldingType') ? 'new-error-investmentHoldingType' : null
+            "
+          >
+            <option value="" disabled>Choose a holding type</option>
+            @for (option of investmentTypes; track option[0]) {
+              <option [value]="option[0]">{{ option[1] }}</option>
+            }
+          </select>
+        </label>
+        <ng-container
+          [ngTemplateOutlet]="error"
+          [ngTemplateOutletContext]="{ $implicit: 'investmentHoldingType' }"
+        />
+      </div>
+    }
+    @if (category === 'bank' || investmentAccount) {
+      <div class="field">
+        <label
+          >Institution
+          <input
+            type="text"
+            name="institution"
+            formControlName="institution"
+            aria-required="true"
+            [attr.aria-invalid]="invalid('institution') ? true : null"
+            [attr.aria-describedby]="invalid('institution') ? 'new-error-institution' : null"
+          />
+        </label>
+        <ng-container
+          [ngTemplateOutlet]="error"
+          [ngTemplateOutletContext]="{ $implicit: 'institution' }"
+        />
+      </div>
+    }
+    @if (investmentAccount) {
+      <p id="investment-value-help" class="field-help">
+        This account counts toward Investments. Enter its full value once.
+      </p>
+    }
+    <div class="valuation-fields" [class.gold-fields]="category === 'gold'">
+      @if (category === 'gold') {
+        <div class="field">
+          <label
+            >Weight in grams (optional)
+            <input
+              type="text"
+              name="weightGrams"
+              inputmode="decimal"
+              formControlName="weightGrams"
+              [attr.aria-invalid]="invalid('weightGrams') ? true : null"
+              [attr.aria-describedby]="invalid('weightGrams') ? 'new-error-weightGrams' : null"
+            />
+          </label>
+          <ng-container
+            [ngTemplateOutlet]="error"
+            [ngTemplateOutletContext]="{ $implicit: 'weightGrams' }"
+          />
+        </div>
+      }
+      <div class="field">
+        <label
+          >{{
+            debt()
+              ? 'Amount owed'
+              : category === 'gold'
+                ? 'Total value'
+                : category === 'investment'
+                  ? holdingType === 'business'
+                    ? 'Value of your stake'
+                    : 'Total value'
+                  : 'Balance'
+          }}
+          <input
+            type="text"
+            name="amount"
+            formControlName="amount"
+            inputmode="decimal"
+            aria-required="true"
+            [attr.aria-invalid]="invalid('amount') ? true : null"
+            [attr.aria-describedby]="
+              invalid('amount')
+                ? investmentAccount
+                  ? 'investment-value-help new-error-amount'
+                  : 'new-error-amount'
+                : investmentAccount
+                  ? 'investment-value-help'
+                  : null
+            "
+          />
+        </label>
+        <ng-container
+          [ngTemplateOutlet]="error"
+          [ngTemplateOutletContext]="{ $implicit: 'amount' }"
+        />
+      </div>
+      <label
+        >Currency
+        <select name="currency" formControlName="currency">
+          <option>EUR</option>
+          <option>DZD</option>
+        </select>
+      </label>
+      <div class="field">
+        <label
+          >Valuation date
+          <input
+            type="date"
+            name="valuationDate"
+            formControlName="valuationDate"
+            [max]="date()"
+            aria-required="true"
+            [attr.aria-invalid]="invalid('valuationDate') ? true : null"
+            [attr.aria-describedby]="invalid('valuationDate') ? 'new-error-valuationDate' : null"
+          />
+        </label>
+        <ng-container
+          [ngTemplateOutlet]="error"
+          [ngTemplateOutletContext]="{ $implicit: 'valuationDate' }"
+        />
+      </div>
+    </div>
+    @if (debt() && form.controls.category.value !== 'current_debt') {
+      <div class="field">
+        <label
+          >Due within a year (optional)
+          <input
+            type="text"
+            name="due"
+            formControlName="due"
+            inputmode="decimal"
+            [attr.aria-invalid]="invalid('due') ? true : null"
+            [attr.aria-describedby]="invalid('due') ? 'new-error-due' : null"
+          />
+        </label>
+        <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: 'due' }" />
+      </div>
+    }
+  </fieldset>
+  @if (saveError()) {
+    <p class="error save-error" id="new-save-error" role="alert">{{ saveError() }}</p>
+  }
+  <!-- Keep the focused field stable until the browser delivers the native click.
+       Otherwise blur validation can move a button during a press. -->
+  <div class="actions" (pointerdown)="$event.preventDefault()">
+    <button matButton="outlined" type="button" (click)="cancel.emit()">Cancel</button>
+    <button
+      matButton="filled"
+      type="button"
+      [disabled]="cancelPending()"
+      [attr.aria-describedby]="saveError() ? 'new-save-error' : null"
+      (click)="save.emit()"
+    >
+      {{ saving() ? 'Saving…' : debt() ? 'Save liability' : 'Save asset' }}
+    </button>
+  </div>
+</fieldset>

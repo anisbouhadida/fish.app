@@ -32,7 +32,7 @@
       [attr.aria-busy]="saving()"
     >
       <fieldset [disabled]="saving() || committed()">
-        <label
+        <label class="destination"
           >Destination
           <select
             name="destination"
@@ -44,8 +44,7 @@
             <option value="">Choose a holding</option>
             @for (item of options(); track item.holding_id) {
               <option [value]="item.holding_id">
-                {{ item.currency }} · {{ labels().get(item.holding_id)
-                }}{{ item.institution ? ' · ' + item.institution + ' · ' + item.account_type : '' }}
+                {{ item.currency }} · {{ labels().get(item.holding_id) }}
               </option>
             }
           </select>

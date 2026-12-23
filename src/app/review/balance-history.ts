@@ -1,7 +1,10 @@
+import { displayGoldWeight } from '../shared/gold-weight';
 import { DatePipe } from '@angular/common';
 import { Component, inject, input, resource, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { holdingDescription } from '../shared/holding-details';
 import { displayMoney } from '../shared/money';
+import { HistoryService } from '../dashboard/history-service';
 import { Holding, ReviewService } from './review-service';
 
 @Component({
@@ -28,6 +31,9 @@ import { Holding, ReviewService } from './review-service';
         <button matButton type="button" (click)="toggle.focus(); entries.reload()">Retry</button>
       } @else if (entries.hasValue()) {
         @let unit = holding().currency;
+        @if (holding().category === 'bank' || holding().category === 'investment') {
+          <p>{{ description(holding()) }}</p>
+        }
         <ol
           [attr.aria-label]="
             'All balance updates for ' + holding().name + (reference() ? ' · ' + reference() : '')
@@ -46,6 +52,9 @@ import { Holding, ReviewService } from './review-service';
                 }}</span
               >
               <span>New {{ money(entry.amount, unit) }}</span>
+              @if (holding().category === 'gold') {
+                <span>Weight {{ goldWeight(entry.weight_mg) }}</span>
+              }
               <small>Saved {{ entry.saved_at | date: 'd MMM y, HH:mm:ss' }}</small>
             </li>
           }
@@ -87,10 +96,16 @@ export class BalanceHistory {
   readonly holding = input.required<Holding>();
   readonly reference = input<string>();
   private readonly service = inject(ReviewService);
+  private readonly history = inject(HistoryService);
   protected readonly money = displayMoney;
+  protected readonly goldWeight = displayGoldWeight;
+  protected readonly description = holdingDescription;
   protected readonly open = signal(false);
   protected readonly entries = resource({
-    params: () => (this.open() ? this.holding().holding_id : undefined),
-    loader: ({ params }) => this.service.history(params),
+    params: () =>
+      this.open()
+        ? { id: this.holding().holding_id, revision: this.history.revision() }
+        : undefined,
+    loader: ({ params }) => this.service.history(params.id),
   });
 }
