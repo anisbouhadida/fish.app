@@ -100,3 +100,10 @@ The owner approved an editorial sign-in composition with a black betta fish and 
 - The sign-in title uses 52–64 px on desktop, 40 px on phones and 32 px on short screens. Permanent labels use 15 px. Inputs use 16 px text, 12 px horizontal padding, white backgrounds and the shared square-edged boundaries. Controls are 52 px high on desktop and 48 px on phones.
 - Use “Check your net worth and plan your budget.” The password visibility control says “Show” or “Hide” with the corresponding accessible name. Keep credentials compatible with password managers, focus the first invalid field and announce errors and pending authentication.
 - A 2.1-second arrival ripple and a 1.5-second sign-in ripple animate only the reflection. The fish and form remain still. The button provides 120 ms press feedback. Reduced motion or a canvas failure uses the static artwork and the pending label. Authentication proceeds as soon as the form is submitted.
+
+### Waterline release verification
+
+- Implementation commit `dee0db8` was deployed to the production Fish.app Worker on 2026-12-23. Worker version `553daaf4-2212-4c00-a638-1898690e5afe` serves 100% of traffic. The previous compatible rollback version is `6be5699b-2d63-413f-8df0-439417483345`.
+- All 123 Angular tests passed. The clean production build, hosted asset and credential verification, dependency audit and Wrangler dry run passed. All 11 hosted migrations match the repository.
+- Local Chrome verified the animation fallback, reduced motion, validation, failed sign-in focus recovery and the responsive layout. Thirteen viewport configurations had zero axe violations. Pa11y reported zero issues.
+- Live Chrome verified the artwork checksum, signed-out deep-link protection, invalid credentials, keyboard recovery, successful retry, authenticated reload and navigation, and sign-out. Desktop and mobile axe scans passed. The temporary Auth identity was removed and its absence confirmed.
