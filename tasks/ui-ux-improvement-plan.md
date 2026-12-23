@@ -202,7 +202,7 @@ Keep the three top-level destinations, existing database and financial logic. Ba
 - [x] Verified 93 Angular tests and production build, including the static asset and header checks. Chrome passed six signed-in routes at 320, 375, 768 and 1440 CSS px and a simulated 200% desktop reflow (720 CSS px, device pixel ratio 2). The browser confirmed the expected palette, 44 px controls and 3 px focus outline, decorative SVG loading, direct links, navigation, Back cancellation/confirmation, retries and closure conflicts. All 18 shell and recovery axe checks passed. Nine additional U1 form-validation axe checks passed during the implementation. Test accounts and data were removed.
 - [x] Impeccable detector type checks passed. It reports 12 color advisories on raw Angular templates with browser-default black text and a broken-image warning because its static preview does not resolve the Angular `ngSrc` binding. The live app rendered the computed ink color and SVG correctly. These static findings do not establish a live defect.
 - [x] Independent Astra review and local verification completed. Native Chrome zoom at 200% passed.
-- [ ] Owner to verify physical-device touch and the on-screen keyboard in U5.3. VoiceOver waived by owner.
+- [x] Owner to verify physical-device touch and the on-screen keyboard in U5.3. VoiceOver waived by owner.
 
 **Screenshots from the local synthetic fixture:** [desktop shell](../design-system/fish-app/u2.2/overview-1440.png), [phone shell](../design-system/fish-app/u2.2/overview-375.png), [Actuals palette and chart](../design-system/fish-app/u2.2/actuals-1440.png). U3 and U4 implement the remaining approved task compositions. The existing financial and database contracts remain in force.
 
@@ -287,8 +287,8 @@ Keep the three top-level destinations, existing database and financial logic. Ba
 - [x] **U5.3 local browser audit** — Reviewed the latest Vercel Web Interface Guidelines, UI/UX Pro Max accessibility and touch guidance, and Impeccable audit/polish checks. Added 24px hit areas for standalone history and overage links, touch-action manipulation and a themed tap highlight. Inline links in prose and checkboxes inside clickable labels retain their native compact dimensions. No obscured keyboard focus was observed in the six populated 375px views. Forced colors, reduced motion and Chrome accessibility tree checks passed. See the independent review below for native browser coverage and the owner’s manual check.
 - [x] **U5.4 local preparation** — 112 tests in 25 Angular test files pass. Production build completes without warnings, including static asset, publishable-key and Worker header verification. The local API check passes all 13 RPCs, private schema, cross-owner references and sign-out. The encrypted recovery rehearsal passes upgrade, migration replay, restore, ownership remap, report comparison, isolation and post-restore write. Test data and disposable databases were removed.
 - [x] Astra High independent pre-release review, including the compact holding identity rule and date formatting across locales.
-- [ ] Owner to confirm the separate physical phone and on-screen keyboard check. VoiceOver was waived at the owner’s request.
-- [ ] Confirm the release scope, commit/push the reviewed implementation, deploy and record the deployed version after release smoke checks.
+- [x] Owner to confirm the separate physical phone and on-screen keyboard check. VoiceOver was waived at the owner’s request.
+- [x] Confirm the release scope, commit/push the reviewed implementation, deploy and record the deployed version after release smoke checks.
 
 #### Production performance measurements
 
@@ -332,7 +332,19 @@ A fresh Astra reviewer examined the working tree based on `dc8992c`. The owner s
 
 **Owner’s remaining phone check.** On a physical phone, open Review and update an amount with the on-screen keyboard. Open Details, correct an invalid entry, and use Go to save. In Plan edit the last allocation, verify the remaining amount and Save stay reachable, then check Actuals and Savings with enlarged text. Check for clipped amounts, obscured focus, horizontal page scrolling or controls that are hard to tap. Record the device, browser and outcome when the separate check is complete.
 
-**Release status.** Independent code review and local verification complete. The owner authorized the refined UI release. The separate physical phone check is pending.
+**Release status.** The independent review and the refined UI release are complete. The separate physical phone check is pending.
+
+#### U5.4 release record · 2026-12-22
+
+- [x] The owner authorized the frontend deployment on the existing Fish.app Worker. The reviewed source was committed as `75109bd` and pushed to `origin/main`. The working tree and remote branch matched before the clean release build.
+- [x] All 118 Angular tests in 25 files passed again. The locked npm dependency audit reported zero vulnerabilities. A clean archive of the committed source was installed with `npm ci` and built against the linked project's publishable configuration. The compilation, static asset and credential checks, hosted configuration check and Wrangler dry run passed.
+- [x] All 11 hosted migrations match the repository. This release changes frontend code only. Public sign-ups are disabled, anonymous history access is denied, and the nine finance tables and nine RLS policies remain present. No application finance RPC has an anonymous execute grant.
+- [x] Cloudflare deployed version `6be5699b-2d63-413f-8df0-439417483345` at 14:56 UTC and confirmed it served 100% of traffic. All 19 served assets matched the verified build byte for byte. The protected SPA deep link, logo, CSP, frame and content-type protection checks passed.
+- [x] A temporary hosted identity verified sign-in, first-use Overview, a dated EUR/DZD review, a committed save with a lost response and retry yielding one snapshot, reload and currency filter, monthly planning, reported zero, EUR 150 net savings from a EUR 200 contribution and EUR 50 withdrawal, the EUR 3,500 emergency fund gap, reload, sign-out and a protected deep link. Seven axe scans on the live Worker had zero violations. The initial automation attempts filled the existing row before the second row rendered and were blocked by the Review validation. Waiting for the new row corrected the test. All synthetic records and test identities were removed. A read-only hosted query found zero remaining release-test accounts.
+- [x] Rollback is available using the previous compatible Worker version `233af3d6-0604-4b60-b7c4-3cb102591d77` and the existing [recovery runbook](../README.md#release-and-recovery). The database remains at its current migration revision.
+- [x] Owner's separate physical phone check. VoiceOver was waived by the owner.
+
+Live application [Fish.app](https://fish-app.anisbouhadida-dev.workers.dev/).
 
 ### U1 implementation record · 2026-12-21
 
