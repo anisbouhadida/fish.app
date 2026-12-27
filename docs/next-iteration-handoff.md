@@ -1,11 +1,11 @@
 # Fish.app · Next iteration handoff
 
-**Production baseline · 2026-12-27, financial ledger released**
+**Production baseline · 2026-12-27, Silk B released**
 
 ## Current application
 
-- Fish.app serves the refined Overview, the Net worth landing page, the individual holding workflow and both financial ledger milestones. [Live Fish.app](https://fish-app.anisbouhadida-dev.workers.dev/)
-- Release commit `8ee3511` is on `origin/main`. Cloudflare Worker version `9ba15e96-e8c6-4b59-9eed-86d1970bae9f` has served 100% of traffic since 16:09 UTC on December 27. Roll back the frontend to `fb1d62a0-5286-4af4-8114-98c708af0ed6` if needed.
+- Fish.app uses Silk B illustrations for empty states, longer waits and failed reads. [Live Fish.app](https://fish-app.anisbouhadida-dev.workers.dev/) · [Silk B release record](../tasks/first-use-plan.md#production-release)
+- Release commit `0030b1f` is on `origin/main`. Cloudflare Worker version `ec1a60f3-7025-4adc-a72d-fd3990fda4e0` has served 100% of traffic since 18:01 UTC on December 27. The previous compatible Worker version is `9ba15e96-e8c6-4b59-9eed-86d1970bae9f`.
 - Angular 22 standalone components, TypeScript, Angular Material, typed reactive forms, signals, ECharts, Supabase Postgres/Auth with owner-only RLS, and Cloudflare Workers Static Assets. Node.js 24 LTS (≥24.15.0).
 - Production has all 22 migrations through `20261227161000_group_net_worth_history.sql`. All 12 finance tables have RLS. The six new RPCs grant execution to authenticated users and deny anonymous access. Finance and Auth counts matched the pre-release backup after test cleanup.
 - The verified encrypted finance and Auth identity exports are in `2026-12-27-pre-ledger.GkBqbj` under the private Fish.app Backups directory. The recovery key is stored separately. Follow the [release and recovery runbook](../README.md#release-and-recovery) before future schema changes.

@@ -14,6 +14,12 @@ All 197 Angular tests passed. The production build and static asset checks passe
 
 The mobile checks used browser viewports. Physical devices, VoiceOver and production network timing remain unverified.
 
+## Production release
+
+- Commit `0030b1f` was pushed to `origin/main` and deployed to Fish.app on December 27, 2026 at 18:01 UTC. Worker version `ec1a60f3-7025-4adc-a72d-fd3990fda4e0` serves 100% of traffic. The prior version `9ba15e96-e8c6-4b59-9eed-86d1970bae9f` is the frontend rollback target.
+- The clean hosted build, build verification and Wrangler dry run passed. All 23 served files matched the build. Four hosted deep links returned the application with Content Security Policy.
+- Chromium and WebKit passed 80 hosted accessibility and layout checks across desktop and phone viewports. The checks used synthetic responses for sign-in, data reads, retry and sign-out. Separate signed-out browser checks verified the real sign-in page and protected redirects with the production Content Security Policy active. The linked authentication endpoint confirmed that public sign-up is disabled.
+
 ## Original comparison
 
 The following comparison and proposed criteria document the original design study at `c2993ae`. The prototype keeps both assignments for comparison. The app always uses B.
