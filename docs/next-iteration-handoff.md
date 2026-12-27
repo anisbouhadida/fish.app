@@ -1,17 +1,16 @@
 # Fish.app · Next iteration handoff
 
-**Production baseline · 2026-12-23, R6 released**
+**Production baseline · 2026-12-27, financial ledger released**
 
 ## Current application
 
-- V1 (M0–M8), the refined UI (U1–U5), the Waterline sign-in artwork and the individual holding workflow (R1–R6) are deployed. [Live Fish.app](https://fish-app.anisbouhadida-dev.workers.dev/)
-- R1–R6 release source commit `4678da3` and release record `366863a` were pushed to `origin/main`. The deployed Cloudflare Worker version is `fb1d62a0-5286-4af4-8114-98c708af0ed6`, serving 100% of traffic since 15:54 UTC on December 23. The previous compatible Worker version is `553daaf4-2212-4c00-a638-1898690e5afe`.
+- Fish.app serves the refined Overview, the Net worth landing page, the individual holding workflow and both financial ledger milestones. [Live Fish.app](https://fish-app.anisbouhadida-dev.workers.dev/)
+- Release commit `8ee3511` is on `origin/main`. Cloudflare Worker version `9ba15e96-e8c6-4b59-9eed-86d1970bae9f` has served 100% of traffic since 16:09 UTC on December 27. Roll back the frontend to `fb1d62a0-5286-4af4-8114-98c708af0ed6` if needed.
 - Angular 22 standalone components, TypeScript, Angular Material, typed reactive forms, signals, ECharts, Supabase Postgres/Auth with owner-only RLS, and Cloudflare Workers Static Assets. Node.js 24 LTS (≥24.15.0).
-- Overview combines net worth with the month's remaining allocation. Review now saves holdings and liabilities individually. Budget includes Plan, Actuals, Savings and Emergency fund.
-- Supabase production has all 20 migrations through `20261223181000_current_holding_comparison.sql`. The latest release applied nine migrations. Existing row counts were preserved, all ten finance tables have RLS enabled, and all 17 application RPCs passed the permission check.
-- A pre-migration encrypted finance export and encrypted Auth identity list were verified and stored in the existing private Fish.app Backups directory outside the repository, under `2026-12-23-pre-R6.MdUrTq`. The separate recovery key remains in its existing protected location. Follow the [release and recovery runbook](../README.md#release-and-recovery) before future schema changes.
+- Production has all 22 migrations through `20261227161000_group_net_worth_history.sql`. All 12 finance tables have RLS. The six new RPCs grant execution to authenticated users and deny anonymous access. Finance and Auth counts matched the pre-release backup after test cleanup.
+- The verified encrypted finance and Auth identity exports are in `2026-12-27-pre-ledger.GkBqbj` under the private Fish.app Backups directory. The recovery key is stored separately. Follow the [release and recovery runbook](../README.md#release-and-recovery) before future schema changes.
 
-## Latest iteration · R1–R6
+## Previous iteration · R1–R6
 
 The owner reported inconsistent inputs and alignment on Review, incomplete asset classifications and a confusing save workflow. The approved iteration replaced the mandatory page-level review save with independent holding saves and addressed all six original R6 findings and the two follow-up findings. The complete scope, decisions, regression evidence and production release are in the [R1–R6 plan](../tasks/review-assets-plan.md#r6-production-release--2026-12-23).
 
@@ -52,13 +51,13 @@ Start with this handoff and [AGENTS.md](../AGENTS.md). Load the relevant section
 - The approved Design annual identity uses black text, lilac selection, aligned tables, inline editing and Details disclosures. Desktop and phone support the complete workflow. Follow the Waterline artwork guidelines in [DESIGN.md](../DESIGN.md#artwork-and-image-generation) for any new artwork.
 - Use synthetic fixtures in development and screenshots. Production contains personal financial data. Follow the release and recovery instructions before hosted changes.
 
-## Local Overview and Net worth iteration
+## Financial ledger release
 
-The owner approved the chart and category breakdown as the Net worth landing page. **Manage balances** and **View history** sit beside the chart on desktop and below it on phones. The secondary pages link to each other and back to Net worth in the selected currency. See the [Net worth navigation plan](../tasks/net-worth-navigation-plan.md). The change is local and unreleased.
+The owner approved the chart and category breakdown as the Net worth landing page. **Manage balances** and **View history** sit beside the chart on desktop and below it on phones. The secondary pages link to each other and back to Net worth in the selected currency. See the [Net worth navigation plan](../tasks/net-worth-navigation-plan.md).
 
-The [Overview progress plan](../tasks/overview-progress-plan.md) records the next local refinement, revised B. Allocated appears only in Monthly budget. The selected month, pay and available after reserve precede the paired Spent and Net savings sections. The spending percentage requires complete reports and a positive spending budget. Both local refinements remain unreleased.
+The [Overview progress plan](../tasks/overview-progress-plan.md) records the released Overview refinement, revised B. Allocated appears only in Monthly budget. The selected month, pay and available after reserve precede the paired Spent and Net savings sections. The spending percentage requires complete reports and a positive spending budget.
 
-The [Balances ledger plan](../tasks/balances-ledger-plan.md) records the local ledger, its independent review and the fixes for concurrent updates and closures. The [Milestone 2 specification](related-balances.md) defines the related balances workflow, atomic save, comparison, correction and recovery rules. Milestone 2 passed [independent review and local verification](../tasks/balances-ledger-plan.md#independent-review-and-local-verification). The frontend and both database migrations remain unreleased. Physical mobile keyboard and VoiceOver checks remain open.
+The [Balances ledger plan](../tasks/balances-ledger-plan.md) records the ledger, its independent review and the fixes for concurrent updates and closures. The [Milestone 2 specification](related-balances.md) defines the related balances workflow, atomic save, comparison, correction and recovery rules. Milestone 2 passed [independent review and local verification](../tasks/balances-ledger-plan.md#independent-review-and-local-verification). Chrome and WebKit passed live checks using disposable accounts, and all 20 served assets matched the release build. See the [production verification record](../tasks/balances-ledger-plan.md#production-release--2026-12-27). Physical mobile keyboard and VoiceOver checks remain open.
 
 ## Recommended workflow
 

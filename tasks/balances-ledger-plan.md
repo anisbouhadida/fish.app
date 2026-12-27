@@ -2,7 +2,7 @@
 
 Option A is approved for the active ledger. The [V1 workflow](../docs/fish-app-v1.md), [reporting rules](../docs/fish-app-prd.md#reporting-rules) and [write model](../docs/fish-app-technical-design.md#data-and-write-model) are the baseline. Keep both milestones independently usable.
 
-## 1. Financial ledger · implemented locally
+## 1. Financial ledger · released
 
 - [x] **Scan.** On Manage balances keep the currency switch, right-aligned amounts, full precision, separate Assets and Liabilities with counts, and existing Add actions. Use name, type and institution, valuation date, balance with currency in the heading, and underlined Update, History, Close. Use the name and amount as plain text. On phones put the institution and date under the name and amount, retain the currency, then show all three actions with Close at the far end. Retain unique references and category details including gold weight and debt due. Give actions holding-specific accessible names and 44 px targets. Missing balances offer a first entry. Open zero debts remain editable.
 - [x] **Update.** Replace the chosen row with the inline editor, select the full amount, show the recorded value and date, default to today and keep the current preview and validation. Save a changed balance by Enter or Save changes. Retain required confirmation for unchanged values and gold weight edits. Preserve draft, conflict, retry, navigation and date rollover protections. Show success by the saved row and restore focus there. Keep the existing independent save operation. Leave room for the optional link in milestone 2 and only display it when functional.
@@ -18,7 +18,7 @@ Option A is approved for the active ledger. The [V1 workflow](../docs/fish-app-v
 - Independent review of the local changes on top of `366863a` reproduced two conflicts. The inline editor showed the old amount while the updated balance was hidden. A concurrent closure rendered two editors with the same IDs. Both regression checks failed before the fix. The draft now stays in one section, shows the refreshed balance or closure, and suppresses the preview until reconciliation. Cancel returns focus to the archive when the holding has moved there.
 - After the fix, all 175 tests, the configured build, formatting of the changed source files, and the local Supabase Chrome and WebKit interaction checks passed. The built app passed 34 axe scans per engine with synthetic data, including update and closure conflicts at 320 and 1248 px. Physical devices and screen readers remain unverified.
 
-## 2. Related balances · implemented locally
+## 2. Related balances · released
 
 ### Interaction
 
@@ -46,4 +46,9 @@ Dated defaults now follow the selected day, including the portion of debt due. E
 - The ledger interaction checks covered 320, 375, 768 and 1440 CSS px. Axe and overflow checks covered the picker, editor, invalid amount, receipt, a backdated sale at 320 px and a sale at 200% CSS zoom. Physical mobile keyboards and VoiceOver remain unverified.
 - Database checks covered trade-in retry, a partial sale, a split transfer, loan payoff, gold weight confirmation, savings conflicts, reserve exclusions, superseded links and transaction rollback. The local API checks covered concurrent duplicate submissions, cancellation racing a save, competing independent and grouped writes, anonymous access and owner isolation. The encrypted recovery rehearsal passed migration and declarative replay, owner remapping, restored receipts and cancellation records, and a subsequent write.
 
-The changes remain local. Follow the [release and recovery runbook](../README.md#release-and-recovery) before applying the two migrations and deploying the frontend.
+## Production release · 2026-12-27
+
+- Source commit `8ee3511` is on `origin/main`. Worker version `9ba15e96-e8c6-4b59-9eed-86d1970bae9f` serves 100% of traffic. The compatible rollback version is `fb1d62a0-5286-4af4-8114-98c708af0ed6`. Keep both migrations applied if rolling back the frontend.
+- The configured hosted build and both dry runs passed. Supabase applied `20261227160000_related_balances.sql` and `20261227161000_group_net_worth_history.sql`. Both encrypted pre-release exports passed authenticated decryption and are in the private backup directory recorded in the handoff.
+- Hosted Chrome verified a house sale, a malformed save response, retry, the archived receipt and a return to a single editor. WebKit verified a backdated sale linked to a later checking entry and passed axe at 320 px. Both engines verified sign-in, reload and sign-out.
+- All 20 served assets matched the verified build. Deep links returned the app with its Content Security Policy. All production test identities and rows were removed. Finance and Auth counts matched the pre-release counts. All 12 finance tables have RLS, and the six new RPC permission checks passed.
