@@ -23,7 +23,7 @@ export interface SavingsEntry extends HoldingDetails {
   saved_at: string;
 }
 
-function totals(rows: SavingsEntry[]) {
+export function savingsTotals(rows: readonly SavingsEntry[]) {
   const amounts = { contribution: 0, withdrawal: 0, interest: 0 };
   for (const { kind, amount } of rows) {
     amounts[kind] = checkedAmount(amounts[kind] + checkedAmount(amount));
@@ -56,14 +56,14 @@ function groupEntries(
   return Array.from(groups, ([id, entries]) => {
     const first = entries[0];
     const label = key === 'holding_id' ? labels.get(first.holding_id)! : (id ?? 'Unassigned');
-    return { id, label, total: totals(entries) };
+    return { id, label, total: savingsTotals(entries) };
   });
 }
 
 function period(rows: SavingsEntry[], labels: Map<string, string>) {
   return {
     rows,
-    total: totals(rows),
+    total: savingsTotals(rows),
     destinations: groupEntries(rows, 'holding_id', labels),
     purposes: groupEntries(rows, 'purpose', labels),
   };

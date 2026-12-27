@@ -11,7 +11,7 @@ import { ReviewService } from './review/review-service';
 
 describe('Navigation between editors', () => {
   it.each([
-    ['/review', '/budget', 'input[name=amount]'],
+    ['/review?view=balances', '/budget', 'input[name=amount]'],
     ['/budget', '/review', '#expected'],
   ])('protects edits made in %s while %s downloads', async (from, to, selector) => {
     const account = {
@@ -38,7 +38,7 @@ describe('Navigation between editors', () => {
       });
     const harness = await RouterTestingHarness.create(from);
     await harness.fixture.whenStable();
-    if (from === '/review') {
+    if (from === '/review?view=balances') {
       harness.routeNativeElement!.querySelector<HTMLButtonElement>('.update')!.click();
       await harness.fixture.whenStable();
     }

@@ -1,6 +1,7 @@
 // Run against the local app with Playwright's Chrome and WebKit installed.
 // FISH_PLAYWRIGHT_MODULE can point to an external playwright-core installation.
 import assert from 'node:assert/strict';
+import { prepareSale, verifySale } from './verify-related-balances.mjs';
 import { execFileSync } from 'node:child_process';
 import { randomUUID as uuid } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -23,7 +24,7 @@ const admin = createClient(config.API_URL, config.SECRET_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-async function verify(engine) {
+async function verify(engine, scenario) {
   const credentials = { email: 'fish-test-' + uuid() + '@example.test', password: uuid() };
   const { data, error } = await admin.auth.admin.createUser({
     ...credentials,
@@ -44,6 +45,22 @@ async function verify(engine) {
     });
     const page = await context.newPage();
     const issues = [];
+    async function audit(state) {
+      if (!process.env.FISH_AXE_PATH) return;
+      await page.addScriptTag({ path: process.env.FISH_AXE_PATH });
+      const violations = await page.evaluate(async () =>
+        (await globalThis.axe.run()).violations.map((issue) => [
+          issue.id,
+          issue.nodes.map((node) => node.target),
+        ]),
+      );
+      assert.deepEqual(violations, [], state);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+        false,
+        state,
+      );
+    }
     const writes = [];
     page.on('pageerror', (error) => issues.push(error.message));
     page.on('request', (request) => {
@@ -53,11 +70,29 @@ async function verify(engine) {
       )
         writes.push(request.url());
     });
+    let sale;
+    if (scenario) {
+      const client = createClient(config.API_URL, config.PUBLISHABLE_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const login = await client.auth.signInWithPassword(credentials);
+      assert.ifError(login.error);
+      sale = await prepareSale(client, page, scenario);
+    }
     await page.goto(app.href);
     await page.getByLabel('Email').fill(credentials.email);
     await page.getByLabel('Password', { exact: true }).fill(credentials.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await page.getByRole('link', { name: 'Review', exact: true }).click();
+    await page.getByRole('link', { name: 'Net worth', exact: true }).click();
+
+    await page.getByRole('link', { name: 'Manage balances', exact: true }).click();
+
+    if (sale) {
+      await verifySale(page, sale, audit);
+      assert.deepEqual(issues, []);
+      console.log(engine, 'related balances', scenario, 'passed');
+      return;
+    }
 
     const add = page.locator('#asset .add');
     const create = page.locator('app-new-holding');
@@ -121,8 +156,6 @@ async function verify(engine) {
       }
 
       const row = page.locator('app-holding-row');
-      if ((await row.locator('details').getAttribute('open')) === null)
-        await row.locator('summary').click();
       await row.locator('.close').click();
       await field(update, 'finalAmount').waitFor();
       await cancelCheck(update, row.locator('.close'));
@@ -146,10 +179,124 @@ async function verify(engine) {
       await create.waitFor({ state: 'detached' });
       console.log(engine, width, 'pointer cancellation, invalid save, focus and touch passed');
     }
+    async function checkViews(amount) {
+      await page
+        .getByRole('navigation', { name: 'Net worth navigation' })
+        .getByRole('link', { name: 'Net worth', exact: true })
+        .click();
+      await page.locator('app-breakdown').waitFor();
+      assert.equal((await page.locator('.receipt-amount').innerText()).trim(), 'EUR ' + amount);
+      await page.getByRole('link', { name: 'View history', exact: true }).click();
+      await page.locator('.history tbody tr').first().waitFor();
+      assert.equal(await page.locator('.history tbody tr').count(), 1);
+      assert.equal(
+        (await page.locator('.history tbody tr td strong').first().innerText()).trim(),
+        amount,
+      );
+      await page.getByRole('link', { name: 'Manage balances', exact: true }).click();
+      await page.locator('#asset .add').waitFor();
+      assert.equal(await page.locator('.receipt-amount').count(), 0);
+    }
+    await checkViews('1,000.00');
+    const wallet = page.locator('app-holding-row');
+    await wallet.locator('.update').click();
+    await field(update, 'amount').fill('1500');
+    await field(update, 'amount').press('Enter');
+    await update.waitFor({ state: 'detached' });
+    assert.equal(await wallet.locator('.feedback').innerText(), 'Saved');
+    await wallet.getByRole('button', { name: 'History for Wallet' }).click();
+    const holdingHistory = page.getByRole('dialog', { name: 'Wallet · History' });
+    await holdingHistory.getByText('New EUR 1,500.00', { exact: true }).waitFor();
+    await holdingHistory.getByRole('button', { name: 'Dismiss history' }).press('Escape');
+    await holdingHistory.waitFor({ state: 'hidden' });
+    await checkViews('1,500.00');
+    await wallet.locator('.close').click();
+    await field(update, 'finalAmount').fill('1500');
+    await save(update).click();
+    await update.waitFor({ state: 'detached' });
+    assert.equal(await page.locator('.archive').getAttribute('open'), null);
+    assert.equal(
+      await page.locator('.archive summary').evaluate((node) => document.activeElement === node),
+      true,
+    );
+    await checkViews('0.00');
+    console.log(engine, 'first save, update and closure reconcile across all Net worth views');
+    await add.click();
+    await field(create, 'name').fill('Checking');
+    await field(create, 'amount').fill('1000');
+    const include = page.getByRole('button', { name: 'Include another balance' });
+    await include.click();
+    const picker = page.getByRole('dialog', { name: 'Include another balance' });
+    await audit('related balances picker');
+    await picker.getByRole('searchbox').press('Escape');
+    await picker.waitFor({ state: 'hidden' });
+    assert.equal(await field(create, 'amount').inputValue(), '1000');
+    assert.ok(await include.evaluate((element) => element === document.activeElement));
+    await include.click();
+    await picker.getByRole('button', { name: 'New asset' }).click();
+    const related = page.locator('app-related-balances .group');
+    const newAccount = related.locator('app-new-holding').nth(1);
+    await field(newAccount, 'name').fill('Savings');
+    await related.getByRole('button', { name: 'Save together' }).click();
+    const missing = field(newAccount, 'amount');
+    await newAccount.locator('[name=amount][aria-invalid=true]:focus').waitFor();
+    await missing.evaluate((input) => {
+      if (
+        !input.getAttribute('aria-describedby') ||
+        !document.getElementById(input.getAttribute('aria-describedby'))
+      ) {
+        throw new Error('No accessible error for the related amount');
+      }
+    });
+    assert.ok(await missing.evaluate((input) => input === document.activeElement));
+    await audit('missing related amount');
+    await missing.fill('250');
+    await field(newAccount, 'amount').press('Enter');
+    assert.equal(await related.count(), 1, 'Enter must leave a grouped draft open');
+    await related.getByText('EUR 1,250.00', { exact: true }).waitFor();
+    await audit('related balances editor');
+    await related.getByRole('button', { name: 'Save together' }).click();
+    await related.waitFor({ state: 'detached' });
+    await page.getByRole('button', { name: 'History for Savings' }).click();
+    const savingsHistory = page.getByRole('dialog', { name: 'Savings · History' });
+    await savingsHistory.getByRole('button', { name: 'Related balances' }).click();
+    const receipt = page.getByRole('dialog', { name: 'Related balances', exact: true });
+    await receipt.getByText('Checking', { exact: true }).waitFor();
+    await receipt.getByText('Savings', { exact: true }).waitFor();
+    await audit('related balances receipt');
+    await receipt.getByRole('button', { name: 'Dismiss related balances' }).click();
+    await savingsHistory.getByRole('button', { name: 'Dismiss history' }).click();
+    await checkViews('1,250.00');
+    await page.getByRole('button', { name: 'Update balance for Checking', exact: true }).click();
+    await field(update, 'amount').fill('850');
+    await include.click();
+    await picker.getByRole('button', { name: /Savings/ }).click();
+    await related.getByLabel('Action for Savings').selectOption('reference');
+    const entries = related.getByLabel('Saved entry for Savings');
+    await entries.locator('option').nth(1).waitFor({ state: 'attached' });
+    await entries.selectOption({ index: 1 });
+    await related.getByText('EUR 1,100.00', { exact: true }).waitFor();
+    await related.getByRole('button', { name: 'Save together' }).click();
+    await related.waitFor({ state: 'detached' });
+    await page.getByRole('button', { name: 'History for Savings' }).click();
+    await savingsHistory.getByRole('button', { name: 'Related balances 2' }).waitFor();
+    assert.equal(await savingsHistory.locator('ol li').count(), 1);
+    assert.equal(await savingsHistory.getByRole('button', { name: /Related balances/ }).count(), 2);
+    await savingsHistory.getByRole('button', { name: 'Dismiss history' }).click();
+    console.log(
+      engine,
+      'related balances save together and link existing entries without a duplicate valuation',
+    );
     assert.deepEqual(issues, []);
   } finally {
     await browser?.close();
-    const cleanup = ['holding_saves', 'balance_entries', 'holdings']
+    const cleanup = [
+      'balance_group_items',
+      'balance_groups',
+      'holding_saves',
+      'balance_entries',
+      'holdings',
+    ]
       .map((table) => 'delete from finance.' + table + " where owner_id='" + id + "';")
       .join('\n');
     execFileSync(
@@ -174,4 +321,17 @@ async function verify(engine) {
     if (error) throw error;
   }
 }
-for (const engine of ['chrome', 'webkit']) await verify(engine);
+for (const engine of ['chrome', 'webkit']) {
+  for (const scenario of [
+    undefined,
+    'checking',
+    'house',
+    'mortgage',
+    'linked',
+    'backdated',
+    'correction',
+    'conflict',
+  ]) {
+    await verify(engine, scenario);
+  }
+}

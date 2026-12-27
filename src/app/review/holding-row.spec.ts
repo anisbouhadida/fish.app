@@ -110,12 +110,11 @@ async function setup() {
     providers: [{ provide: ReviewService, useValue: { history } }],
   });
   const fixture = TestBed.createComponent(HoldingRowComponent);
-  const date = '2026-01-01';
   fixture.componentRef.setInput('holding', loan);
   await fixture.whenStable();
   const page: HTMLElement = fixture.nativeElement;
   const click = async (text: string) => {
-    const button = Array.from(page.querySelectorAll('button')).find((button) =>
+    const button = Array.from(document.querySelectorAll('button')).find((button) =>
       button.textContent.includes(text),
     );
     expect(button).toBeDefined();
@@ -129,9 +128,9 @@ it('shows a saved balance with date, and provides an explicit update action', as
   const { page, fixture, click } = await setup();
   const update = vi.fn();
   fixture.componentInstance.update.subscribe(update);
-  expect(page.textContent).toContain('Valued 1 Jan 2025');
+  expect(page.textContent).toContain('1 Jan 2025');
   expect(page.textContent).toContain('EUR 250.00');
-  expect(page.textContent).toContain('EUR 50.00');
+  expect(page.textContent).toContain('50.00');
   await click('Update');
   expect(update).toHaveBeenCalledOnce();
 });
@@ -148,15 +147,15 @@ it('loads balance history on demand and retries a failed read', async () => {
       is_closure: true,
     },
   ]);
-  await click('Balance history');
+  await click('History');
   expect(history).toHaveBeenCalledWith('loan');
-  expect(page.querySelector('[role=alert]')).toBeTruthy();
-  page.querySelector<HTMLButtonElement>('app-balance-history [role=alert] + button')!.focus();
+  expect(document.querySelector('[role=alert]')).toBeTruthy();
+  document.querySelector<HTMLButtonElement>('[role=alert] + button')!.focus();
   await click('Retry');
-  expect(document.activeElement).toBe(page.querySelector('app-balance-history [aria-expanded]'));
-  expect(page.textContent).toContain('EUR 250.00');
-  expect(page.textContent).toContain('EUR 0.00');
-  expect(page.textContent).toContain('1 Jan 2025');
+  expect(document.activeElement).toBe(document.querySelector('[aria-label="Dismiss history"]'));
+  expect(document.querySelector('[role=dialog]')?.textContent).toContain('EUR 250.00');
+  expect(document.querySelector('[role=dialog]')?.textContent).toContain('EUR 0.00');
+  expect(document.querySelector('[role=dialog]')?.textContent).toContain('1 Jan 2025');
 });
 
 it('refreshes an expanded history after a saved valuation or historical correction', async () => {
@@ -180,10 +179,10 @@ it('refreshes an expanded history after a saved valuation or historical correcti
         is_closure: false,
       },
     ]);
-  await click('Balance history');
-  expect(page.textContent).toContain('New EUR 250.00');
+  await click('History');
+  expect(document.querySelector('[role=dialog]')?.textContent).toContain('New EUR 250.00');
   TestBed.inject(HistoryService).revision.update((value) => value + 1);
   await fixture.whenStable();
-  expect(page.textContent).toContain('New EUR 200.00');
+  expect(document.querySelector('[role=dialog]')?.textContent).toContain('New EUR 200.00');
   expect(history).toHaveBeenCalledTimes(2);
 });

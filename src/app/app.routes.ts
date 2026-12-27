@@ -33,13 +33,19 @@ export const routes: Routes = [
         loadChildren: async (): Promise<Routes> => [
           {
             path: '',
-            title: (route) =>
-              route.queryParamMap.get('saved')
-                ? 'Saved review · Fish.app'
-                : 'Review net worth · Fish.app',
+            title: (route) => {
+              if (route.queryParamMap.get('saved')) return 'Saved review · Fish.app';
+              switch (route.queryParamMap.get('view')) {
+                case 'balances':
+                  return 'Balances · Fish.app';
+                case 'history':
+                  return 'History · Fish.app';
+                default:
+                  return 'Net worth · Fish.app';
+              }
+            },
             component: (await import('./review/review')).Review,
-            runGuardsAndResolvers: (current, next) =>
-              current.queryParamMap.get('saved') !== next.queryParamMap.get('saved'),
+            runGuardsAndResolvers: 'paramsOrQueryParamsChange',
             canDeactivate: [
               (component: Review | null, _route, _state, next) =>
                 next.url === '/sign-in' || !component || component.canLeave(),

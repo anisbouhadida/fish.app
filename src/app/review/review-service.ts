@@ -7,7 +7,7 @@ import { readPages } from '../shared/read-pages';
 
 import { Category, checkClassification } from '../shared/holding-category';
 type Balance = Database['public']['Functions']['review_balances']['Returns'][number];
-type HistoryEntry = Database['public']['Functions']['balance_history']['Returns'][number];
+type HistoryEntry = Database['public']['Functions']['ledger_balance_history']['Returns'][number];
 
 // The generated RPC result doesn't express nullable columns.
 export type Holding = Omit<
@@ -133,7 +133,7 @@ export class ReviewService {
     if (!client) throw new Error('Supabase is not configured.');
     const rows = await readPages<HistoryEntry>((from, to) =>
       client
-        .rpc('balance_history', { p_holding_id: holdingId }, { count: 'exact' })
+        .rpc('ledger_balance_history', { p_holding_id: holdingId }, { count: 'exact' })
         .range(from, to),
     );
     return rows.map((row) => ({

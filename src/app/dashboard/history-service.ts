@@ -8,7 +8,7 @@ import { readPages } from '../shared/read-pages';
 import type { Snapshot } from '../shared/review-comparison';
 
 type Position = Database['public']['Functions']['holding_positions']['Returns'][number];
-type DailyRow = Database['public']['Functions']['daily_net_worth']['Returns'][number];
+type DailyRow = Database['public']['Functions']['ledger_daily_net_worth']['Returns'][number];
 type HistoryRow = Database['public']['Functions']['review_history']['Returns'][number];
 
 @Service()
@@ -58,7 +58,7 @@ export class HistoryService {
       String(now.getDate()).padStart(2, '0'),
     ].join('-');
     const daily = await readPages<DailyRow>((from, to) =>
-      client.rpc('daily_net_worth', { p_today: today }, { count: 'exact' }).range(from, to),
+      client.rpc('ledger_daily_net_worth', { p_today: today }, { count: 'exact' }).range(from, to),
     );
     for (const row of daily) {
       const id = 'daily-' + row.currency + '-' + row.position_date;
@@ -78,6 +78,7 @@ export class HistoryService {
                   previous: row.previous_net,
                   resulting: row.resulting_net,
                   addedHolding: row.added_holding_id ?? undefined,
+                  addedHoldings: row.added_holding_ids,
                 },
         };
         snapshots.set(id, snapshot);

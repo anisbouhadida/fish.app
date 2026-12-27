@@ -1,5 +1,13 @@
 import { formatDate } from '@angular/common';
-import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, input } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  linkedSignal,
+} from '@angular/core';
 import { init, use, type ECharts } from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
 import type { ComparisonLine } from './budget-comparison';
@@ -13,7 +21,19 @@ use([BarChart, LineChart, GridComponent, TooltipComponent, AriaComponent, Canvas
 @Component({
   selector: 'app-finance-chart',
   template: '',
-  host: { '[style.height.px]': 'bars() ? 60 + (bars()?.length ?? 0) * 56 : null' },
+  host: {
+    '[style.height.px]': 'bars() ? 60 + (bars()?.length ?? 0) * 56 : null',
+    '[attr.tabindex]': 'inspectable() ? 0 : null',
+    '[attr.role]': 'inspectable() ? "slider" : null',
+    '[attr.aria-label]': 'inspectable() ? "Net worth over time" : null',
+    '[attr.aria-valuemin]': 'inspectable() ? 1 : null',
+    '[attr.aria-valuemax]': 'inspectable() ? points().length : null',
+    '[attr.aria-valuenow]': 'inspectable() ? selectedIndex() + 1 : null',
+    '[attr.aria-valuetext]': 'inspectable() ? pointLabel(selectedIndex()) : null',
+    '(keydown)': 'inspect($event)',
+    '(focus)': 'showPoint()',
+    '(blur)': 'hidePoint()',
+  },
   styles: ':host {display:block; height:15rem; min-width:0;}',
 })
 export class FinanceChart {
@@ -23,6 +43,52 @@ export class FinanceChart {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private chart?: ECharts;
   private observer?: ResizeObserver;
+
+  protected readonly inspectable = () => !this.bars() && this.points().length > 0;
+  protected readonly selectedIndex = linkedSignal(() => this.points().length - 1);
+
+  protected pointLabel(index: number) {
+    const point = this.points()[index];
+    if (!point) return '';
+    const date = formatDate(point.snapshot.date, 'd MMM y', 'en');
+    return (
+      date +
+      ' · ' +
+      (point.totals ? displayMoney(point.totals.net, this.currency()) : 'No recorded value')
+    );
+  }
+
+  protected inspect(event: KeyboardEvent) {
+    if (!this.inspectable()) return;
+    const index = this.selectedIndex();
+    const last = this.points().length - 1;
+    const next = {
+      ArrowLeft: index - 1,
+      ArrowDown: index - 1,
+      ArrowRight: index + 1,
+      ArrowUp: index + 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    this.selectedIndex.set(Math.min(last, Math.max(0, next)));
+    this.showPoint();
+  }
+
+  protected showPoint() {
+    if (this.inspectable()) {
+      this.chart?.dispatchAction({
+        type: 'showTip',
+        seriesIndex: 0,
+        dataIndex: this.selectedIndex(),
+      });
+    }
+  }
+
+  protected hidePoint() {
+    if (this.inspectable()) this.chart?.dispatchAction({ type: 'hideTip' });
+  }
 
   constructor() {
     afterRenderEffect(() => {
@@ -137,25 +203,13 @@ export class FinanceChart {
       this.chart.setOption({
         animation: false,
         useUTC: true,
-        aria: {
-          enabled: true,
-          label: {
-            description: `Net worth in ${currency} by recorded date. Exact values are in the net worth history table.`,
-          },
-        },
+        aria: { enabled: false },
         grid: { left: 8, right: 14, top: 16, bottom: 12, containLabel: true },
         tooltip: {
           trigger: 'item',
           renderMode: 'richText',
           confine: true,
-          formatter: ({ dataIndex }: { dataIndex: number }) => {
-            const point = points[dataIndex];
-            return point.totals
-              ? formatDate(point.snapshot.date, 'd MMM y', 'en') +
-                  '\n' +
-                  displayMoney(point.totals.net, currency)
-              : '';
-          },
+          formatter: ({ dataIndex }: { dataIndex: number }) => this.pointLabel(dataIndex),
         },
         xAxis: {
           type: 'time',

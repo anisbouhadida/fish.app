@@ -1,8 +1,9 @@
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideRouter, Router } from '@angular/router';
 import { HistoryService } from '../history-service';
+import { Review } from '../../review/review';
 import { Overview } from './overview';
 import { BudgetService } from '../../budget/budget-service';
 import { SavingsService } from '../../budget/savings-service';
@@ -17,8 +18,12 @@ describe('Overview', () => {
     budget.mockReset().mockResolvedValue(null);
     activity.mockReset().mockResolvedValue([]);
     TestBed.configureTestingModule({
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
-        provideRouter([{ path: '', component: Overview }]),
+        provideRouter([
+          { path: '', component: Overview },
+          { path: 'review', component: Review },
+        ]),
         { provide: SavingsService, useValue: { activity } },
         { provide: HistoryService, useValue: { load: history, revision: signal(0) } },
       ],
@@ -28,7 +33,7 @@ describe('Overview', () => {
     await TestBed.compileComponents();
   });
 
-  it('links the partial monthly overage to its report and supports an empty month', async () => {
+  it('keeps allocation in the budget card and clears the report for an empty month', async () => {
     history.mockResolvedValue([]);
     const line = {
       id: 'one',
@@ -40,7 +45,8 @@ describe('Overview', () => {
     };
     budget.mockResolvedValueOnce({
       ...blankPlan(currentMonth() + '-01'),
-      expected_pay: 200000,
+      received_pay: 200000,
+      annual_tax: 120000,
       version: 1,
       lines: [line, { ...line, id: 'two', category: 'Bus', planned: 1000, actual: null }],
     });
@@ -48,21 +54,101 @@ describe('Overview', () => {
     const fixture = harness.fixture;
     await fixture.whenStable();
     const page = harness.routeNativeElement!;
-    expect(page.textContent).toContain('Partial');
-    expect(page.textContent).toContain('EUR 30.00 over plan');
-    expect(page.querySelector('.overage')?.getAttribute('href')).toBe(
-      '/budget?month=' + currentMonth() + '&view=actuals',
-    );
+    const report = page.querySelector('.reporting')!;
+    expect(page.querySelector('.budget-summary')?.textContent).toContain('EUR 310.00 allocated');
+    expect(page.textContent?.match(/EUR 310\.00/g)).toHaveLength(1);
+    expect(report.querySelector('time')?.getAttribute('datetime')).toBe(currentMonth());
+    expect(
+      Array.from(report.querySelectorAll('dt, dd'), (cell) => cell.textContent?.trim()),
+    ).toEqual(['Received pay', 'EUR 2,000.00', 'Available after reserve', 'EUR 1,900.00']);
+    const spending = page.querySelector('.spending')!;
+    expect(spending.querySelector('h2')?.textContent?.trim()).toBe('Spent (partial)');
+    expect(spending.textContent).toContain('EUR 330.00');
+    expect(spending.querySelector('progress')).toBeNull();
+    expect(spending.textContent).not.toMatch(/%|Spending budget/);
+    expect(report.querySelector('details, a')).toBeNull();
+    expect(report.textContent).not.toContain('Groceries');
     page.querySelector<HTMLButtonElement>('.last-month')!.click();
     await fixture.whenStable();
-    expect(page.textContent).toContain('No plan saved');
+    expect(page.textContent).toContain('You haven’t set a budget for');
+    expect(page.querySelector('.answers .monthly a')?.textContent).toContain('Start plan');
     expect(TestBed.inject(Router).url).toContain('month=');
-    expect(page.querySelector('.overage')).toBeNull();
+    expect(page.querySelector('.reporting, .spending')).toBeNull();
+    expect(page.textContent).not.toContain('EUR 310.00');
+    expect(page.querySelector('app-savings-snapshot')?.textContent).toContain(
+      'No savings recorded yet.',
+    );
   });
 
-  it('shows one net total for a savings-only plan without an empty spending report', async () => {
+  it.each([null, 0])('distinguishes missing spending from a reported zero (%s)', async (actual) => {
     history.mockResolvedValue([]);
-    const month = currentMonth() + '-01';
+    budget.mockResolvedValue({
+      ...blankPlan('2026-01-01'),
+      currency: 'DZD',
+      expected_pay: 150000,
+      lines: [{ id: 'bus', category: 'Bus', kind: 'essentials', planned: 5000, actual }],
+    });
+    const harness = await RouterTestingHarness.create('/?month=2026-01');
+    await harness.fixture.whenStable();
+    const report = harness.routeNativeElement!.querySelector('.reporting')!;
+    expect(report.querySelector('dt')?.textContent).toBe('Expected pay');
+    const spending = harness.routeNativeElement!.querySelector('.spending')!;
+    expect(spending.querySelector('h2')?.textContent?.trim()).toBe('Spent');
+    expect(spending.textContent).toContain(actual === null ? 'Not reported' : 'DZD 0.00');
+    expect(spending.querySelector('progress')?.position).toBe(actual === null ? undefined : 0);
+  });
+
+  it('compares spending and savings against their own plans', async () => {
+    history.mockResolvedValue([]);
+    const month = '2026-12-01';
+    budget.mockResolvedValue({
+      ...blankPlan(month),
+      received_pay: 280000,
+      annual_tax: 120000,
+      lines: [
+        { id: '1', category: 'Rent', kind: 'essentials', planned: 100000, actual: 100000 },
+        { id: '2', category: 'Food', kind: 'essentials', planned: 45000, actual: 34400 },
+        { id: '3', category: 'Reserve', kind: 'savings', planned: 50000, actual: null },
+      ],
+    });
+    activity.mockResolvedValue([
+      { month, currency: 'EUR', kind: 'contribution', amount: 48000 },
+      { month, currency: 'EUR', kind: 'withdrawal', amount: 8000 },
+    ]);
+    const harness = await RouterTestingHarness.create('/?month=2026-12&currency=DZD');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.budget-summary')?.textContent).toContain('EUR 1,950.00 allocated');
+    expect(page.querySelector('.reporting')?.textContent).toContain('December 2026');
+    const spending = page.querySelector('.spending')!;
+    expect(spending.textContent).toContain('EUR 1,344.00');
+    expect(spending.textContent).toContain('Spending budget · EUR 1,450.00');
+    const bar = spending.querySelector('progress')!;
+    expect(bar.position).toBeCloseTo(1344 / 1450);
+    expect(bar.getAttribute('aria-valuetext')).toContain('93%');
+    const savings = page.querySelector('app-savings-snapshot')!;
+    expect(savings.textContent).toContain('Savings target · EUR 500.00');
+    expect(savings.querySelector('progress')?.position).toBe(0.8);
+  });
+
+  it.each([0, 10000])('keeps excess spending visible with a budget of %i', async (planned) => {
+    history.mockResolvedValue([]);
+    budget.mockResolvedValue({
+      ...blankPlan('2026-01-01'),
+      lines: [{ id: '1', category: 'Rent', kind: 'essentials', planned, actual: 12500 }],
+    });
+    const harness = await RouterTestingHarness.create('/?month=2026-01');
+    await harness.fixture.whenStable();
+    const spending = harness.routeNativeElement!.querySelector('.spending')!;
+    expect(spending.textContent).toContain('EUR 125.00');
+    expect(spending.querySelector('progress')?.position).toBe(planned ? 1 : undefined);
+    if (planned) expect(spending.textContent).toContain('125%');
+    else expect(spending.textContent).not.toContain('%');
+  });
+
+  it('compares monthly net savings with the combined plan and links to the selected month', async () => {
+    history.mockResolvedValue([]);
+    const month = '2026-03-01';
     const line = {
       id: '1',
       category_id: 'a',
@@ -76,27 +162,79 @@ describe('Overview', () => {
       version: 1,
       lines: [line, { ...line, id: '2', category_id: 'b' }],
     });
+    const entry = {
+      month,
+      holding_id: 'a',
+      name: 'Reserve',
+      category: 'bank',
+      currency: 'EUR',
+      kind: 'contribution',
+      amount: 20000,
+    };
     activity.mockResolvedValue([
-      {
-        id: 'entry',
-        month,
-        holding_id: 'a',
-        category: 'bank',
-        name: 'Reserve',
-        currency: 'EUR',
-        kind: 'contribution',
-        amount: 20000,
-        purpose: null,
-      },
+      entry,
+      { ...entry, kind: 'withdrawal', amount: 4000 },
+      { ...entry, kind: 'interest', amount: 500 },
+      { ...entry, month: '2026-02-01' },
+      { ...entry, holding_id: 'b', currency: 'DZD', kind: 'withdrawal', amount: 3000 },
     ]);
-    const harness = await RouterTestingHarness.create('/');
+    const harness = await RouterTestingHarness.create('/?month=2026-03');
     const fixture = harness.fixture;
     await fixture.whenStable();
     const page = harness.routeNativeElement!;
-    expect(page.querySelectorAll('app-savings-report h3')).toHaveLength(1);
-    expect(page.textContent).toContain('Net savings 200.00');
-    expect(page.textContent).toContain('Planned savings EUR 200.00');
-    expect(page.textContent).not.toContain('0 of 0');
+    const savings = page.querySelector('app-savings-snapshot')!;
+    expect(savings.querySelector('h2')?.textContent.trim()).toBe('Net savings');
+    expect(savings.textContent).toContain('EUR 160.00');
+    expect(savings.textContent).toContain('Savings target · EUR 200.00');
+    expect(savings.textContent).toContain('80%');
+    expect(savings.textContent).toContain('DZD −30.00');
+    expect(savings.querySelectorAll('progress')).toHaveLength(1);
+    expect(savings.querySelector('progress')?.position).toBe(0.8);
+    expect(savings.querySelector('a')?.getAttribute('href')).toBe(
+      '/budget?month=2026-03&view=savings',
+    );
+    expect(savings.textContent).not.toMatch(/Contributions|Withdrawals|Interest|vs plan/);
+  });
+
+  it('pairs the plan currency with spending and keeps other savings separate', async () => {
+    history.mockResolvedValue([]);
+    const month = '2026-06-01';
+    budget.mockResolvedValue({
+      ...blankPlan(month),
+      currency: 'DZD',
+      lines: [
+        { id: '1', category: 'Travel', kind: 'occasional', planned: 100000, actual: 55000 },
+        { id: '2', category: 'Reserve', kind: 'savings', planned: 50000, actual: null },
+      ],
+    });
+    activity.mockResolvedValue([
+      { month, currency: 'EUR', kind: 'contribution', amount: 1000 },
+      { month, currency: 'DZD', kind: 'contribution', amount: 30000 },
+    ]);
+    const harness = await RouterTestingHarness.create('/?month=2026-06');
+    await harness.fixture.whenStable();
+    const rows = harness.routeNativeElement!.querySelectorAll(
+      'app-savings-snapshot app-plan-progress',
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain('DZD 300.00');
+    expect(rows[0].querySelector('progress')?.position).toBe(0.6);
+    expect(rows[1].textContent).toContain('EUR 10.00');
+    expect(rows[1].querySelector('progress')).toBeNull();
+  });
+
+  it('shows independent savings in an unplanned month without using a target', async () => {
+    history.mockResolvedValue([]);
+    activity.mockResolvedValue([
+      { month: '2026-11-01', currency: 'EUR', kind: 'contribution', amount: 40000 },
+    ]);
+    const harness = await RouterTestingHarness.create('/?month=2026-11');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.reporting, .spending, progress')).toBeNull();
+    const savings = page.querySelector('app-savings-snapshot')!;
+    expect(savings.textContent).toContain('EUR 400.00');
+    expect(savings.querySelector('time')?.getAttribute('datetime')).toBe('2026-11');
   });
 
   it('recovers from an unavailable history and links to the first review', async () => {
@@ -108,7 +246,7 @@ describe('Overview', () => {
     expect(page.querySelector('[role=alert]')).toBeTruthy();
     page.querySelector<HTMLButtonElement>('button')!.click();
     await fixture.whenStable();
-    expect(page.querySelector('a')?.getAttribute('href')).toBe('/review');
+    expect(page.querySelector('a')?.getAttribute('href')).toBe('/review?currency=EUR');
     expect(document.activeElement).toBe(page.querySelector('h1'));
     expect(page.textContent).toContain('first review');
   });
@@ -163,7 +301,7 @@ describe('Overview', () => {
       { ...snapshot, id: 'earlier', order: 14 },
       { ...snapshot, date: '2026-05-01', id: 'single', order: 9 },
     ]);
-    const harness = await RouterTestingHarness.create('/');
+    const harness = await RouterTestingHarness.create('/review?view=history');
     await harness.fixture.whenStable();
     const rows = harness.routeNativeElement!.querySelectorAll('.history tbody tr');
     for (const [index, label] of [
@@ -172,9 +310,11 @@ describe('Overview', () => {
       '1 May 2026',
     ].entries()) {
       expect(rows[index].querySelector('a')?.textContent?.trim()).toBe(label);
-      expect(rows[index].querySelector('summary')?.getAttribute('aria-label')).toContain(label);
+      expect(rows[index].querySelector('button')?.getAttribute('aria-label')).toContain(label);
     }
-    expect(rows[0].querySelector('a')?.getAttribute('href')).toBe('/review?saved=later');
+    expect(rows[0].querySelector('a')?.getAttribute('href')).toBe(
+      '/review?saved=later&currency=EUR',
+    );
   });
 
   it('uses the latest daily position and compares with the previous save in that currency', async () => {
@@ -211,8 +351,13 @@ describe('Overview', () => {
     expect(page.querySelector('.headline')?.textContent).toContain('1,500.00');
     expect(page.querySelector('.change')?.textContent).toContain('+EUR 500.00');
     expect(page.querySelector('.change')?.textContent).toContain('since last update');
-    expect(page.querySelectorAll('.history tbody tr')).toHaveLength(1);
-    expect(page.querySelector('a[href="/review?saved=old-receipt"]')).not.toBeNull();
+    await harness.navigateByUrl('/review?view=history');
+    await harness.fixture.whenStable();
+    const historyPage = harness.routeNativeElement!;
+    expect(historyPage.querySelectorAll('.history tbody tr')).toHaveLength(1);
+    expect(
+      historyPage.querySelector('a[href="/review?saved=old-receipt&currency=EUR"]'),
+    ).not.toBeNull();
   });
 
   it('keeps a first-save comparison absent when an earlier valuation is added', async () => {
@@ -251,10 +396,14 @@ describe('Overview', () => {
     const page = harness.routeNativeElement!;
     expect(page.querySelector('.change')?.textContent).toContain('No earlier comparison');
     expect(page.querySelector('.change')?.textContent).not.toContain('200.00');
-    expect(page.querySelector('.history tbody')?.textContent).toContain('+EUR 200.00');
+    await harness.navigateByUrl('/review?view=history');
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement!.querySelector('.history tbody')?.textContent).toContain(
+      '+200.00',
+    );
   });
 
-  it('matches newly tracked namesakes by holding ID in the current breakdown', async () => {
+  it('summarizes open categories and keeps holdings and closures in dated history', async () => {
     const item = {
       holding_id: 'aaaaaaaa-aaaa',
       name: 'Wallet',
@@ -265,13 +414,21 @@ describe('Overview', () => {
       due: null,
     };
     const added = { ...item, holding_id: 'bbbbbbbb-bbbb' };
+    const closed = {
+      ...item,
+      holding_id: 'closed',
+      name: 'Former home',
+      category: 'property',
+      amount: 950000,
+      is_closure: true,
+    };
     const daily = {
       id: 'daily',
       daily: true,
       date: '2026-06-01',
       order: 0,
       savedAt: '2026-06-01T09:00:00Z',
-      items: [item, added],
+      items: [item, added, closed],
       lastSave: { previous: 100000, resulting: 200000, addedHolding: added.holding_id },
     };
     history.mockResolvedValue([
@@ -283,15 +440,60 @@ describe('Overview', () => {
         items: daily.items.map((item) => ({ ...item })),
       },
     ]);
-    const harness = await RouterTestingHarness.create('/');
+    const harness = await RouterTestingHarness.create('/review?view=breakdown');
     await harness.fixture.whenStable();
     const page = harness.routeNativeElement!;
-    expect(page.querySelector('.added')?.textContent).toContain('bbbbbbbb');
-    const rows = Array.from(page.querySelectorAll('app-breakdown .item'));
+    const breakdown = page.querySelector('app-breakdown')!;
+    expect(breakdown.querySelectorAll('dt')).toHaveLength(1);
+    expect(breakdown.querySelector('dt')?.textContent).toBe('Liquid assets');
+    expect(breakdown.querySelector('dd')?.textContent).toContain('EUR 2,000.00');
+    expect(breakdown.textContent).not.toMatch(/Wallet|Former home|Property|9,500|Final balance/);
+    expect(breakdown.querySelector('.split :is(details, button, a, [tabindex])')).toBeNull();
+    expect(breakdown.querySelector('summary')).toBeNull();
+
+    await harness.navigateByUrl('/review?view=history');
+    await harness.fixture.whenStable();
+    page.querySelector<HTMLButtonElement>('.date-disclosure')!.click();
+    await harness.fixture.whenStable();
+    const rows = Array.from(page.querySelectorAll('.row-details p'));
     expect(rows.find((row) => row.textContent?.includes('bbbbbbbb'))?.textContent).toContain('New');
     expect(rows.find((row) => row.textContent?.includes('aaaaaaaa'))?.textContent).not.toContain(
       'New',
     );
+    expect(rows.find((row) => row.textContent?.includes('Former home'))?.textContent).toContain(
+      'Closed',
+    );
+  });
+
+  it('keeps a recorded zero and empty category lists when the last holding closes', async () => {
+    history.mockResolvedValue([
+      {
+        id: 'current-EUR',
+        current: true,
+        date: '2026-06-01',
+        order: 0,
+        savedAt: '2026-06-01T09:00:00Z',
+        items: [
+          {
+            holding_id: 'closed',
+            name: 'Old account',
+            category: 'bank',
+            currency: 'EUR',
+            valuation_date: '2026-06-01',
+            amount: 12345,
+            due: null,
+            is_closure: true,
+          },
+        ],
+      },
+    ]);
+    const harness = await RouterTestingHarness.create('/review');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.receipt-amount')?.textContent).toContain('EUR 0.00');
+    expect(page.querySelector('.split dt')).toBeNull();
+    expect(page.textContent).not.toMatch(/Old account|123.45|Final balance/);
+    expect(page.querySelector('.actions')?.textContent).toContain('Manage balances');
   });
 
   it('uses the current balance for V1-only currencies and retains future receipts without plotting them', async () => {
@@ -333,8 +535,11 @@ describe('Overview', () => {
     const page = harness.routeNativeElement!;
     expect(page.querySelector('.headline')?.textContent).toContain('150.00');
     expect(page.querySelector('.change')?.textContent).toContain('Current balances');
-    expect(page.querySelectorAll('.history tbody tr')).toHaveLength(1);
-    expect(page.querySelector('a[href="/review?saved=future"]')).not.toBeNull();
+    await harness.navigateByUrl('/review?view=history');
+    await harness.fixture.whenStable();
+    const historyPage = harness.routeNativeElement!;
+    expect(historyPage.querySelectorAll('.history tbody tr')).toHaveLength(1);
+    expect(historyPage.querySelector('a[href="/review?saved=future&currency=EUR"]')).not.toBeNull();
   });
 
   it('identifies a newly tracked asset within a single daily position', async () => {
@@ -364,9 +569,11 @@ describe('Overview', () => {
     const harness = await RouterTestingHarness.create('/');
     await harness.fixture.whenStable();
     const page = harness.routeNativeElement!;
-    expect(page.querySelector('.added')?.textContent).toContain('Savings');
     expect(page.querySelector('.change')?.textContent).toContain('+EUR 500.00');
-    expect(page.querySelectorAll('.history tbody tr')).toHaveLength(1);
+    await harness.navigateByUrl('/review?view=history');
+    await harness.fixture.whenStable();
+    const historyPage = harness.routeNativeElement!;
+    expect(historyPage.querySelectorAll('.history tbody tr')).toHaveLength(1);
   });
 
   it('keeps identities and same-second legacy receipts distinguishable after cutover', async () => {
@@ -391,14 +598,80 @@ describe('Overview', () => {
         items: [item, { ...item, holding_id: 'bbbbbbbb-bbbb' }],
       },
     ]);
-    const harness = await RouterTestingHarness.create('/');
+    const harness = await RouterTestingHarness.create('/review?view=history');
     await harness.fixture.whenStable();
     const page = harness.routeNativeElement!;
-    expect(page.querySelector('a[href="/review?saved=one"]')?.textContent).toContain('Review 1');
-    expect(page.querySelector('a[href="/review?saved=two"]')?.textContent).toContain('Review 2');
+    expect(page.querySelector('a[href="/review?saved=one&currency=EUR"]')?.textContent).toContain(
+      'Review 1',
+    );
+    expect(page.querySelector('a[href="/review?saved=two&currency=EUR"]')?.textContent).toContain(
+      'Review 2',
+    );
+    page.querySelector<HTMLButtonElement>('.date-disclosure')!.click();
+    await harness.fixture.whenStable();
     expect(page.querySelector('.history tbody')?.textContent).toContain('aaaaaaaa');
     expect(page.querySelector('.history tbody')?.textContent).toContain('bbbbbbbb');
   });
+
+  it.each([
+    { label: 'without liabilities', debt: null, credit: null, total: '0.00', groups: [] },
+    { label: 'with paid-off liabilities', debt: 0, credit: 0, total: '0.00', groups: [] },
+    {
+      label: 'with both paid-off and outstanding liabilities',
+      debt: 0,
+      credit: 25000,
+      total: '250.00',
+      groups: ['Open credit', 'EUR 250.00'],
+    },
+  ])(
+    'shows only outstanding liability categories $label',
+    async ({ debt, credit, total, groups }) => {
+      const asset = {
+        holding_id: 'cash',
+        name: 'Wallet',
+        category: 'cash',
+        currency: 'EUR',
+        valuation_date: '2026-01-01',
+        amount: 100000,
+        due: null,
+      };
+      const items = [asset];
+      if (debt !== null) {
+        items.push({
+          ...asset,
+          holding_id: 'debt',
+          name: 'Loan',
+          category: 'current_debt',
+          amount: debt,
+        });
+      }
+      if (credit !== null) {
+        items.push({
+          ...asset,
+          holding_id: 'credit',
+          name: 'Credit card',
+          category: 'credit',
+          amount: credit,
+        });
+      }
+      history.mockResolvedValue([
+        { id: 'r', date: '2026-01-01', savedAt: '2026-01-01T12:00:00Z', order: 1, items },
+      ]);
+      const harness = await RouterTestingHarness.create('/review');
+      await harness.fixture.whenStable();
+      const liabilities = harness.routeNativeElement!.querySelector(
+        'app-breakdown section:last-child',
+      )!;
+      expect(liabilities.querySelector('h2')?.textContent).toBe('Liabilities');
+      expect(liabilities.querySelector('.subtotal')?.textContent?.trim()).toBe('EUR ' + total);
+      expect(
+        Array.from(liabilities.querySelectorAll('dt, dd'), (cell) => cell.textContent?.trim()),
+      ).toEqual(groups);
+      expect(liabilities.querySelector('p')?.textContent).toBe(
+        groups.length ? undefined : 'No outstanding liabilities.',
+      );
+    },
+  );
 
   it('shows the worked example and keeps each currency separate', async () => {
     const item = {
@@ -410,7 +683,7 @@ describe('Overview', () => {
       valuation_date: '2025-06-01',
       due: null,
     };
-    history.mockResolvedValueOnce([
+    history.mockResolvedValue([
       {
         id: 'r',
         date: '2026-01-01',
@@ -436,19 +709,57 @@ describe('Overview', () => {
     await fixture.whenStable();
     const page = harness.routeNativeElement!;
     expect(page.textContent).toContain('6,000.00');
-    expect(page.textContent).toContain('60%');
-    expect(page.textContent).toContain('2×');
-    expect(page.textContent).toContain('Wallet');
-    expect(page.textContent).not.toContain('Dinars');
-    page.querySelector<HTMLButtonElement>('button[value=DZD]')!.click();
+    expect(page.querySelector('.answers')?.textContent).not.toContain('Based on');
+    expect(page.querySelector('app-breakdown, .history, .dashboard')).toBeNull();
+    expect(page.querySelector('.answers a')?.getAttribute('href')).toBe('/review?currency=EUR');
+    page.querySelector<HTMLAnchorElement>('.answers a')!.click();
     await fixture.whenStable();
-    expect(page.textContent).toContain('42.00');
-    expect(page.textContent).toContain('Dinars');
-    expect(page.textContent).not.toContain('Wallet');
+    const breakdown = harness.routeNativeElement!;
+    expect(breakdown.textContent).toContain('60%');
+    expect(breakdown.textContent).toContain('2×');
+    expect(breakdown.querySelector('.split')?.textContent).toContain('Long-term debts');
+    expect(breakdown.querySelector('.split')?.textContent).toContain('EUR 4,000.00');
+    expect(breakdown.textContent).not.toMatch(/Wallet|Apartment|Mortgage/);
+    expect(breakdown.textContent).not.toContain('Dinars');
+    const liquidity = breakdown.querySelector<HTMLButtonElement>('#liquidity-indicator')!;
+    liquidity.click();
+    await fixture.whenStable();
+    const liquidityPanel = document.querySelector<HTMLElement>('#liquidity-explanation')!;
+    expect(liquidityPanel.getAttribute('role')).toBe('dialog');
+    expect(liquidityPanel.textContent).toContain('EUR 3,000.00 ÷ EUR 1,500.00');
+    expect(document.querySelector('#solvency-explanation')).toBeNull();
+    liquidityPanel.querySelector('button')!.click();
+    await fixture.whenStable();
+    breakdown.querySelector<HTMLAnchorElement>('.currency a:last-child')!.click();
+    await fixture.whenStable();
+    liquidity.click();
+    await fixture.whenStable();
+    const dinarPanel = document.querySelector<HTMLElement>('#liquidity-explanation')!;
+    expect(dinarPanel.textContent).toContain('DZD 42.00 in liquid assets');
+    expect(dinarPanel.textContent).not.toContain('EUR');
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+    Object.defineProperty(escape, 'keyCode', { value: 27 });
+    dinarPanel.dispatchEvent(escape);
+    await fixture.whenStable();
+    expect(document.querySelector('#liquidity-explanation')).toBeNull();
+    expect(document.activeElement).toBe(liquidity);
+    expect(breakdown.textContent).toContain('42.00');
+    expect(breakdown.querySelector('.split dd')?.textContent).toContain('DZD 42.00');
+    expect(breakdown.textContent).not.toMatch(/Dinars|Long-term debts/);
+    expect(breakdown.textContent).not.toContain('Wallet');
     expect(TestBed.inject(Router).url).toContain('currency=DZD');
+    expect(breakdown.querySelector('.actions a:first-child')?.getAttribute('href')).toBe(
+      '/review?view=balances&currency=DZD',
+    );
+    breakdown.querySelector<HTMLAnchorElement>('.actions a:last-child')!.click();
+    await fixture.whenStable();
+    expect(breakdown.querySelector('.chart, app-breakdown, .receipt-amount')).toBeNull();
+    expect(breakdown.querySelector('.view-links a:last-child')?.getAttribute('href')).toBe(
+      '/review?view=balances&currency=DZD',
+    );
     await harness.navigateByUrl('/?currency=EUR&month=2026-01');
     await fixture.whenStable();
-    expect(page.textContent).toContain('6,000.00');
+    expect(harness.routeNativeElement!.textContent).toContain('6,000.00');
     expect(budget).toHaveBeenLastCalledWith('2026-01-01');
   });
 });

@@ -127,13 +127,36 @@ try {
     review_balances: { p_date: month, p_review_id: reviewId },
     review_history: {},
     balance_history: { p_holding_id: id },
+    ledger_balance_history: { p_holding_id: id },
+    ledger_daily_net_worth: { p_today: month },
+    balance_group_context: { p_today: month, p_currency: 'EUR' },
     get_budget: { p_month: month },
     savings_destinations: { p_month: month },
     savings_activity: { p_month: month },
     expense_history: { p_month: '2026-03-01' },
     get_emergency_fund: { p_currency: 'EUR', p_month: month },
   };
+  const groupId = uuid();
+  const groupArgs = {
+    p_request_id: groupId,
+    p_today: month,
+    p_group: {
+      currency: 'DZD',
+      effective_date: month,
+      preview_date: month,
+      current_before: outcome.resulting_net,
+      dated_before: outcome.resulting_net,
+      rows: [1000, 2000].map((amount, index) => ({
+        client_id: uuid(),
+        action: 'create',
+        item: { name: 'Group cash ' + index, category: 'cash', currency: 'DZD', amount },
+      })),
+    },
+  };
   const writes = {
+    save_balance_group: groupArgs,
+    cancel_balance_group_save: { p_request_id: groupId },
+    get_balance_group: { p_group_id: groupId },
     save_holding: holding,
     cancel_holding_save: { p_request_id: holding.p_request_id },
     save_review: review,
@@ -175,6 +198,25 @@ try {
       assert.equal(foreign[0].version, 0);
     } else assert.deepEqual(foreign, [], name);
   }
+  const grouped = await Promise.all([
+    rpc(owner, 'save_balance_group', groupArgs),
+    rpc(owner, 'save_balance_group', groupArgs),
+  ]);
+  assert.deepEqual(grouped[0], grouped[1]);
+  assert.equal(grouped[0].current_after, 3000);
+  assert.deepEqual(
+    await rpc(owner, 'cancel_balance_group_save', { p_request_id: groupId }),
+    grouped[0],
+  );
+  assert.equal(await rpc(other, 'get_balance_group', { p_group_id: groupId }), null);
+  const groupReceipt = await rpc(owner, 'get_balance_group', { p_group_id: groupId });
+  assert.equal(groupReceipt.rows.length, 2);
+  assert.deepEqual(
+    (await rpc(owner, 'ledger_daily_net_worth', { p_today: month }))
+      .filter((row) => row.currency === 'DZD')[0]
+      .added_holding_ids.sort(),
+    groupReceipt.rows.map((row) => row.holding_id).sort(),
+  );
   const { error: direct } = await other.schema('finance').from('holdings').select('id');
   assert.equal(direct?.code, 'PGRST106');
   await rpc(other, 'save_budget', { ...plan, p_lines: [{ ...allocation, id: uuid() }] });
@@ -341,10 +383,73 @@ try {
   );
   assert.deepEqual(await rpc(other, 'holding_positions', { p_date: month }), []);
   assert.deepEqual(await rpc(other, 'savings_destinations', { p_month: month }), []);
+  // A cancel racing a new request must resolve to the same outcome as its replay.
+  const race = {
+    ...groupArgs,
+    p_request_id: uuid(),
+    p_group: {
+      ...groupArgs.p_group,
+      current_before: 3000,
+      dated_before: 3000,
+    },
+  };
+  const [write, cancellation] = await Promise.all([
+    owner.rpc('save_balance_group', race),
+    rpc(owner, 'cancel_balance_group_save', { p_request_id: race.p_request_id }),
+  ]);
+  if (cancellation) {
+    assert.ifError(write.error);
+    assert.deepEqual(write.data, cancellation);
+    assert.deepEqual(await rpc(owner, 'save_balance_group', race), cancellation);
+  } else {
+    assert.equal(write.error?.message, 'Balance group cancelled');
+    assert.equal(
+      (await owner.rpc('save_balance_group', race)).error?.message,
+      'Balance group cancelled',
+    );
+  }
+
+  // Competing single and grouped changes share the same starting version.
+  const before = cancellation?.current_after ?? 3000;
+  const edit = {
+    holding_id: outcome.holding_id,
+    expected_entry_id: outcome.entry_id,
+    expected_date_entry_id: outcome.entry_id,
+    amount: 100,
+  };
+  const concurrent = {
+    ...groupArgs,
+    p_request_id: uuid(),
+    p_group: {
+      ...groupArgs.p_group,
+      current_before: before,
+      dated_before: before,
+      rows: [groupArgs.p_group.rows[0], { client_id: uuid(), action: 'update', item: edit }],
+    },
+  };
+  const [single, group] = await Promise.all([
+    owner.rpc('save_holding', {
+      p_today: month,
+      p_request_id: uuid(),
+      p_item: { ...edit, valuation_date: month },
+    }),
+    owner.rpc('save_balance_group', concurrent),
+  ]);
+  assert.equal([single, group].filter((result) => !result.error).length, 1);
+  assert.match((single.error ?? group.error).message, /^(Holding balance|Balance group) changed$/);
+  assert.equal(
+    (await rpc(owner, 'ledger_balance_history', { p_holding_id: outcome.holding_id })).length,
+    2,
+  );
+  const finalDzd = (await rpc(owner, 'holding_positions', { p_date: month }))
+    .filter((row) => row.currency === 'DZD')
+    .reduce((sum, row) => sum + row.amount, 0);
+  assert.equal(finalDzd, before + (group.error ? 100 : 1100));
+
   await owner.auth.signOut();
   assert.equal((await owner.rpc('review_history')).error?.code, '42501');
   console.log(
-    'Local sign-up settings, private schema, all 17 RPCs, cross-owner references and sign-out passed.',
+    'Local sign-up settings, private schema, all ledger and budget RPCs, cross-owner references and sign-out passed.',
   );
 } finally {
   for (const id of users) {
@@ -356,6 +461,8 @@ try {
       'budget_lines',
       'monthly_budgets',
       'review_items',
+      'balance_group_items',
+      'balance_groups',
       'holding_saves',
       'balance_entries',
       'reviews',

@@ -54,9 +54,9 @@ If a save response is lost, retry the same values. **Cancel** checks whether the
 
 ## Net worth overview
 
-Overview shows the latest balances for each currency. **Since last update** compares net worth immediately before and after the latest save affecting that currency’s current position. The history chart shows one closing position per valuation day. Multiple saves on one day can therefore give a different headline change and daily change. Expand **Holdings** for the figures behind a point. Older saved reviews remain available through their receipt links.
+Overview shows the latest balances for each currency. **Since last update** compares net worth immediately before and after the latest save affecting that currency’s current position. The history chart shows one closing position per valuation day. Multiple saves on one day can therefore give a different headline change and daily change. On Net worth, choose **View history** and expand a date for the underlying holdings. Choose **Manage balances** to add or update holdings. Older saved reviews remain available through their receipt links.
 
-Expand the balance breakdown for valuation dates and ratios. Current liabilities count in full toward debt due within a year. Earlier reviews with an explicit partial amount keep that input. Open credit and long-term debts use recorded portions due. Liquidity is unavailable when a required portion is missing or the denominator is zero.
+The breakdown shows current category totals. Open **Manage balances** for valuation dates and closed holdings. Select **Solvency** or **Liquidity** under the chart for an explanation and the amounts used. Current liabilities count in full toward debt due within a year. Earlier reviews with an explicit partial amount keep that input. Open credit and long-term debts use recorded portions due. Liquidity is unavailable when a required portion is missing or the denominator is zero.
 
 ## Monthly budget
 
@@ -66,7 +66,9 @@ Save to reopen the plan later. Each month has one currency and one owner-scoped 
 
 Open **Budget → Actuals** to compare reported amounts with the saved plan. Leave an amount blank when unknown, enter zero for no spending, or clear a prior amount and save to remove its report. The chart and table show each spending category. The totals compare only categories with reported amounts. Savings appear separately.
 
-A reported spending amount locks that line’s category, type and planned amount. Clear the actual and save before editing the allocation. The plan currency is locked while any spending report exists. Use **Last month** on Overview or select a month to inspect allocations and follow an overage link to the corresponding report.
+A reported spending amount locks that line’s category, type and planned amount. Clear the actual and save before editing the allocation. The plan currency is locked while any spending report exists.
+
+On Overview, choose **Last month** or select a month. **Monthly budget** includes all allocations. The **Spent** bar compares reported spending with the spending budget, which excludes planned savings. It appears once every spending category has a report and the spending budget is positive. **Net savings** shows progress toward the savings target. Choose **View savings** for the selected month’s activity.
 
 ## Savings
 

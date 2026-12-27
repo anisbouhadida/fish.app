@@ -79,6 +79,6 @@ describe('App shell', () => {
     await fixture.whenStable();
     expect(document.activeElement).toBe(page.querySelector('h1'));
     expect(page.querySelector('h1')?.textContent).toBe('Review');
-    expect(page.querySelector('nav [aria-current=page]')?.textContent).toBe('Review');
+    expect(page.querySelector('nav [aria-current=page]')?.textContent).toBe('Net worth');
   });
 });

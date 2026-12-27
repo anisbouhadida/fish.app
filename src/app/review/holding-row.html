@@ -2,109 +2,69 @@
 <div class="primary-row">
   <div class="identity">
     <strong>{{ identity() }}</strong>
-    <span>{{ description(item) }}</span>
-    @if (item.category === 'gold' && item.amount !== null) {
-      <span>Weight · {{ goldWeight(item.weight_mg) }}</span>
-    }
-    @if (item.valuation_date) {
-      <span
-        >{{ item.is_closure ? 'Closed' : 'Valued' }}
-        {{ item.valuation_date | date: 'd MMM y' }}</span
-      >
-    } @else {
-      <span>No balance recorded as of today</span>
-    }
+    <span class="mobile">{{ description(item) }}</span>
   </div>
+  <span class="type">{{ description(item) }}</span>
+  <span class="valuation">
+    @if (item.valuation_date) {
+      <span class="mobile">{{ item.is_closure ? 'Closed ' : '' }}</span>{{
+        item.valuation_date | date: 'd MMM y'
+      }}
+    } @else {
+      No balance recorded
+    }
+    @if (feedback()) {
+      <strong class="feedback">{{ feedback() }}</strong>
+    }
+  </span>
   <div class="amount">
     @if (item.amount !== null) {
-      @if (item.is_closure) {
-        <span>Final balance</span>
-        <strong>{{ money(item.amount, item.currency) }}</strong>
-      } @else if (disabled()) {
-        <strong class="recorded-amount">{{ money(item.amount, item.currency) }}</strong>
-      } @else {
-        <button
-          class="amount-button"
-          type="button"
-          matButton
-          [disabled]="disabled()"
-          (click)="update.emit('amount-button')"
-          [attr.aria-label]="'Update ' + identity() + ', ' + money(item.amount, item.currency)"
-        >
-          {{ money(item.amount, item.currency) }}
-        </button>
+      <strong
+        ><span class="currency-code">{{ item.currency }} </span
+        >{{ money(item.amount, null) }}</strong
+      >
+      @if (item.category === 'gold') {
+        <span>Weight · {{ goldWeight(item.weight_mg) }}</span>
+      }
+      @if (debt() && !item.is_closure) {
+        @let due = amountDue(item);
+        <span>Due within a year · {{ due === null ? 'Missing' : money(due, item.currency) }}</span>
       }
     } @else {
-      <span>{{ item.currency }} · Missing</span>
-    }
-    @if (debt() && !item.is_closure && item.amount !== null) {
-      <span
-        >Due within a year ·
-        {{ amountDue(item) === null ? 'Missing' : money(amountDue(item)!, item.currency) }}</span
-      >
+      <span>Missing</span>
     }
   </div>
-  @if (!item.is_closure) {
-    <button
-      class="update"
-      type="button"
-      matButton="outlined"
-      [disabled]="disabled()"
-      (click)="update.emit('update')"
-      [attr.aria-label]="'Update balance for ' + identity()"
-    >
-      Update
-    </button>
-  }
+  <div class="row-actions" role="group" [attr.aria-label]="'Actions for ' + identity()">
+    @if (!item.is_closure) {
+      <button
+        class="update"
+        type="button"
+        [disabled]="disabled()"
+        (click)="update.emit('update')"
+        [attr.aria-label]="'Update balance for ' + identity()"
+      >
+        Update
+      </button>
+    }
+    @if (item.amount !== null) {
+      <app-balance-history
+        [holding]="item"
+        [reference]="reference()"
+        [inDialog]="true"
+        [canCorrect]="!!item.is_closure && !disabled()"
+        (correct)="update.emit('correct')"
+      />
+      @if (!item.is_closure) {
+        <button
+          class="close"
+          type="button"
+          [disabled]="disabled()"
+          (click)="close.emit()"
+          [attr.aria-label]="'Close ' + (debt() ? 'liability' : 'asset') + ' ' + identity()"
+        >
+          Close
+        </button>
+      }
+    }
+  </div>
 </div>
-<details>
-  <summary [attr.aria-label]="'Details for ' + identity()">Details</summary>
-  @if (item.category === 'bank' || item.category === 'investment') {
-    <dl class="holding-details">
-      @if (item.category === 'bank') {
-        <div>
-          <dt>Account type</dt>
-          <dd>{{ item.account_type || 'Not recorded' }}</dd>
-        </div>
-      } @else {
-        <div>
-          <dt>How it is held</dt>
-          <dd>{{ holdingType() }}</dd>
-        </div>
-      }
-      @if (item.institution) {
-        <div>
-          <dt>Institution</dt>
-          <dd>{{ item.institution }}</dd>
-        </div>
-      }
-    </dl>
-  }
-  @if (item.amount !== null) {
-    <app-balance-history [holding]="item" [reference]="reference()" />
-  }
-  @if (item.is_closure && item.amount !== null) {
-    <button
-      type="button"
-      matButton
-      [disabled]="disabled()"
-      (click)="update.emit('correct')"
-      class="correct"
-      [attr.aria-label]="'Correct earlier balance for ' + identity()"
-    >
-      Correct earlier balance
-    </button>
-  }
-  @if (!item.is_closure && item.amount !== null) {
-    <button
-      type="button"
-      matButton
-      [disabled]="disabled()"
-      class="close"
-      (click)="close.emit()"
-      [attr.aria-label]="'Close ' + (debt() ? 'liability' : 'asset') + ' ' + identity()"
-    >
-      Close {{ debt() ? 'liability' : 'asset' }}
-    </button>
-  }
-</details>

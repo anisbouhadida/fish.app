@@ -1,10 +1,10 @@
 import { Component, computed, inject, input, resource, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { displayMoney, sumAmounts } from '../shared/money';
+import { displayMoney } from '../shared/money';
 import { savingsKinds, savingsSummary } from '../shared/savings';
 import { SavingsService, type Destination } from './savings-service';
-import { MonthlyPlan } from './budget-model';
+import { plannedSavings, type MonthlyPlan } from './budget-model';
 import { BudgetService } from './budget-service';
 
 @Component({
@@ -39,11 +39,7 @@ export class SavingsReport {
     const { entries, plan } = this.activity.value();
     return (['EUR', 'DZD'] as const).flatMap((currency) => {
       const summary = savingsSummary(entries, this.month(), currency, this.destinations());
-      const plannedLines =
-        plan?.currency === currency ? plan.lines.filter((line) => line.kind === 'savings') : [];
-      const planned = plannedLines.length
-        ? sumAmounts(plannedLines.map((line) => ({ currency, amount: line.planned })))
-        : null;
+      const planned = plannedSavings(plan, currency);
       const net = summary.month.total.net;
       if (planned === null && !(this.detailed() ? summary.year : summary.month).rows.length)
         return [];

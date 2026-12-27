@@ -1,0 +1,365 @@
+<ng-template #picker let-ref="dialogRef">
+  <section class="picker">
+    <h2>Include another balance</h2>
+    <label
+      >Search holdings
+      <input #searchField type="search" [value]="query()" (input)="query.set(searchField.value)"
+    /></label>
+    <ul>
+      @for (item of choices(); track item.holding_id) {
+        <li>
+          <button type="button" (click)="ref.close(item)">
+            <span
+              ><strong>{{ item.name }}</strong> {{ referenceLabel(item)
+              }}<small>{{ description(item) }}</small></span
+            >
+            <span
+              >{{ item.amount === null ? 'No balance' : money(item.amount, item.currency) }}
+              <small
+                >{{ item.is_closure ? 'Closed ' : ''
+                }}{{ item.valuation_date | date: 'd MMM y' }}</small
+              >
+            </span>
+          </button>
+        </li>
+      } @empty {
+        <li>No matching holdings.</li>
+      }
+    </ul>
+    <div class="actions">
+      <button type="button" matButton="outlined" (click)="ref.close('asset')">New asset</button>
+      <button type="button" matButton="outlined" (click)="ref.close('debt')">New liability</button>
+      <button type="button" matButton (click)="ref.close()">Cancel</button>
+    </div>
+  </section>
+</ng-template>
+
+@if (members().length) {
+  <section class="group" aria-labelledby="related-heading">
+    <h2 class="group-heading" id="related-heading" tabindex="-1">
+      Related balances · {{ currency() }}
+    </h2>
+    <fieldset [disabled]="loading() || pending() !== null">
+      <label
+        >Effective date
+        <input
+          #dateField
+          type="date"
+          [value]="date()"
+          [max]="currentDay()"
+          required
+          [attr.aria-invalid]="submitted() && (!date() || date() > currentDay()) ? true : null"
+          (input)="dates(dateField.value)"
+        />
+      </label>
+      @if (snapshot.isLoading()) {
+        <p role="status">Loading recorded balances…</p>
+      } @else if (snapshot.error()) {
+        <p role="alert">Could not load recorded balances.</p>
+        <button type="button" matButton (click)="refresh()">Retry balances</button>
+      }
+      @for (member of members(); track member.id) {
+        <div
+          class="member"
+          role="group"
+          [id]="'member-' + member.id"
+          [attr.aria-labelledby]="'title-' + member.id"
+          [class.row-error]="errorRow() === member.id"
+        >
+          <div class="member-heading">
+            <h3 [id]="'title-' + member.id" tabindex="-1">{{ identity(member) }}</h3>
+            <button
+              type="button"
+              matButton
+              [attr.aria-label]="'Exclude ' + identity(member)"
+              (click)="exclude(member)"
+            >
+              Exclude
+            </button>
+          </div>
+          @if (member.row.source; as source) {
+            <p>
+              {{ description(source) }} ·
+              @if (dated(member); as prior) {
+                {{ prior.is_closure ? 'Closed · ' : ''
+                }}{{
+                  prior.amount === null ? 'No earlier balance' : money(prior.amount, currency())
+                }}
+                @if (prior.valuation_date) {
+                  · {{ prior.valuation_date | date: 'd MMM y' }}
+                }
+              } @else {
+                No earlier balance
+              }
+            </p>
+            <label
+              >Action
+              <select
+                #actionField
+                [attr.aria-label]="'Action for ' + identity(member)"
+                [value]="member.action"
+                (change)="change(member, actionField.value)"
+              >
+                <option value="update" [disabled]="!!dated(member)?.is_closure">Update</option>
+                <option
+                  value="close"
+                  [disabled]="
+                    !!latest(member)?.is_closure ||
+                    !affectsCurrent(member) ||
+                    !latest(member)?.entry_id
+                  "
+                >
+                  Close
+                </option>
+                <option value="reference" [disabled]="!latest(member)?.entry_id">
+                  Already updated
+                </option>
+              </select>
+            </label>
+            @if (member.action === 'reference') {
+              @if (history.isLoading()) {
+                <p role="status">Loading saved entries…</p>
+              } @else if (history.error()) {
+                <p role="alert">Could not load saved entries.</p>
+                <button type="button" matButton (click)="history.reload()">Retry entries</button>
+              }
+              <label
+                >Saved entry
+                <select
+                  #referenceField
+                  [attr.aria-label]="'Saved entry for ' + identity(member)"
+                  [value]="member.reference ?? ''"
+                  [attr.aria-invalid]="submitted() && !selectedReference(member) ? true : null"
+                  (change)="replace(member, { reference: referenceField.value })"
+                >
+                  <option value="">Choose an entry</option>
+                  @for (entry of entries(member); track entry.entry_id) {
+                    <option
+                      [value]="entry.entry_id"
+                      [selected]="member.reference === entry.entry_id"
+                    >
+                      {{ entry.is_closure ? 'Closed · ' : ''
+                      }}{{ entry.effective_date | date: 'd MMM y' }} ·
+                      {{ money(entry.amount, currency()) }} · Saved
+                      {{ entry.saved_at | date: 'd MMM y, HH:mm:ss' }}
+                    </option>
+                  }
+                </select>
+              </label>
+              @if (selectedReference(member); as entry) {
+                @if (entry.effective_date > date()) {
+                  <p>
+                    This entry is dated {{ entry.effective_date | date: 'd MMM y' }}. The balance on
+                    {{ date() | date: 'd MMM y' }} stays as recorded.
+                  </p>
+                }
+              } @else if (!history.isLoading() && !entries(member).length) {
+                <p>There are no saved entries on or after the effective date.</p>
+              }
+            } @else {
+              @if (dated(member)?.is_closure) {
+                <p role="alert">Choose a date before closure or link the saved entry.</p>
+              } @else if (
+                member.action === 'close' && (latest(member)?.is_closure || !affectsCurrent(member))
+              ) {
+                <p role="alert">A later entry prevents closing this holding on this date.</p>
+              }
+              @let amountField = member.action === 'close' ? 'finalAmount' : 'amount';
+              <div class="fields" [formGroup]="member.row.form" (input)="changed(member)">
+                <label
+                  >{{
+                    member.action === 'close'
+                      ? 'Final balance'
+                      : member.debt
+                        ? 'New amount owed'
+                        : 'New balance'
+                  }}
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    [formControl]="member.row.form.controls[amountField]"
+                    [attr.aria-invalid]="invalid(member, amountField) ? true : null"
+                    [attr.aria-describedby]="
+                      invalid(member, amountField) ? 'amount-' + member.id : null
+                    "
+                  />
+                  @if (invalid(member, amountField); as issue) {
+                    <small [id]="'amount-' + member.id">{{ issue }}</small>
+                  }
+                </label>
+                @if (
+                  member.debt && member.action === 'update' && source.category !== 'current_debt'
+                ) {
+                  <label
+                    >Due within a year (optional)
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      formControlName="due"
+                      [attr.aria-invalid]="invalid(member, 'due') ? true : null"
+                      [attr.aria-describedby]="invalid(member, 'due') ? 'due-' + member.id : null"
+                    />
+                    @if (invalid(member, 'due'); as issue) {
+                      <small [id]="'due-' + member.id">{{ issue }}</small>
+                    }
+                  </label>
+                }
+                @if (source.category === 'gold') {
+                  <label
+                    >Weight in grams (optional)
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      formControlName="weightGrams"
+                      [attr.aria-invalid]="invalid(member, 'weightGrams') ? true : null"
+                      [attr.aria-describedby]="
+                        invalid(member, 'weightGrams') ? 'gold-' + member.id : null
+                      "
+                    />
+                    @if (invalid(member, 'weightGrams'); as issue) {
+                      <small [id]="'gold-' + member.id">{{ issue }}</small>
+                    }
+                  </label>
+                }
+              </div>
+              @if (requiresConfirmation(member)) {
+                <label class="check"
+                  ><input
+                    #confirmField
+                    class="review-confirmation"
+                    type="checkbox"
+                    [checked]="member.confirm ?? false"
+                    (change)="replace(member, { confirm: confirmField.checked })"
+                  />
+                  Confirm the value for this date</label
+                >
+              }
+              @if (invalid(member, 'closedOn'); as issue) {
+                <p role="alert">{{ issue }}</p>
+              }
+              @if (reserve(member); as amount) {
+                <p class="warning">
+                  {{ money(amount, currency()) }} will be excluded from the emergency reserve.
+                  Review the designation in Emergency fund.
+                </p>
+              }
+            }
+          } @else {
+            <app-new-holding
+              [groupId]="member.id"
+              [groupSubmitted]="submitted()"
+              [row]="member.row"
+              [debt]="member.debt"
+              [date]="currentDay()"
+              (input)="changed(member)"
+              (change)="changed(member)"
+            />
+          }
+        </div>
+      }
+      <button
+        matButton
+        class="include-related"
+        type="button"
+        aria-haspopup="dialog"
+        (click)="open($event)"
+      >
+        + Include another balance
+      </button>
+      <label class="note"
+        >Note (optional)
+        <input
+          #noteField
+          type="text"
+          maxlength="500"
+          [value]="note()"
+          (input)="note.set(noteField.value)"
+        />
+      </label>
+      @if (!writeCount()) {
+        <p role="status">Choose a balance to update or close, or add a new one.</p>
+      } @else if (preview(); as result) {
+        <div class="summary" aria-live="polite">
+          <h3>
+            {{ writeCount() }} {{ writeCount() === 1 ? 'balance change' : 'balance changes' }} ·
+            {{ members().length - writeCount() }} linked
+          </h3>
+          <ng-container
+            [ngTemplateOutlet]="comparison"
+            [ngTemplateOutletContext]="{ $implicit: result.dated, day: date() }"
+          />
+          @if (date() !== currentDay()) {
+            <ng-container
+              [ngTemplateOutlet]="comparison"
+              [ngTemplateOutletContext]="{ $implicit: result.current, day: currentDay() }"
+            />
+          }
+        </div>
+      }
+      @if (closures().length) {
+        <div>
+          <h3>Closing these holdings</h3>
+          <ul>
+            @for (member of closures(); track member.id) {
+              <li>
+                {{ identity(member) }}
+                @if (finalValue(member); as final) {
+                  · {{ final }}
+                }
+              </li>
+            }
+          </ul>
+          <label class="check"
+            ><input
+              #closureField
+              type="checkbox"
+              class="review-confirmation"
+              [checked]="confirmedClosures()"
+              (change)="confirmedClosures.set(closureField.checked)"
+            />
+            Confirm the closures</label
+          >
+        </div>
+      }
+    </fieldset>
+    @if (error()) {
+      <p class="group-error" role="alert" tabindex="-1">{{ error() }}</p>
+    }
+    <div class="actions">
+      <button matButton="outlined" type="button" [disabled]="loading()" (click)="cancel()">
+        Cancel
+      </button>
+      @if (conflict()) {
+        <button matButton="outlined" type="button" (click)="refresh()">Refresh and review</button>
+      }
+      <button
+        matButton="filled"
+        type="button"
+        [disabled]="loading() || cancelling() || conflict() || !writeCount()"
+        (click)="save()"
+      >
+        {{ loading() ? 'Checking…' : pending() ? 'Retry save' : 'Save together' }}
+      </button>
+    </div>
+  </section>
+}
+
+<ng-template #comparison let-pair let-day="day">
+  <h4>{{ day | date: 'd MMM y' }}</h4>
+  <dl>
+    @if (pair.before !== null) {
+      <div>
+        <dt>Recorded net worth</dt>
+        <dd>{{ money(pair.before, currency()) }}</dd>
+      </div>
+      <div>
+        <dt>Change from this save</dt>
+        <dd>{{ money(delta(pair.before, pair.after), currency(), true) }}</dd>
+      </div>
+    }
+    <div>
+      <dt>Net worth after saving</dt>
+      <dd>{{ money(pair.after, currency()) }}</dd>
+    </div>
+  </dl>
+</ng-template>

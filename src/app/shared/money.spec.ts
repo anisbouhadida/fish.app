@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAmount, parseAmount, sumAmounts } from './money';
+import { formatAmount, parseAmount, planProgress, sumAmounts } from './money';
 
 describe('minor units', () => {
   it('preserves blank, zero and exact decimals', () => {
@@ -30,4 +30,20 @@ describe('minor units', () => {
       ]),
     ).toThrow();
   });
+});
+
+it('shows progress only for reported non-negative amounts and a positive target', () => {
+  expect(planProgress(null, 50000)).toBeNull();
+  expect(planProgress(-100, 50000)).toBeNull();
+  expect(planProgress(100, null)).toBeNull();
+  expect(planProgress(100, 0)).toBeNull();
+  expect(planProgress(0, 50000)).toEqual({ value: 0, max: 50000, label: '0%' });
+});
+
+it('caps only the progress bar and reserves 100% for an exact match', () => {
+  expect(planProgress(1, 50000)?.label).toBe('<1%');
+  expect(planProgress(49999, 50000)?.label).toBe('<100%');
+  expect(planProgress(50000, 50000)?.label).toBe('100%');
+  expect(planProgress(50001, 50000)?.label).toBe('>100%');
+  expect(planProgress(60000, 50000)).toEqual({ value: 50000, max: 50000, label: '120%' });
 });

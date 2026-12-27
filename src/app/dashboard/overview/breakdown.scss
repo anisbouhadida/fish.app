@@ -2,65 +2,46 @@
   display: block;
   min-width: 0;
 }
-h2 {
-  margin: 0 0 0.5rem;
-}
-details {
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
-}
-summary {
+header {
   display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  cursor: pointer;
-  padding: 1rem 0;
-  list-style: none;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  padding-bottom: var(--space-4);
 }
-summary::-webkit-details-marker {
-  display: none;
+h2 {
+  margin: 0;
 }
-summary::before {
-  content: '';
-  width: 0.38rem;
-  height: 0.38rem;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(-45deg);
-  flex: none;
+.subtotal {
+  font-size: clamp(1.125rem, 2.1vw, 1.625rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.012em;
 }
-details[open] summary::before {
-  transform: rotate(45deg);
+.subtotal span {
+  font-size: 1rem;
+  letter-spacing: normal;
 }
-summary:hover {
-  color: var(--mat-sys-primary);
+dl {
+  margin: 0;
 }
-strong {
-  margin-left: auto;
+dl > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  border-top: 1px solid var(--fish-divider);
+  padding-block: var(--space-3);
+}
+dd,
+.subtotal {
+  margin: 0 0 0 auto;
   text-align: right;
   overflow-wrap: anywhere;
 }
-.item {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 0.5rem;
-  padding: 0 0 1rem 1.15rem;
-  overflow-wrap: anywhere;
-}
-small {
-  width: 100%;
-  color: var(--mat-sys-on-surface-variant);
-  font-size: var(--meta-size);
-}
-.formulas {
-  border-bottom: 0;
-}
-.formulas summary {
-  color: var(--mat-sys-primary);
+dd {
   font-weight: 600;
-}
-h3 {
-  margin: 1rem 0 0.25rem;
+  font-variant-numeric: tabular-nums;
 }
 p {
   margin: 0.25rem 0;
@@ -68,4 +49,30 @@ p {
 }
 p:first-of-type {
   color: var(--mat-sys-on-surface-variant);
+}
+.split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--fish-ink);
+}
+.split section {
+  min-width: 0;
+  padding: var(--space-5) var(--space-6) var(--space-3) 0;
+}
+.split section + section {
+  border-left: 1px solid var(--fish-divider);
+  padding-inline: var(--space-6) 0;
+}
+@media (max-width: 47.5rem) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split section,
+  .split section + section {
+    padding: var(--space-4) 0 var(--space-1);
+  }
+  .split section + section {
+    border-top: 1px solid var(--fish-ink);
+    border-left: 0;
+  }
 }

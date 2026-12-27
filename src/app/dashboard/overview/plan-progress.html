@@ -1,0 +1,28 @@
+@let amount = actual();
+@let target = planned();
+@let bar = progress();
+@if (amount !== null) {
+  <div class="comparison">
+    <strong
+      ><small>{{ currency() }}</small> {{ money(amount, null) }}</strong
+    >
+    @if (bar) {
+      <strong class="percentage">{{ bar.label }}</strong>
+    }
+  </div>
+  @if (bar) {
+    <progress
+      [value]="bar.value"
+      [max]="bar.max"
+      [attr.aria-label]="currency() + ' ' + caption()"
+      [attr.aria-valuetext]="bar.label + ' of plan'"
+    ></progress>
+  }
+} @else if (kind() === 'spending') {
+  <strong class="empty">Not reported</strong>
+} @else {
+  <span>{{ currency() }} · No contributions or withdrawals.</span>
+}
+@if (target !== null) {
+  <p>{{ caption() }} · {{ money(target, currency()) }}</p>
+}

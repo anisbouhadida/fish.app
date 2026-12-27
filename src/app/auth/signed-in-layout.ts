@@ -25,7 +25,7 @@ import { Brand } from '../shared/brand';
               >Overview</a
             >
             <a routerLink="/review" routerLinkActive="active" ariaCurrentWhenActive="page"
-              >Review</a
+              >Net worth</a
             >
             <a routerLink="/budget" routerLinkActive="active" ariaCurrentWhenActive="page"
               >Budget</a
@@ -50,13 +50,15 @@ import { Brand } from '../shared/brand';
   styles: `
     .signed-in-header {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: clamp(1.5rem, 5vw, 6rem);
+      column-gap: clamp(1.5rem, 5vw, 6rem);
       min-height: 4.5rem;
     }
     nav {
       align-self: stretch;
       display: flex;
+      flex-wrap: wrap;
       align-items: stretch;
       gap: var(--space-6);
     }
@@ -84,20 +86,23 @@ import { Brand } from '../shared/brand';
     }
     @media (max-width: 43rem) {
       .signed-in-header {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0 var(--space-2);
+        column-gap: var(--space-2);
         padding-top: var(--space-2);
       }
       app-brand {
         flex-basis: 100%;
       }
       nav {
-        flex-wrap: wrap;
         gap: var(--space-3);
       }
       button {
         padding-inline: var(--space-1);
+      }
+    }
+    @media (max-width: 22rem) {
+      nav {
+        gap: var(--space-2);
+        font-size: var(--meta-size);
       }
     }
   `,

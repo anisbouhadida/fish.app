@@ -1,0 +1,28 @@
+<section aria-labelledby="savings-heading">
+  <header>
+    <h2 #heading id="savings-heading" tabindex="-1">
+      Net savings
+      @if (!plan()) {
+        <time [attr.datetime]="month()">{{ month() + '-01' | date: 'MMMM y' }}</time>
+      }
+    </h2>
+    <a routerLink="/budget" [queryParams]="{ month: month(), view: 'savings' }">View savings</a>
+  </header>
+  @if (savings.isLoading()) {
+    <p role="status">Loading savings…</p>
+  } @else if (savings.error()) {
+    <p role="alert">Could not load savings.</p>
+    <button type="button" (click)="heading.focus(); savings.reload()">Retry savings</button>
+  } @else {
+    @for (row of savings.value(); track row.currency) {
+      <app-plan-progress
+        kind="savings"
+        [currency]="row.currency"
+        [actual]="row.net"
+        [planned]="row.planned"
+      />
+    } @empty {
+      <p>No savings recorded yet.</p>
+    }
+  }
+</section>

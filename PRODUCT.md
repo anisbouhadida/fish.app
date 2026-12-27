@@ -20,7 +20,7 @@ The owner enters dated valuations and monthly totals by hand. An unchanged holdi
 
 ## Operating Context
 
-Sign in to the online workspace. Use Overview for a dated comparison and the current month, Review for assets and liabilities, and Budget for Plan, Actuals, Savings and Emergency fund. A first budget is independent of a first review. Keep saved reviews and earlier months available across visits.
+Sign in to the online workspace. Use Overview for a financial snapshot, Net worth for Balances, Breakdown and History, and Budget for Plan, Actuals, Savings and Emergency fund. A first budget is independent of a first review. Keep saved reviews and earlier months available across visits.
 
 ## Capabilities and Constraints
 

@@ -1,10 +1,13 @@
+@let prefix = groupId() ? groupId() + '-' : '';
 @let form = row().form;
 @let category = form.controls.category.value;
 @let holdingType = form.controls.investmentHoldingType.value;
 @let investmentAccount = category === 'investment' && holdingType === 'account';
 <ng-template #error let-field>
   @if (invalid(field)) {
-    <span class="error" role="alert" [id]="'new-error-' + field">{{ errorMessage(field) }}</span>
+    <span class="error" role="alert" [id]="prefix + 'new-error-' + field">{{
+      errorMessage(field)
+    }}</span>
   }
 </ng-template>
 <fieldset class="editor" [formGroup]="form" [disabled]="saving()">
@@ -33,7 +36,7 @@
           formControlName="name"
           aria-required="true"
           [attr.aria-invalid]="invalid('name') ? true : null"
-          [attr.aria-describedby]="invalid('name') ? 'new-error-name' : null"
+          [attr.aria-describedby]="invalid('name') ? prefix + 'new-error-name' : null"
         />
       </label>
       <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: 'name' }" />
@@ -47,7 +50,9 @@
             formControlName="accountType"
             aria-required="true"
             [attr.aria-invalid]="invalid('accountType') ? true : null"
-            [attr.aria-describedby]="invalid('accountType') ? 'new-error-accountType' : null"
+            [attr.aria-describedby]="
+              invalid('accountType') ? prefix + 'new-error-accountType' : null
+            "
             (change)="selectBankType($event)"
           >
             <option value="" disabled>Choose an account type</option>
@@ -71,7 +76,7 @@
               aria-required="true"
               [attr.aria-invalid]="invalid('otherAccountType') ? true : null"
               [attr.aria-describedby]="
-                invalid('otherAccountType') ? 'new-error-otherAccountType' : null
+                invalid('otherAccountType') ? prefix + 'new-error-otherAccountType' : null
               "
             />
           </label>
@@ -92,7 +97,7 @@
             aria-required="true"
             [attr.aria-invalid]="invalid('investmentHoldingType') ? true : null"
             [attr.aria-describedby]="
-              invalid('investmentHoldingType') ? 'new-error-investmentHoldingType' : null
+              invalid('investmentHoldingType') ? prefix + 'new-error-investmentHoldingType' : null
             "
           >
             <option value="" disabled>Choose a holding type</option>
@@ -117,7 +122,9 @@
             formControlName="institution"
             aria-required="true"
             [attr.aria-invalid]="invalid('institution') ? true : null"
-            [attr.aria-describedby]="invalid('institution') ? 'new-error-institution' : null"
+            [attr.aria-describedby]="
+              invalid('institution') ? prefix + 'new-error-institution' : null
+            "
           />
         </label>
         <ng-container
@@ -127,7 +134,7 @@
       </div>
     }
     @if (investmentAccount) {
-      <p id="investment-value-help" class="field-help">
+      <p [id]="prefix + 'investment-value-help'" class="field-help">
         This account counts toward Investments. Enter its full value once.
       </p>
     }
@@ -142,7 +149,9 @@
               inputmode="decimal"
               formControlName="weightGrams"
               [attr.aria-invalid]="invalid('weightGrams') ? true : null"
-              [attr.aria-describedby]="invalid('weightGrams') ? 'new-error-weightGrams' : null"
+              [attr.aria-describedby]="
+                invalid('weightGrams') ? prefix + 'new-error-weightGrams' : null
+              "
             />
           </label>
           <ng-container
@@ -174,10 +183,10 @@
             [attr.aria-describedby]="
               invalid('amount')
                 ? investmentAccount
-                  ? 'investment-value-help new-error-amount'
-                  : 'new-error-amount'
+                  ? prefix + 'investment-value-help ' + prefix + 'new-error-amount'
+                  : prefix + 'new-error-amount'
                 : investmentAccount
-                  ? 'investment-value-help'
+                  ? prefix + 'investment-value-help'
                   : null
             "
           />
@@ -187,31 +196,35 @@
           [ngTemplateOutletContext]="{ $implicit: 'amount' }"
         />
       </div>
-      <label
-        >Currency
-        <select name="currency" formControlName="currency">
-          <option>EUR</option>
-          <option>DZD</option>
-        </select>
-      </label>
-      <div class="field">
+      @if (!groupId()) {
         <label
-          >Valuation date
-          <input
-            type="date"
-            name="valuationDate"
-            formControlName="valuationDate"
-            [max]="date()"
-            aria-required="true"
-            [attr.aria-invalid]="invalid('valuationDate') ? true : null"
-            [attr.aria-describedby]="invalid('valuationDate') ? 'new-error-valuationDate' : null"
-          />
+          >Currency
+          <select name="currency" formControlName="currency">
+            <option>EUR</option>
+            <option>DZD</option>
+          </select>
         </label>
-        <ng-container
-          [ngTemplateOutlet]="error"
-          [ngTemplateOutletContext]="{ $implicit: 'valuationDate' }"
-        />
-      </div>
+        <div class="field">
+          <label
+            >Valuation date
+            <input
+              type="date"
+              name="valuationDate"
+              formControlName="valuationDate"
+              [max]="date()"
+              aria-required="true"
+              [attr.aria-invalid]="invalid('valuationDate') ? true : null"
+              [attr.aria-describedby]="
+                invalid('valuationDate') ? prefix + 'new-error-valuationDate' : null
+              "
+            />
+          </label>
+          <ng-container
+            [ngTemplateOutlet]="error"
+            [ngTemplateOutletContext]="{ $implicit: 'valuationDate' }"
+          />
+        </div>
+      }
     </div>
     @if (debt() && form.controls.category.value !== 'current_debt') {
       <div class="field">
@@ -223,28 +236,30 @@
             formControlName="due"
             inputmode="decimal"
             [attr.aria-invalid]="invalid('due') ? true : null"
-            [attr.aria-describedby]="invalid('due') ? 'new-error-due' : null"
+            [attr.aria-describedby]="invalid('due') ? prefix + 'new-error-due' : null"
           />
         </label>
         <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: 'due' }" />
       </div>
     }
   </fieldset>
-  @if (saveError()) {
-    <p class="error save-error" id="new-save-error" role="alert">{{ saveError() }}</p>
-  }
-  <!-- Keep the focused field stable until the browser delivers the native click.
+  @if (!groupId()) {
+    @if (saveError()) {
+      <p class="error save-error" id="new-save-error" role="alert">{{ saveError() }}</p>
+    }
+    <!-- Keep the focused field stable until the browser delivers the native click.
        Otherwise blur validation can move a button during a press. -->
-  <div class="actions" (pointerdown)="$event.preventDefault()">
-    <button matButton="outlined" type="button" (click)="cancel.emit()">Cancel</button>
-    <button
-      matButton="filled"
-      type="button"
-      [disabled]="cancelPending()"
-      [attr.aria-describedby]="saveError() ? 'new-save-error' : null"
-      (click)="save.emit()"
-    >
-      {{ saving() ? 'Saving…' : debt() ? 'Save liability' : 'Save asset' }}
-    </button>
-  </div>
+    <div class="actions" (pointerdown)="$event.preventDefault()">
+      <button matButton="outlined" type="button" (click)="cancel.emit()">Cancel</button>
+      <button
+        matButton="filled"
+        type="button"
+        [disabled]="cancelPending()"
+        [attr.aria-describedby]="saveError() ? 'new-save-error' : null"
+        (click)="save.emit()"
+      >
+        {{ saving() ? 'Saving…' : debt() ? 'Save liability' : 'Save asset' }}
+      </button>
+    </div>
+  }
 </fieldset>

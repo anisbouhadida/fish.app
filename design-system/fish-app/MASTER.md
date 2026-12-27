@@ -41,17 +41,23 @@ On each editable Review and Plan row, show the amount box immediately. **Details
 
 ### Overview
 
-- Start with the two independent summaries. On desktop, align their amounts and give each a direct action. On a phone, stack them before history. At 375 × 812 both actions must be visible with the sample data.
-- Keep the currency selector inside Net worth. Changing from EUR to DZD updates only the holdings, change and history. Label the monthly plan with its own currency and month. Remember the chosen currency and month in the URL without putting amounts there.
+- Start with the two independent summaries. On desktop, align their amounts and give each a direct action. On a phone, stack them before monthly reporting and net savings. At 375 × 812 both actions must be visible with the sample data.
+- Keep the currency selector inside Net worth. Changing from EUR to DZD updates the net worth amount and change. Label the monthly plan with its own currency and month. Remember the chosen currency and month in the URL without putting amounts there.
 - Show “Reviewed 1 Jun 2026” and the previous comparison date. Keep the exact save timestamp with the record. “Carried from 1 Jan 2026” refers to the source valuation. Avoid implying a new valuation or attributing a change in wealth to income.
-- After the two summaries, show partial reporting, overages, the savings and fund links, history and calculations. At narrow widths, date, net worth and change stay visible. The other columns can open below the row. Keep precise text equivalents alongside charts.
-- Load the two summaries independently. Use “Review what I own and owe” and “Plan this month” for first use. A missing review, failed history load or absent prior comparison cannot block planning.
+- Keep Start plan and Open plan in the same position when the month changes. Show the allocated total once in Monthly budget. Under the top pair, align the month, pay and available after reserve in three equal columns. On phones, place the month above two rows with right-aligned amounts.
+- Align Spent and Net savings with the two top columns. Use the same amount style, right-aligned percentages and thin bars with captions below. Use ink for spending, the error color for overspending and violet for savings. Show partial spending with its label and omit the percentage and bar until reporting is complete. Keep category comparisons and the emergency fund in Budget.
+- Stack Spent before Net savings on phones. Show currencies separately, starting with the plan currency. Without a budget, show the dated savings section at full width. View savings opens the selected month in Budget.
+- End at Net savings. Use a single View breakdown action on the Net worth card. Open Net worth in the selected currency.
+- Load the two summaries independently. Guide first-time users from an empty Net worth page to Balances and from an empty monthly budget to Start plan. A missing review, failed history load or absent prior comparison cannot block planning.
 
-### Review
+### Net worth
 
-- Show the review date, count of changed or confirmed items and count carried. Carried items are valid. Never require a confirmation for each of them. Show the item name, currency, previous amount, source date, editable balance, Confirm and Details. Show debt separately.
-- Changing the amount or confirming the old amount replaces the carried label with the new valuation date. Allow correction in Details. On phones, show the previous amount separately when the entered amount changes. Keep history, institution, debt due and closure fields there. New items start open. Canceling closure restores the prior row.
-- Save stays near the editing area. After saving, show a dated receipt with separate currency totals, excluded closures and View overview. Never present a backdated save as the latest position.
+- Pair the current net worth and its chart. Place **Manage balances** and **View history** under the amount on desktop and below the chart on phones. Use the filled button for Manage balances and an underlined link for View history.
+- Place Solvency and Liquidity in two columns below the chart and its actions. Pair each figure with a caption. Open one full-width explanation at a time with the interpretation and calculation side by side on desktop and stacked on phones.
+- Put each subtotal alongside its Assets or Liabilities heading. Show static category totals for open holdings and stack the columns on phones. Keep individual holdings and closures in Balances and History.
+- Balances aligns holding names, types, dates and amounts. Keep Update, History and Close visible as text buttons in an Actions column on desktop and beneath the holding on phones. Show debt due and gold weight beside the amount. Edit in place and keep Save in the editor. Closed holdings are collapsed by default and sorted by closure date.
+- History opens on the dated table. On phones, keep date, net worth and change visible, with more detail inside the date disclosures. Preserve legacy saved review links and explicit zero balances.
+- Balances and History link back to Net worth and directly to each other. Keep the currency selector in the page heading and carry the selected currency between views.
 
 ### Plan
 

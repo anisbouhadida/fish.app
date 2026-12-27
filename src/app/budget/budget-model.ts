@@ -1,5 +1,5 @@
 import { TargetGroup, TargetSplit } from '../shared/budget-targets';
-import { Currency } from '../shared/money';
+import { sumAmounts, type Currency } from '../shared/money';
 
 export const allocationKinds = {
   essentials: { label: 'Living expenses and essentials', group: 'needs' },
@@ -76,6 +76,14 @@ export interface MonthlyPlan {
   annual_tax: number | null;
   targets: TargetSplit | null;
   lines: BudgetLine[];
+}
+
+export function plannedSavings(plan: MonthlyPlan | null, currency: Currency) {
+  if (plan?.currency !== currency) return null;
+  const lines = plan.lines.filter((line) => line.kind === 'savings');
+  return lines.length
+    ? sumAmounts(lines.map((line) => ({ currency, amount: line.planned })))
+    : null;
 }
 
 export function blankPlan(month: string): MonthlyPlan {

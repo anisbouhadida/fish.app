@@ -9,6 +9,33 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      save_balance_group: {
+        Args: { p_group: Json; p_request_id: string; p_today: string };
+        Returns: Json;
+      };
+      ledger_balance_history: {
+        Args: { p_holding_id: string };
+        Returns: {
+          amount: number;
+          effective_date: string;
+          entry_id: string;
+          group_ids: string[];
+          is_closure: boolean;
+          previous_amount: number;
+          saved_at: string;
+          superseded: boolean;
+          weight_mg: number;
+        }[];
+      };
+      get_balance_group: { Args: { p_group_id: string }; Returns: Json };
+      cancel_balance_group_save: { Args: { p_request_id: string }; Returns: Json };
+      balance_group_context: {
+        Args: { p_currency: string; p_today: string };
+        Returns: {
+          holding_id: string;
+          reserved: number;
+        }[];
+      };
       balance_history: {
         Args: { p_holding_id: string };
         Returns: {
@@ -21,6 +48,12 @@ export type Database = {
         }[];
       };
       cancel_holding_save: { Args: { p_request_id: string }; Returns: Json };
+      ledger_daily_net_worth: {
+        Args: { p_today: string };
+        Returns: (Database['public']['Functions']['daily_net_worth']['Returns'][number] & {
+          added_holding_ids: string[];
+        })[];
+      };
       daily_net_worth: {
         Args: { p_today: string };
         Returns: {

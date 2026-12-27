@@ -109,9 +109,120 @@ ul {
 .add[hidden] {
   display: none;
 }
+.add:disabled {
+  color: var(--fish-muted);
+  border-color: var(--fish-divider);
+}
 .save-status {
   overflow-wrap: anywhere;
 }
 .save-status:empty {
   margin: 0;
+}
+
+header {
+  margin-bottom: var(--space-4);
+}
+.view-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) var(--space-2);
+}
+.currency {
+  display: flex;
+}
+.currency a[aria-current] {
+  background: var(--fish-selection);
+  color: var(--fish-ink);
+  box-shadow: inset 0 -3px var(--fish-ink);
+  font-weight: 650;
+  text-decoration: none;
+}
+.currency {
+  border: 1px solid var(--fish-control-border);
+  gap: 0;
+  flex-wrap: nowrap;
+}
+.currency a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height);
+  color: var(--fish-muted);
+  font-weight: 600;
+  padding: 0 var(--space-3);
+  text-decoration: none;
+}
+.currency a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 26rem) {
+  .currency a {
+    padding-inline: var(--space-2);
+  }
+}
+
+:host {
+  --ledger-columns: minmax(0, 1.05fr) minmax(0, 1.28fr) minmax(7rem, 0.68fr) minmax(7rem, 0.8fr)
+    13.25rem;
+}
+
+.ledger-head {
+  display: grid;
+  grid-template-columns: var(--ledger-columns);
+  gap: 0 var(--space-4);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--fish-divider);
+  color: var(--fish-muted);
+  font-size: var(--meta-size);
+}
+.ledger-head span:nth-child(4) {
+  text-align: right;
+}
+.ledger-head span:last-child {
+  padding-inline-start: var(--space-4);
+}
+section h2 small,
+.archive small {
+  font-size: var(--meta-size);
+  color: var(--fish-muted);
+  font-weight: 400;
+  margin-inline-start: var(--space-2);
+}
+
+.archive {
+  border-top: 1px solid var(--fish-ink);
+  margin-bottom: var(--space-5);
+}
+.archive summary {
+  min-height: var(--control-height);
+  padding-block: var(--space-3);
+  font-size: var(--section-title-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 66rem) {
+  :host {
+    --ledger-columns: minmax(0, 1fr) 7rem minmax(7rem, 0.65fr) 13.25rem;
+  }
+  .type-heading {
+    display: none;
+  }
+}
+@media (max-width: 48rem) {
+  .ledger-head {
+    display: none;
+  }
 }

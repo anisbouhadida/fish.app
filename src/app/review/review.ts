@@ -9,14 +9,15 @@ import {
   inject,
   Injector,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { displayMoney, formatAmount } from '../shared/money';
-import { amountDue, netWorth, positionCount, Valuation } from '../shared/net-worth';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { displayMoney, formatAmount, type Currency } from '../shared/money';
+import { amountDue, netWorth, Valuation } from '../shared/net-worth';
 import { HistoryService } from '../dashboard/history-service';
-import { createHolding, HoldingRow, reviewItem, today } from './holding-form';
+import { createHolding, HoldingRow, rebuildHolding, reviewItem, today } from './holding-form';
 import { NewHolding } from './new-holding';
 import { UpdateHolding } from './update-holding';
 import { HoldingRowComponent } from './holding-row';
@@ -25,6 +26,10 @@ import { holdingReferences } from '../shared/holding-references';
 import { holdingDescription } from '../shared/holding-details';
 import { debts } from '../shared/holding-category';
 import { Holding, ReviewItem, ReviewService, ReviewValidationError } from './review-service';
+import { NetWorthData } from '../dashboard/net-worth-data';
+import { NetWorthDetails } from './net-worth-details';
+import { RelatedBalances, type Member } from './related-balances';
+import type { GroupReceipt } from './balance-group-service';
 import { PageHeading } from '../shared/page-heading';
 
 function totals(items: Holding[]) {
@@ -39,22 +44,25 @@ interface Draft {
   row: HoldingRow;
   debt: boolean;
   id: string;
-  trigger?: 'amount-button' | 'update' | 'correct' | 'close';
+  trigger?: 'update' | 'correct' | 'close';
 }
 
 @Component({
   imports: [
     PageHeading,
+    NetWorthDetails,
     DatePipe,
     NgTemplateOutlet,
     BalanceHistory,
     HoldingRowComponent,
     NewHolding,
+    RelatedBalances,
     UpdateHolding,
     MatButtonModule,
     RouterLink,
   ],
   providers: [ReviewService],
+  viewProviders: [NetWorthData],
   host: {
     '(window:beforeunload)': 'beforeUnload($event)',
     '(window:focus)': 'resume()',
@@ -70,16 +78,80 @@ export class Review {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private request = 0;
+  private initialized = false;
   protected readonly pendingSave = signal<ReviewItem | null>(null);
   protected readonly reviewDate = signal(today());
   protected readonly positions = signal<Holding[]>([]);
   protected readonly saved = signal<Holding[]>([]);
   protected readonly draft = signal<Draft | null>(null);
   protected readonly status = signal('');
+  protected readonly savedRow = signal<{ id: string; message: string } | null>(null);
   protected readonly saveError = signal('');
   protected readonly conflict = signal(false);
   protected readonly cancelPending = signal(false);
   protected readonly saving = signal(false);
+  protected readonly relatedOpen = signal(false);
+  protected readonly relatedBusy = signal(false);
+  protected readonly related = viewChild(RelatedBalances);
+  protected groupCurrency(draft: Draft) {
+    return draft.row.source?.currency ?? draft.row.form.controls.currency.value;
+  }
+
+  protected resumeSingle(member: Member) {
+    const initiating = this.draft();
+    this.open(
+      member.row,
+      member.debt,
+      member.row.source === initiating?.row.source
+        ? initiating?.trigger
+        : member.action === 'close'
+          ? 'close'
+          : 'update',
+    );
+    this.focusAfterRender(
+      member.row.source
+        ? 'app-update-holding input[name=amount], app-update-holding input[name=finalAmount]'
+        : '#asset app-new-holding select, #debt app-new-holding select',
+    );
+  }
+
+  protected async finishRelated(event: {
+    receipt?: GroupReceipt;
+    positions?: Holding[];
+    date?: string;
+  }) {
+    const draft = this.draft();
+    if (!draft) return;
+    if (event.positions && event.date) {
+      this.positions.set(event.positions);
+      this.reviewDate.set(event.date);
+    }
+    this.clearDraft();
+    if (!event.receipt) {
+      this.restoreFocus(draft);
+      return;
+    }
+    this.history.revision.update((value) => value + 1);
+    if (event.receipt.currency !== this.currency()) {
+      await this.router.navigate(['/review'], {
+        queryParams: { view: 'balances', currency: event.receipt.currency },
+      });
+      if (this.destroyRef.destroyed) return;
+    }
+    const rows = event.receipt.rows;
+    const focus =
+      rows.find((row) => row.holding_id === draft.row.source?.holding_id) ??
+      rows.find((row) => row.action !== 'reference')!;
+    const count = rows.filter((row) => row.action !== 'reference').length;
+    const message = count === 1 ? 'One balance saved' : count + ' balances saved together';
+    this.status.set(message + '.');
+    if (
+      focus.action !== 'close' &&
+      this.positions().some((item) => item.holding_id === focus.holding_id && !item.is_closure)
+    )
+      this.savedRow.set({ id: focus.holding_id, message });
+    this.restoreFocus(draft, focus.holding_id, focus.action === 'close');
+  }
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly reviewId = signal<string | undefined>(undefined);
@@ -89,24 +161,31 @@ export class Review {
   protected readonly money = displayMoney;
   protected readonly goldWeight = displayGoldWeight;
   protected readonly amountDue = amountDue;
-  protected readonly positionCount = positionCount;
+  protected readonly worth = inject(NetWorthData);
+  private readonly router = inject(Router);
+  protected readonly view = signal<'balances' | 'breakdown' | 'history'>('breakdown');
+  protected readonly currency = computed(() =>
+    this.view() === 'balances'
+      ? (this.draft()?.row.source?.currency ??
+        this.worth.requestedCurrency() ??
+        this.currentTotals()[0]?.currency ??
+        'EUR')
+      : this.worth.currency(),
+  );
   protected readonly receipt = computed(() => totals(this.saved()));
   protected readonly currentTotals = computed(() => totals(this.positions()));
+  // Keep a draft in its original section if another tab closes the holding.
+  private inArchive(item: Holding) {
+    const source = this.draft()?.row.source;
+    return source && source.holding_id === item.holding_id ? source.is_closure : item.is_closure;
+  }
   protected readonly active = computed(() =>
-    this.positions().filter(
-      (item) =>
-        !item.is_closure ||
-        (item.holding_id === this.draft()?.row.source?.holding_id &&
-          !this.draft()?.row.source?.is_closure),
-    ),
+    this.positions().filter((item) => !this.inArchive(item)),
   );
   protected readonly closed = computed(() =>
-    this.positions().filter(
-      (item) =>
-        item.is_closure &&
-        (item.holding_id !== this.draft()?.row.source?.holding_id ||
-          !!this.draft()?.row.source?.is_closure),
-    ),
+    this.positions()
+      .filter((item) => item.currency === this.currency() && this.inArchive(item))
+      .sort((left, right) => (right.valuation_date ?? '').localeCompare(left.valuation_date ?? '')),
   );
   protected readonly sections = computed(() => [
     {
@@ -114,14 +193,18 @@ export class Review {
       action: 'Add asset',
       debt: false,
       empty: 'Add cash, accounts, investments, gold or property.',
-      rows: this.active().filter((item) => !(item.category in debts)),
+      rows: this.active().filter(
+        (item) => item.currency === this.currency() && !(item.category in debts),
+      ),
     },
     {
       title: 'Liabilities',
       action: 'Add liability',
       debt: true,
       empty: 'Add credit balances, loans or other amounts you owe.',
-      rows: this.active().filter((item) => item.category in debts),
+      rows: this.active().filter(
+        (item) => item.currency === this.currency() && item.category in debts,
+      ),
     },
   ]);
   protected readonly references = computed(() =>
@@ -133,16 +216,37 @@ export class Review {
       .queryParamMap.pipe(takeUntilDestroyed())
       .subscribe((params) => {
         const id = params.get('saved') ?? undefined;
-        if (this.request && id === this.reviewId()) return;
-        if (this.request) this.focusAfterRender('h1');
+        const requestedView = params.get('view');
+        const view =
+          !id && (requestedView === 'balances' || requestedView === 'history')
+            ? requestedView
+            : 'breakdown';
+        const choice = params.get('currency');
+        const currency = choice === 'EUR' || choice === 'DZD' ? choice : null;
+        const changed = id !== this.reviewId() || view !== this.view();
+        const currencyChanged = currency !== this.worth.requestedCurrency();
         this.reviewId.set(id);
-        void this.load();
+        this.view.set(view);
+        this.worth.requestedCurrency.set(currency);
+        this.worth.enabled.set(!id && view !== 'balances');
+        if (changed || currencyChanged) {
+          this.clearDraft();
+          this.savedRow.set(null);
+          this.status.set('');
+        }
+        if (this.initialized && changed) this.focusAfterRender('h1');
+        this.initialized = true;
+        if (id || view === 'balances') {
+          if (!this.request || changed) void this.load();
+        }
       });
   }
 
   canLeave() {
     return (
-      !this.saving() && (!this.draft() || window.confirm('Discard your unsaved holding edits?'))
+      !this.saving() &&
+      !this.relatedBusy() &&
+      (!this.draft() || window.confirm('Discard your unsaved holding edits?'))
     );
   }
 
@@ -160,6 +264,7 @@ export class Review {
     this.saved.set([]);
     this.positions.set([]);
     this.clearDraft();
+    this.savedRow.set(null);
     this.status.set('');
     this.reviewDate.set(today());
     try {
@@ -182,8 +287,10 @@ export class Review {
       !this.loading() &&
       !this.saving() &&
       !this.reviewId() &&
+      this.view() === 'balances' &&
       this.reviewDate() !== today() &&
-      !this.pendingSave()
+      !this.pendingSave() &&
+      !this.relatedOpen()
     ) {
       void this.refreshDay();
     }
@@ -199,10 +306,13 @@ export class Review {
       return !this.loadError() && !this.loading() && !this.destroyRef.destroyed;
     }
     const request = this.request;
+    // A picker already open at midnight can replace the draft during this read.
+    const stillEditing = () =>
+      this.isCurrent(request) && this.draft() === draft && !this.relatedOpen();
     this.saving.set(true);
     try {
       const items = await this.service.load(date);
-      if (!this.isCurrent(request)) return false;
+      if (!stillEditing()) return false;
       const previousDate = this.reviewDate();
       this.reviewDate.set(date);
       this.positions.set(items);
@@ -226,8 +336,7 @@ export class Review {
       );
       return false;
     } catch {
-      if (this.isCurrent(request))
-        this.saveError.set('Could not refresh today’s balances. Try again.');
+      if (stillEditing()) this.saveError.set('Could not refresh today’s balances. Try again.');
       return false;
     } finally {
       if (this.isCurrent(request)) this.saving.set(false);
@@ -236,22 +345,21 @@ export class Review {
 
   private rebuildRow(draft: Draft, source: Holding | undefined, previousDate: string) {
     const old = draft.row.form;
-    const row = createHolding(old.controls.category.value, this.reviewDate(), source);
-    row.form.patchValue(old.getRawValue());
+    const row = rebuildHolding(draft.row, this.reviewDate(), source);
     for (const name of ['valuationDate', 'closedOn'] as const) {
       const control = old.controls[name];
       if (control.pristine && control.value === previousDate && !source?.is_closure)
         row.form.controls[name].setValue(this.reviewDate());
-      if (control.dirty) row.form.controls[name].markAsDirty();
     }
-    if (old.controls.weightGrams.dirty) row.form.controls.weightGrams.markAsDirty();
     return row;
   }
 
   protected async add(debt: boolean) {
     if (this.draft() || this.loading() || this.saving()) return;
     if (this.reviewDate() !== today() && !(await this.refreshDay())) return;
-    this.open(createHolding(debt ? 'long_term_debt' : 'cash', this.reviewDate()), debt);
+    const row = createHolding(debt ? 'long_term_debt' : 'cash', this.reviewDate());
+    row.form.controls.currency.setValue(this.currency());
+    this.open(row, debt);
     this.focusAfterRender('app-new-holding select[name=category]');
   }
 
@@ -285,6 +393,7 @@ export class Review {
   }
 
   private open(row: HoldingRow, debt: boolean, trigger?: Draft['trigger']) {
+    this.savedRow.set(null);
     this.status.set('');
     this.saveError.set('');
     this.conflict.set(false);
@@ -294,6 +403,8 @@ export class Review {
   }
 
   private clearDraft() {
+    this.relatedOpen.set(false);
+    this.relatedBusy.set(false);
     this.draft.set(null);
     this.saveError.set('');
     this.conflict.set(false);
@@ -392,14 +503,29 @@ export class Review {
       this.positions.set(items);
       const name = this.holdingName(outcome.holding_id, draft.row.form.controls.name.value);
       this.clearDraft();
+      const savedCurrency = items.find(
+        (entry) => entry.holding_id === outcome.holding_id,
+      )?.currency;
+      if (savedCurrency && savedCurrency !== this.currency()) {
+        this.saving.set(false);
+        await this.router.navigate(['/review'], {
+          queryParams: { view: 'balances', currency: savedCurrency },
+        });
+      }
       this.status.set(
         item.is_closure
-          ? name + ' closed.'
+          ? name + ' moved to Closed holdings.'
           : outcome.affects_current === false
             ? 'Earlier balance saved for ' + name + '.'
             : name + ' saved.',
       );
-      this.restoreFocus(draft);
+      if (!item.is_closure) {
+        this.savedRow.set({
+          id: outcome.holding_id,
+          message: outcome.affects_current === false ? 'Earlier balance saved' : 'Saved',
+        });
+      }
+      this.restoreFocus(draft, outcome.holding_id, item.is_closure);
     } catch (error) {
       if (!this.isCurrent(request)) return;
       // A validation rejection rolls back the transaction. An ambiguous response
@@ -484,22 +610,30 @@ export class Review {
     return reference ? name + ' · ' + reference : name;
   }
 
-  private restoreFocus(draft: Draft) {
-    const id = draft.row.source?.holding_id;
+  private restoreFocus(draft: Draft, id = draft.row.source?.holding_id, closed = false) {
     const fallback = '#' + (draft.debt ? 'debt' : 'asset') + ' .add';
     afterNextRender(
       () => {
         const host = this.host.nativeElement;
         const row = host.querySelector('[id="holding-' + id + '"]');
-        const candidates = [draft.trigger, 'update', 'correct'].filter(Boolean);
+        const archive = host.querySelector<HTMLElement>('.archive summary');
+        if (closed && archive) {
+          archive.focus();
+          return;
+        }
+        const candidates = [
+          draft.trigger === 'correct' ? 'history-action' : draft.trigger,
+          'update',
+          'history-action',
+        ].filter(Boolean);
         for (const action of candidates) {
           const target = row?.querySelector<HTMLButtonElement>('.' + action);
-          if (target && !target.disabled && !target.closest('details:not([open])')) {
+          if (target && !target.disabled && !target.closest('[hidden], details:not([open])')) {
             target.focus();
             return;
           }
         }
-        host.querySelector<HTMLElement>(fallback)?.focus();
+        (row?.closest('.archive') ? archive : host.querySelector<HTMLElement>(fallback))?.focus();
       },
       { injector: this.injector },
     );
@@ -509,6 +643,8 @@ export class Review {
     afterNextRender(
       () => {
         const target = this.host.nativeElement.querySelector<HTMLElement>(selector);
+        const archive = target?.closest<HTMLDetailsElement>('details.archive');
+        if (archive && target?.closest('app-update-holding')) archive.open = true;
         target?.focus();
         if (select && target instanceof HTMLInputElement) target.select();
       },

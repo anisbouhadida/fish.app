@@ -15,11 +15,11 @@ import {
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { displayGoldWeight, formatGoldWeight, parseGoldWeight } from '../shared/gold-weight';
+import { displayGoldWeight, parseGoldWeight } from '../shared/gold-weight';
 import { debts } from '../shared/holding-category';
 import { displayMoney, parseAmount } from '../shared/money';
 import { netWorth, Valuation } from '../shared/net-worth';
-import { HoldingRow, today } from './holding-form';
+import { applyDatedDefaults, HoldingRow, today } from './holding-form';
 import { Holding, ReviewItem, ReviewService } from './review-service';
 
 @Component({
@@ -50,6 +50,11 @@ export class UpdateHolding {
   private readonly confirmedRow = signal<HoldingRow | null>(null);
   protected readonly attempted = signal(false);
   protected readonly source = computed(() => this.row().source!);
+  protected readonly recorded = computed(() => {
+    const source = this.source();
+    if (!this.conflict()) return source;
+    return this.positions().find((item) => item.holding_id === source.holding_id) ?? source;
+  });
   protected readonly gold = computed(() => this.source().category === 'gold');
   protected readonly goldWeight = displayGoldWeight;
   protected readonly debt = computed(() => this.source().category in debts);
@@ -124,10 +129,11 @@ export class UpdateHolding {
     () => this.gold() && this.datedReady() && this.weight() !== (this.prior()?.weight_mg ?? null),
   );
   protected readonly confirmationRequired = computed(
-    () => this.unchanged() || this.weightChanged(),
+    () => !this.conflict() && (this.unchanged() || this.weightChanged()),
   );
   protected readonly confirmed = computed(() => this.confirmedRow() === this.row());
   protected readonly preview = computed(() => {
+    if (this.conflict()) return null;
     this.revision();
     const date = this.selectedDate();
     const dated = this.dated();
@@ -164,14 +170,10 @@ export class UpdateHolding {
 
   constructor() {
     effect(() => {
-      const control = this.row().form.controls.weightGrams;
-      if (!this.gold()) return;
-      const weight = formatGoldWeight(this.datedReady() ? this.prior()?.weight_mg : null);
+      const row = this.row();
+      const prior = this.datedReady() ? this.prior() : undefined;
       untracked(() => {
-        if (control.pristine && control.value !== weight) {
-          control.setValue(weight);
-          this.changed();
-        }
+        if (applyDatedDefaults(row, prior)) this.changed();
       });
     });
   }

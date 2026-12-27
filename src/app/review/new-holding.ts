@@ -22,6 +22,8 @@ import { HoldingRow } from './holding-form';
   styleUrl: './new-holding.scss',
 })
 export class NewHolding {
+  readonly groupId = input<string>();
+  readonly groupSubmitted = input(false);
   readonly row = input.required<HoldingRow>();
   readonly debt = input.required<boolean>();
   readonly date = input.required<string>();
@@ -55,7 +57,7 @@ export class NewHolding {
   protected submitFromKeyboard(event: Event) {
     if (event.target instanceof HTMLInputElement) {
       event.preventDefault();
-      if (!this.saving() && !this.cancelPending()) this.save.emit();
+      if (!this.groupId() && !this.saving() && !this.cancelPending()) this.save.emit();
     }
   }
 
@@ -65,6 +67,6 @@ export class NewHolding {
 
   protected invalid(field: string) {
     const form = this.row().form;
-    return !!this.errorMessage(field) && !!form.get(field)?.touched;
+    return !!this.errorMessage(field) && (this.groupSubmitted() || !!form.get(field)?.touched);
   }
 }

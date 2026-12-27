@@ -113,6 +113,38 @@ export function createHolding(category: Category, date: string, source?: Holding
 }
 export type HoldingRow = ReturnType<typeof createHolding>;
 
+// Rebuild validators for a new day or refreshed source without treating typed values as defaults.
+export function rebuildHolding(previous: HoldingRow, day: string, source = previous.source) {
+  const controls = previous.form.controls;
+  const row = createHolding(controls.category.value, day, source);
+  row.form.patchValue(previous.form.getRawValue());
+  for (const key of Object.keys(controls) as (keyof typeof controls)[]) {
+    if (controls[key].dirty) row.form.controls[key].markAsDirty();
+    if (controls[key].touched) row.form.controls[key].markAsTouched();
+  }
+  return row;
+}
+
+// Clear stale defaults while a new date loads, even if the user immediately
+// returns to a single editor. Only deliberate input survives a date change.
+export function applyDatedDefaults(row: HoldingRow, prior?: Holding) {
+  let changed = false;
+  const defaults = {
+    // Correcting a closed holding requires a new value from the user.
+    amount: !row.source?.is_closure && prior?.amount != null ? formatAmount(prior.amount) : '',
+    due: prior?.due != null ? formatAmount(prior.due) : '',
+    weightGrams: formatGoldWeight(prior?.weight_mg),
+  };
+  for (const key of ['amount', 'due', 'weightGrams'] as const) {
+    const control = row.form.controls[key];
+    if (control.pristine && control.value !== defaults[key]) {
+      control.setValue(defaults[key]);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 export function reviewItem(row: HoldingRow): ReviewItem {
   const value = row.form.getRawValue();
   const amounts = {

@@ -1,7 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { FinanceChart } from './finance-chart';
 
-const chart = vi.hoisted(() => ({ setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() }));
+const chart = vi.hoisted(() => ({
+  setOption: vi.fn(),
+  dispatchAction: vi.fn(),
+  resize: vi.fn(),
+  dispose: vi.fn(),
+}));
 vi.mock('echarts/core', () => ({ init: () => chart, use: vi.fn() }));
 
 it('plots actual dates, keeps gaps, resizes and releases chart resources', async () => {
@@ -53,6 +58,15 @@ it('plots actual dates, keeps gaps, resizes and releases chart resources', async
     expect(values[1][1] - values[0][1]).toBe(1);
     expect(tooltip({ dataIndex: 1 })).toContain('4 Jan 2025');
     expect(tooltip({ dataIndex: 1 })).toContain('EUR 90,071,992,547,409.91');
+    const host = fixture.nativeElement as HTMLElement;
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }));
+    await fixture.whenStable();
+    expect(host.getAttribute('aria-valuetext')).toContain('1 Jan 2025');
+    expect(chart.dispatchAction).toHaveBeenLastCalledWith({
+      type: 'showTip',
+      seriesIndex: 0,
+      dataIndex: 0,
+    });
     fixture.componentRef.setInput(
       'bars',
       [33000, null, 0].map((actual, index) => ({

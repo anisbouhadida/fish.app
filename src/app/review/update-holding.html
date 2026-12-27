@@ -6,13 +6,27 @@
     <span class="error" role="alert" [id]="'update-error-' + field">{{ message(field) }}</span>
   }
 </ng-template>
-<form novalidate autocomplete="off" (submit)="submit($event)">
-  <fieldset class="editor" [formGroup]="form" [disabled]="saving()">
-    <legend>
-      {{ closing() ? (debt() ? 'Close liability' : 'Close asset') : 'Update balance' }} ·
-      {{ source().name }}{{ reference() ? ' · ' + reference() : '' }}
-    </legend>
+<form
+  aria-labelledby="holding-editor-title"
+  novalidate
+  autocomplete="off"
+  (submit)="submit($event)"
+>
+  <fieldset class="editor" [class.closing]="closing()" [formGroup]="form" [disabled]="saving()">
     <fieldset class="fields" [disabled]="retrying()" (input)="changed()" (change)="changed()">
+      <div class="identity" id="holding-editor-title">
+        <strong
+          >{{ closing() ? 'Close ' : '' }}{{ source().name
+          }}{{ reference() ? ' · ' + reference() : '' }}</strong
+        >
+        @let balance = recorded();
+        @if (balance.amount !== null) {
+          <small
+            >{{ balance.is_closure ? 'Closed · ' : '' }}{{ money(balance.amount!, currency()) }} ·
+            {{ balance.valuation_date | date: 'd MMM y' }}</small
+          >
+        }
+      </div>
       <div class="field">
         <label
           >{{
@@ -104,7 +118,7 @@
         </div>
       }
     </fieldset>
-    @if (selectedDate() && selectedDate() < date()) {
+    @if (!conflict() && selectedDate() && selectedDate() < date()) {
       @if (historical.isLoading()) {
         <p role="status">Loading balances for this date…</p>
       } @else if (historical.error()) {
@@ -191,7 +205,7 @@
       <p class="error save-error" id="update-save-error" role="alert">{{ saveError() }}</p>
     }
     @if (conflict()) {
-      <p>Your typed values are kept. Check the latest balance above before continuing.</p>
+      <p>Your edits are still here. Refresh to review them against the saved balance.</p>
       <button matButton="outlined" class="reconcile" type="button" (click)="reconcile.emit()">
         Refresh and review
       </button>

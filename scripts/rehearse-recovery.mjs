@@ -192,6 +192,30 @@ try {
   const goldExpected = query(goldHistory);
   assert.equal(goldExpected, '20000\n25000\n31103');
   query(`select public.cancel_holding_save('${cancelledRequest}');`);
+  const relatedId = randomUUID();
+  const cancelledGroup = randomUUID();
+  const groupBaseline = Number(
+    query("select finance.net_at_order('2026-02-01','DZD',9223372036854775807);"),
+  );
+  const intent = {
+    currency: 'DZD',
+    effective_date: '2026-02-01',
+    preview_date: '2026-02-01',
+    dated_before: groupBaseline,
+    current_before: groupBaseline,
+    note: 'Synthetic related balances',
+    rows: [1000, 2000].map((amount, index) => ({
+      client_id: randomUUID(),
+      action: 'create',
+      item: { name: 'Synthetic wallet ' + index, category: 'cash', currency: 'DZD', amount },
+    })),
+  };
+  const groupSave = `select public.save_balance_group('${relatedId}','${JSON.stringify(intent)}','2026-02-01');`;
+  const originalGroup = query(groupSave);
+  const groupReport = `select public.get_balance_group('${relatedId}');`;
+  const expectedGroup = query(groupReport);
+  const cancelGroup = `select public.cancel_balance_group_save('${cancelledGroup}') is null;`;
+  assert.equal(query(cancelGroup), 't');
   const expected = query(reports);
   const dailyReport = "select to_jsonb(r) from public.daily_net_worth('2026-02-01') r;";
   const dailyExpected = query(dailyReport);
@@ -252,6 +276,9 @@ try {
   assert.equal(asUser(restored, replacement, reports), expected);
   assert.equal(asUser(restored, replacement, dailyReport), dailyExpected);
   assert.equal(asUser(restored, replacement, goldHistory), goldExpected);
+  assert.equal(asUser(restored, replacement, groupSave), originalGroup);
+  assert.equal(asUser(restored, replacement, groupReport), expectedGroup);
+  assert.equal(asUser(restored, replacement, cancelGroup), 't');
   assert.equal(asUser(restored, replacement, holdingSave), originalOutcome);
   assert.equal(asUser(restored, replacement, oldBankSave), oldBankOutcome);
   assert.equal(asUser(restored, replacement, holdingUpdate), updateOutcome);
@@ -283,6 +310,7 @@ try {
   assert.equal(asUser(declared, replacement, reports), expected);
   assert.equal(asUser(declared, replacement, dailyReport), dailyExpected);
   assert.equal(asUser(declared, replacement, goldHistory), goldExpected);
+  assert.equal(asUser(declared, replacement, groupReport), expectedGroup);
   assert.equal(asUser(declared, replacement, holdingUpdate), updateOutcome);
   assert(Object.values(counts(restored, owner)).every((n) => n === 0));
   assert(Object.values(counts(restored, randomUUID())).every((n) => n === 0));
