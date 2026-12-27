@@ -1,9 +1,16 @@
 @if (routeReady()) {
   <a class="skip-link" href="#main-content" (click)="skipToContent($event)">Skip to content</a>
 } @else {
-  <main class="app-shell">
+  <main class="app-shell startup">
     <h1>Fish.app</h1>
-    <p role="status">Loading workspace…</p>
+    <app-silk-state [state]="startupError() ? 'error' : 'loading'">
+      @if (startupError()) {
+        <p role="alert">Could not load your workspace.</p>
+        <button type="button" (click)="reload()">Try again</button>
+      } @else {
+        <strong role="status">Loading workspace…</strong>
+      }
+    </app-silk-state>
   </main>
 }
 <router-outlet />

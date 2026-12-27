@@ -2,11 +2,9 @@
   <h2>Allocations · {{ currency() }}</h2>
   <button class="add-allocation" matButton type="button" (click)="add()">Add allocation</button>
 </div>
-@if (lines().length) {
-  <div class="column-headings" aria-hidden="true">
-    <span>Category</span><span class="type">Type</span><span>Planned amount</span><span></span>
-  </div>
-}
+<div class="column-headings" aria-hidden="true">
+  <span>Category</span><span class="type">Type</span><span>Planned amount</span><span></span>
+</div>
 @let repeated = duplicates();
 @for (line of lines().controls; track line; let index = $index) {
   @let locked = line.controls.actual.value !== null;
@@ -113,5 +111,10 @@
     </button>
   </fieldset>
 } @empty {
-  <p>Add categories to allocate the month's pay.</p>
+  <app-silk-state state="empty" size="compact">
+    <div>
+      <strong>No allocations yet</strong>
+      <p>Add a category to plan your pay.</p>
+    </div>
+  </app-silk-state>
 }

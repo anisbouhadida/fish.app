@@ -1,6 +1,8 @@
 import { Component, computed, inject, input, resource, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
+import { SilkState } from '../shared/silk-state';
 import { displayMoney } from '../shared/money';
 import { savingsKinds, savingsSummary } from '../shared/savings';
 import { SavingsService, type Destination } from './savings-service';
@@ -9,7 +11,7 @@ import { BudgetService } from './budget-service';
 
 @Component({
   selector: 'app-savings-report',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, SilkState, MatButtonModule],
   templateUrl: './savings-report.html',
   styleUrl: './savings-report.scss',
 })
@@ -17,6 +19,7 @@ export class SavingsReport {
   readonly month = input.required<string>();
   readonly plan = input.required<MonthlyPlan | null>();
   readonly detailed = input(false);
+  readonly illustrated = input(true);
   readonly destinations = input<readonly Destination[]>([]);
   private readonly service = inject(SavingsService);
   private readonly budgets = inject(BudgetService);
@@ -32,6 +35,11 @@ export class SavingsReport {
       ]);
       return { entries, plan };
     },
+  });
+
+  readonly readState = computed<'loading' | 'error' | null>(() => {
+    if (this.activity.isLoading()) return 'loading';
+    return this.activity.error() ? 'error' : null;
   });
 
   protected readonly reports = computed(() => {

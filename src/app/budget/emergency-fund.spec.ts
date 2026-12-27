@@ -69,6 +69,17 @@ describe('Emergency fund', () => {
     };
     return { fixture, page, fill, submit };
   }
+  it('offers a local retry on load failure and restores the calculator', async () => {
+    load.mockRejectedValueOnce(new Error('offline'));
+    const { page, fixture } = await render();
+    const retry = page.querySelector<HTMLButtonElement>('app-silk-state[data-state=error] button')!;
+    retry.click();
+    await fixture.whenStable();
+    expect(page.querySelector('app-silk-state')).toBeNull();
+    expect(document.activeElement).toBe(page.querySelector('#emergency-heading'));
+    expect(page.querySelector('progress')).toBeTruthy();
+  });
+
   it('shows the worked example and traces complete prior months when switching to median', async () => {
     const { page, fill } = await render();
     expect(page.textContent).toContain('EUR 6,000.00');

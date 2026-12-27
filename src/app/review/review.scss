@@ -82,11 +82,21 @@ ul {
   padding: var(--space-2) 0;
 }
 .section-heading {
+  min-height: var(--control-height);
   margin-bottom: var(--space-2);
 }
 .receipt {
   display: grid;
   gap: var(--space-3);
+}
+.receipt-state {
+  border-top: 1px solid var(--fish-ink);
+  padding-block: var(--space-5);
+}
+app-silk-state [role='status'],
+app-silk-state [role='alert'] {
+  margin-top: 0;
+  font-weight: 600;
 }
 .receipt-amount {
   font-size: var(--amount-size);

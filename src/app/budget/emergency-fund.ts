@@ -18,6 +18,7 @@ import { SaveFeedback } from './save-feedback';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { emergencyFund } from '../shared/emergency-fund';
+import { SilkState } from '../shared/silk-state';
 import { expenseBaseline, type BaselineMethod } from '../shared/expense-baseline';
 import { displayMoney, formatAmount, parseAmount } from '../shared/money';
 import { destinationLabels } from '../shared/savings';
@@ -42,7 +43,7 @@ function coverageLabel(fund: ReturnType<typeof emergencyFund>, months: number) {
 }
 
 @Component({
-  imports: [SaveFeedback, DatePipe, ReactiveFormsModule, MatButtonModule, RouterLink],
+  imports: [SaveFeedback, DatePipe, ReactiveFormsModule, MatButtonModule, RouterLink, SilkState],
   selector: 'app-emergency-fund',
   styleUrl: './emergency-fund.scss',
   templateUrl: './emergency-fund.html',

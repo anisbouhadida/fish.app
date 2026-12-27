@@ -56,6 +56,12 @@ td {
 th:first-child {
   text-align: left;
 }
+.no-spending {
+  text-align: left;
+}
+.no-spending p {
+  margin: var(--space-1) 0 var(--space-3);
+}
 input {
   width: 12rem;
   text-align: right;
@@ -94,16 +100,19 @@ button {
     border: none;
     min-width: 0;
   }
-  .scroll td {
+  .scroll td[data-label] {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 0.4rem;
   }
-  .scroll td::before {
+  .scroll td[data-label]::before {
     content: attr(data-label);
     font-weight: 400;
     color: var(--mat-sys-on-surface-variant);
+  }
+  .scroll .no-spending {
+    display: block;
   }
   .scroll input {
     justify-self: end;

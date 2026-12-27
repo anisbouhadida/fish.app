@@ -30,6 +30,8 @@ p {
 }
 [role='alert'] {
   color: var(--fish-error);
+  font-weight: 600;
+  margin-bottom: var(--space-2);
 }
 app-plan-progress + app-plan-progress {
   margin-top: var(--space-4);

@@ -12,21 +12,32 @@ import {
 import { FormArray, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
 import { SaveFeedback } from './save-feedback';
 import { compareBudget, varianceLabel } from '../shared/budget-comparison';
 import { displayMoney, formatAmount, parseAmount } from '../shared/money';
 import { FinanceChart } from '../shared/finance-chart';
+import { SilkState } from '../shared/silk-state';
 import { MonthlyPlan, spendingLines } from './budget-model';
 import { BudgetConflict, BudgetService } from './budget-service';
 
 @Component({
   selector: 'app-actuals',
-  imports: [DatePipe, SaveFeedback, ReactiveFormsModule, MatButtonModule, FinanceChart],
+  imports: [
+    DatePipe,
+    SaveFeedback,
+    ReactiveFormsModule,
+    MatButtonModule,
+    FinanceChart,
+    SilkState,
+    RouterLink,
+  ],
   templateUrl: './actuals.html',
   styleUrl: './actuals.scss',
 })
 export class Actuals implements OnInit {
   readonly plan = input.required<MonthlyPlan>();
+  readonly illustrated = input(true);
   protected readonly lines = computed(() => spendingLines(this.plan().lines));
   private readonly service = inject(BudgetService);
   private readonly destroyRef = inject(DestroyRef);

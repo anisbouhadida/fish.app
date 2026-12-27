@@ -1,10 +1,12 @@
 import { NetWorthData } from '../net-worth-data';
 import { DatePipe } from '@angular/common';
-import { Component, inject, resource, signal } from '@angular/core';
+import { Component, computed, inject, resource, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { BudgetService } from '../../budget/budget-service';
-import { SavingsSnapshot } from './savings-snapshot';
+import { SilkState } from '../../shared/silk-state';
+import { SavingsService } from '../../budget/savings-service';
+import { SavingsSnapshot, savingsForOverview } from './savings-snapshot';
 import { PlanProgress } from './plan-progress';
 import { currentMonth, previousMonth, validMonth, spendingLines } from '../../budget/budget-model';
 import { compareBudget } from '../../shared/budget-comparison';
@@ -23,6 +25,7 @@ import { PageHeading } from '../../shared/page-heading';
     DatePipe,
     PlanProgress,
     ReactiveFormsModule,
+    SilkState,
     SavingsSnapshot,
   ],
   providers: [BudgetService],
@@ -62,6 +65,35 @@ export class Overview {
       return { plan, pay, comparison, spendingBudget };
     },
   });
+  private readonly savingsService = inject(SavingsService);
+  protected readonly savings = resource({
+    params: () => this.selected(),
+    loader: async ({ params }) =>
+      savingsForOverview(await this.savingsService.activity(params + '-01'), params),
+  });
+  protected readonly illustratedSection = computed(() => {
+    const sections = [
+      ['worth', this.worth.history],
+      ['budget', this.budget],
+      ['savings', this.savings],
+    ] as const;
+    return (
+      sections.find(([, read]) => read.error())?.[0] ??
+      sections.find(([, read]) => read.isLoading())?.[0]
+    );
+  });
+  // Describe the current view only. An empty month cannot prove the account is new.
+  protected readonly emptyOverview = computed(
+    () =>
+      !this.illustratedSection() &&
+      this.worth.history.hasValue() &&
+      !this.worth.currencies().length &&
+      this.budget.hasValue() &&
+      !this.budget.value() &&
+      this.savings.hasValue() &&
+      !this.savings.value().hasActivity,
+  );
+
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const currency = params.get('currency');

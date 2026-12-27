@@ -6,6 +6,7 @@ import { NetWorthData } from '../dashboard/net-worth-data';
 import { NetWorthIndicators } from './net-worth-indicators';
 import { Breakdown } from '../dashboard/overview/breakdown';
 import { FinanceChart } from '../shared/finance-chart';
+import { SilkState } from '../shared/silk-state';
 import { displayMoney } from '../shared/money';
 import { displayGoldWeight } from '../shared/gold-weight';
 import { holdingReferences } from '../shared/holding-references';
@@ -16,7 +17,15 @@ import { debts } from '../shared/holding-category';
 
 @Component({
   selector: 'app-net-worth-details',
-  imports: [DatePipe, RouterLink, MatButtonModule, Breakdown, FinanceChart, NetWorthIndicators],
+  imports: [
+    DatePipe,
+    RouterLink,
+    MatButtonModule,
+    Breakdown,
+    FinanceChart,
+    NetWorthIndicators,
+    SilkState,
+  ],
   templateUrl: './net-worth-details.html',
   styleUrl: './net-worth-details.scss',
 })
@@ -39,12 +48,6 @@ export class NetWorthDetails {
         save.previous !== null &&
         (save.addedHolding === item.holding_id || save.addedHoldings?.includes(item.holding_id)))
     );
-  }
-
-  protected retry(event: MouseEvent) {
-    const actions = (event.currentTarget as HTMLElement).parentElement;
-    actions?.querySelector('a')?.focus();
-    this.worth.history.reload();
   }
 
   protected toggle(id: string) {

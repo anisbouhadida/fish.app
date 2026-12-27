@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Silk · Fish.app</title>
+    <link rel="stylesheet" href="preview.css" />
+    <link rel="icon" href="../../../public/fish.svg" />
+    <script defer src="preview.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <aside aria-label="Design preview controls" class="tools">
+      <div class="wrap">
+        <a href="#motion" id="compare">Silk</a>
+        <select aria-label="Loading illustration" id="edition"></select>
+        <strong>Sample data</strong>
+        <button id="finish" hidden>Show result</button>
+        <select aria-label="Preview screen" id="screen"></select>
+        <select aria-label="Sample scenario" id="scenario"></select>
+      </div>
+    </aside>
+    <header>
+      <div class="wrap mast">
+        <a class="brand" href="#overview"
+          ><img alt="" src="../../../public/fish.svg" width="36" height="26" />Fish.app</a
+        >
+        <nav aria-label="Main">
+          <a href="#overview">Overview</a><a href="#worth">Net worth</a><a href="#plan">Budget</a>
+        </nav>
+        <button id="reset">Reset preview</button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1" class="wrap"></main>
+    <div class="sr" role="status" id="status"></div>
+    <dialog id="duet" aria-labelledby="pair-title">
+      <div class="row">
+        <h2 id="pair-title">Monthly budget</h2>
+        <form method="dialog"><button>Close</button></form>
+      </div>
+      <div id="takes"></div>
+      <div id="pair-status" class="sr" role="status"></div>
+      <div class="row">
+        <small>Sample data</small><button class="primary" id="replay">Play again</button>
+      </div>
+    </dialog>
+    <dialog id="explain" aria-labelledby="explanation">
+      <h2 id="explanation"></h2>
+      <p></p>
+      <form method="dialog"><button class="primary">Close</button></form>
+    </dialog>
+    <dialog id="reference" aria-label="Sign-in artwork">
+      <img
+        src="../../../public/waterline.jpg"
+        alt="A black betta with translucent fins above its reflection on pale lilac water."
+        width="1254"
+        height="1254"
+      />
+      <form method="dialog">
+        <strong>Waterline · Sign-in</strong><button class="secondary">Close</button>
+      </form>
+    </dialog>
+  </body>
+</html>

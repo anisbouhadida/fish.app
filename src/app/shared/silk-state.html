@@ -1,0 +1,48 @@
+@if (illustrated()) {
+  <div class="print" aria-hidden="true">
+    <!-- Key the image and delay by pose so a retry also skips art on fast responses. -->
+    @for (pose of [state()]; track illustrations[pose]) {
+      @defer (when pose !== 'loading'; on timer(160ms)) {
+        <img
+          [ngSrc]="illustrations[pose]"
+          [class.shown]="loaded() === pose"
+          (load)="loaded.set(pose)"
+          (error)="loaded.set(null)"
+          alt=""
+          width="660"
+          height="440"
+          priority
+        />
+        @if (pose === 'loading') {
+          <svg viewBox="0 0 660 440" focusable="false">
+            <path [attr.d]="wake" pathLength="100" stroke-width="4.5" stroke-dasharray="10 90" />
+            <path
+              [attr.d]="wake"
+              pathLength="100"
+              stroke-width="9"
+              stroke-dasharray="0 11.5 0.4 88.1"
+            />
+            <path
+              [attr.d]="wake"
+              pathLength="100"
+              stroke-width="6"
+              stroke-dasharray="0 13.3 0.1 86.6"
+            />
+          </svg>
+        }
+      } @placeholder {
+        @if (pose === 'loading' && loaded() === 'error') {
+          <img
+            class="submerge"
+            (error)="loaded.set(null)"
+            [ngSrc]="illustrations.error"
+            width="660"
+            height="440"
+            alt=""
+          />
+        }
+      }
+    }
+  </div>
+}
+<div class="message"><ng-content /></div>

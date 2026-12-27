@@ -1,6 +1,6 @@
 <section aria-labelledby="savings-heading">
   <header>
-    <h2 #heading id="savings-heading" tabindex="-1">
+    <h2 id="savings-heading">
       Net savings
       @if (!plan()) {
         <time [attr.datetime]="month()">{{ month() + '-01' | date: 'MMMM y' }}</time>
@@ -8,13 +8,21 @@
     </h2>
     <a routerLink="/budget" [queryParams]="{ month: month(), view: 'savings' }">View savings</a>
   </header>
-  @if (savings.isLoading()) {
-    <p role="status">Loading savings…</p>
-  } @else if (savings.error()) {
-    <p role="alert">Could not load savings.</p>
-    <button type="button" (click)="heading.focus(); savings.reload()">Retry savings</button>
+  @if (savings().isLoading() || savings().error()) {
+    <app-silk-state
+      [state]="savings().isLoading() ? 'loading' : 'error'"
+      [illustrated]="illustrated()"
+      size="compact"
+    >
+      @if (savings().isLoading()) {
+        <strong role="status">Loading savings…</strong>
+      } @else {
+        <p role="alert">Could not load savings.</p>
+        <button matButton="outlined" type="button" (click)="retry.emit()">Retry savings</button>
+      }
+    </app-silk-state>
   } @else {
-    @for (row of savings.value(); track row.currency) {
+    @for (row of rows(); track row.currency) {
       <app-plan-progress
         kind="savings"
         [currency]="row.currency"

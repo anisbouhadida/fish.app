@@ -1,13 +1,17 @@
-.heading {
+.heading,
+.links {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.heading {
   justify-content: space-between;
   gap: var(--space-2);
-  flex-wrap: wrap;
 }
 
 header {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-4);
 }
 h1,
 h2,
@@ -20,10 +24,6 @@ dt {
   color: var(--fish-muted);
 }
 
-.answers > section {
-  min-width: 0;
-  padding: var(--space-4) 0;
-}
 .summary,
 .reporting,
 .outcomes {
@@ -151,21 +151,18 @@ dd {
     text-align: right;
   }
 }
-@media (max-width: 32rem) {
-  header {
-    margin-bottom: var(--space-3);
-  }
-}
 
 .answers {
   border-block: 1px solid var(--fish-ink);
 }
 .answers > section {
+  min-width: 0;
+  padding: var(--space-4) 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
-.budget-summary {
+.answers:not(.welcome) .budget-summary {
   /* Reserve the label, headline and allocation when switching months. */
   min-block-size: calc(2lh + 1.15 * var(--amount-size) + var(--space-4));
 }
@@ -173,8 +170,38 @@ dd {
   font-size: 1rem;
   letter-spacing: normal;
 }
-.answer-loading {
-  min-height: 6rem;
+.intro h3 {
+  margin: 0 0 var(--space-1);
+}
+.summary [role='alert'] {
+  color: var(--fish-error);
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+.first-month {
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--fish-divider);
+}
+.welcome > app-silk-state {
+  align-self: center;
+}
+@media (width > 72rem) {
+  .welcome > section {
+    gap: var(--space-5);
+  }
+  .answers.welcome {
+    grid-template-columns: minmax(0, 0.86fr) repeat(2, minmax(0, 1.12fr));
+    gap: var(--space-6);
+    padding-block: var(--space-2);
+  }
+}
+@media (width <= 72rem) {
+  .welcome > app-silk-state {
+    grid-column: 1/-1;
+    width: min(100%, 14rem);
+    justify-self: center;
+    padding-top: var(--space-3);
+  }
 }
 
 .answer-label {
@@ -183,9 +210,6 @@ dd {
 }
 .over {
   color: var(--fish-error);
-}
-a.actions {
-  align-self: flex-start;
 }
 .actions {
   margin-top: auto;
@@ -199,19 +223,23 @@ label {
   padding-inline: var(--space-2) var(--space-1);
 }
 @media (max-width: 54rem) {
+  .first-month .links {
+    flex: 1 0 min(100%, 17rem);
+    justify-content: space-between;
+  }
   .answers {
     grid-template-columns: minmax(0, 1fr);
   }
   .answers > section {
     padding: var(--space-3) 0;
   }
-  .answers > :first-child {
+  .answers > .summary:first-of-type {
     border-bottom: 1px solid var(--fish-divider);
   }
 }
 
 @media (width > 54rem) {
-  .answers > :first-child {
+  .answers > .summary:first-of-type {
     padding-right: var(--space-6);
     border-right: 1px solid var(--fish-divider);
   }

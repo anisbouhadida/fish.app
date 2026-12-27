@@ -10,12 +10,13 @@ import {
 } from '@angular/core';
 import { FormArray, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { SilkState } from '../shared/silk-state';
 import { allocationKinds, duplicateCategories } from './budget-model';
 import { LineForm, lineForm } from './budget-form';
 
 @Component({
   selector: 'app-allocations',
-  imports: [ReactiveFormsModule, MatButtonModule],
+  imports: [ReactiveFormsModule, MatButtonModule, SilkState],
   templateUrl: './allocations.html',
   host: { '[class.short-viewport]': 'shortViewport()' },
   styleUrl: './allocations.scss',

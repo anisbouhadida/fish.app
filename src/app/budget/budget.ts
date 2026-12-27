@@ -1,4 +1,4 @@
-import { formatDate } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
 import {
   afterNextRender,
   afterRenderEffect,
@@ -19,6 +19,7 @@ import { SaveFeedback } from './save-feedback';
 import { budgetTargets, targetGroups } from '../shared/budget-targets';
 import { displayMoney } from '../shared/money';
 import { PageHeading } from '../shared/page-heading';
+import { SilkState } from '../shared/silk-state';
 import { paycheck } from '../shared/paycheck';
 import { Allocations } from './allocations';
 import { Actuals } from './actuals';
@@ -43,6 +44,8 @@ type BudgetView = 'plan' | 'actuals' | 'savings' | 'emergency';
   imports: [
     SaveFeedback,
     PageHeading,
+    SilkState,
+    DatePipe,
     ReactiveFormsModule,
     MatButtonModule,
     RouterLink,

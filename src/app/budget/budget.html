@@ -15,7 +15,7 @@
     />
   </label>
 </header>
-<nav class="views" aria-label="Budget view">
+<nav class="views silk-rule" aria-label="Budget view">
   <a
     matButton
     routerLink="/budget"
@@ -45,11 +45,21 @@
     >Emergency fund</a
   >
 </nav>
-@if (loading()) {
-  <p role="status">Loading budget…</p>
-} @else if (loadError()) {
-  <p role="alert">Could not load this month's plan.</p>
-  <button matButton="outlined" type="button" (click)="load()">Retry</button>
+@if (loading() || loadError()) {
+  <section class="budget-state">
+    <app-silk-state [state]="loading() ? 'loading' : 'error'">
+      <div>
+        @if (loading()) {
+          <strong role="status">Loading the budget for {{ selected() | date: 'MMMM y' }}…</strong>
+        } @else {
+          <strong role="alert"
+            >Could not load the plan for {{ selected() | date: 'MMMM y' }}.</strong
+          >
+          <p><button matButton="outlined" type="button" (click)="load()">Retry</button></p>
+        }
+      </div>
+    </app-silk-state>
+  </section>
 } @else {
   @if (view() === 'emergency') {
     @if (snapshot(); as plan) {
@@ -58,15 +68,20 @@
           <app-emergency-fund [plan]="current" (allocate)="planSavings()" (reloadPlan)="load()" />
         }
       } @else {
-        <section>
+        <section class="budget-state">
           <h2>Emergency fund</h2>
-          <p>
-            Save a plan with the expenses you would keep paying during an interruption. You can
-            calculate coverage before reporting any actuals.
-          </p>
-          <button matButton type="button" (click)="navigate(month.value, 'plan')">
-            Plan this month
-          </button>
+          <app-silk-state state="empty">
+            <div>
+              <strong>No expenses planned</strong>
+              <p>
+                Add the bills you’d keep paying if your income stopped. You can check coverage
+                before reporting any spending.
+              </p>
+              <button matButton="filled" type="button" (click)="navigate(month.value, 'plan')">
+                Plan this month
+              </button>
+            </div>
+          </app-silk-state>
         </section>
       }
     }
@@ -78,17 +93,10 @@
     }
   } @else if (view() === 'actuals') {
     @if (snapshot(); as plan) {
-      @if (hasSpending()) {
-        @for (report of [plan]; track report.month) {
-          <app-actuals [plan]="report" />
-        }
-      } @else {
-        <p>Save a plan with spending allocations to report expenses.</p>
-        <button matButton="outlined" type="button" (click)="navigate(month.value, 'plan')">
-          Plan this month
-        </button>
+      @for (report of [plan]; track report.month) {
+        <app-actuals [plan]="report" [illustrated]="!activityReport.readState()" />
       }
-      <app-savings-report [month]="plan.month" [plan]="plan" />
+      <app-savings-report #activityReport [month]="plan.month" [plan]="plan" />
     }
   } @else {
     <form
@@ -104,23 +112,18 @@
       @let invalidField = submitted() ? result.field : null;
       @let currency = form.controls.currency.value;
       <fieldset class="editor" [disabled]="saving()" (focusin)="keepFieldVisible()">
-        @if (!version()) {
+        <section aria-labelledby="pay-heading">
           <div class="starter">
-            @if (!form.dirty && selected() !== '0001-01-01') {
-              <span
-                >Enter your expected or received pay, then allocate it. Or copy last month’s
-                plan.</span
-              >
+            <h2 id="pay-heading">Pay · {{ currency }}</h2>
+            @if (!version() && !form.dirty && selected() !== '0001-01-01') {
               <button matButton="outlined" type="button" (click)="copyPrevious()">
                 Copy last month
               </button>
             }
-            @if (copyMessage()) {
+            @if (!version() && copyMessage()) {
               <span role="status">{{ copyMessage() }}</span>
             }
           </div>
-        }
-        <section aria-label="Pay">
           <div
             class="pay-fields"
             [class.long-pay]="

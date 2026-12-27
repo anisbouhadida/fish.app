@@ -12,16 +12,19 @@ import { ReviewService, ReviewValidationError } from './review-service';
 describe('Review route', () => {
   const session = signal<object | null>(null);
   const load = vi.fn();
+  const history = vi.fn();
   const saveHolding = vi.fn();
   const cancelHolding = vi.fn();
   beforeEach(() => {
     session.set(null);
     load.mockReset().mockResolvedValue([]);
+    history.mockReset().mockResolvedValue([]);
     saveHolding.mockReset();
     cancelHolding.mockReset();
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
+        { provide: HistoryService, useValue: { load: history, revision: signal(0) } },
         { provide: BalanceGroupService, useValue: { reserves: async () => new Map() } },
         { provide: Auth, useValue: { session, ready: Promise.resolve(), configured: true } },
       ],
@@ -48,13 +51,83 @@ describe('Review route', () => {
     expect(document.title).toBe('Saved review · Fish.app');
     expect(heading?.textContent).toContain('Saved review');
     expect(page.querySelector('input[type=date]')).toBeNull();
+    expect(page.querySelector('app-silk-state')?.getAttribute('data-state')).toBe('loading');
     const nav = page.querySelector<HTMLAnchorElement>('nav a')!;
     nav.focus();
     finish([{ name: 'Wallet', category: 'cash', currency: 'EUR', amount: 100 }]);
     await harness.fixture.whenStable();
     expect(page.querySelector('h1')).toBe(heading);
     expect(page.textContent).toContain('Wallet');
+    expect(page.querySelector('app-silk-state')).toBeNull();
     expect(document.activeElement).toBe(nav);
+  });
+
+  it('treats a missing receipt as a failed read and preserves the way back to history', async () => {
+    session.set({ user: { id: 'a' } });
+    const harness = await RouterTestingHarness.create('/review?saved=gone&currency=DZD');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('app-silk-state')?.getAttribute('data-state')).toBe('error');
+    expect(page.querySelector('[role=alert]')?.textContent).toContain('saved review');
+    expect(page.querySelector('a[href="/review?view=history&currency=DZD"]')).not.toBeNull();
+    expect(page.querySelector('#asset')).toBeNull();
+  });
+
+  it('uses the plot for a failed read, then an empty position without implying zero', async () => {
+    session.set({ user: { id: 'a' } });
+    history.mockRejectedValueOnce(new Error());
+    const harness = await RouterTestingHarness.create('/review?currency=EUR');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    const plot = page.querySelector('.chart app-silk-state')!;
+    expect(plot.getAttribute('data-state')).toBe('error');
+    expect(page.textContent).not.toContain('No assets recorded');
+    const manage = page.querySelector('.actions a[href="/review?view=balances&currency=EUR"]');
+    expect(manage).not.toBeNull();
+    page.querySelector<HTMLButtonElement>('.load-error button')!.click();
+    await harness.fixture.whenStable();
+    expect(document.activeElement).toBe(manage);
+    expect(plot.getAttribute('data-state')).toBe('empty');
+    expect(page.querySelectorAll('app-silk-state')).toHaveLength(1);
+    expect(page.querySelectorAll('.subtotal [aria-label="Unavailable"]')).toHaveLength(2);
+    expect(page.querySelectorAll('.indicator [aria-label="Unavailable"]')).toHaveLength(2);
+    expect(page.textContent).toContain('No assets recorded');
+    expect(page.textContent).not.toContain('0.00');
+    await harness.navigateByUrl('/review?view=history&currency=EUR');
+    await harness.fixture.whenStable();
+    expect(page.querySelectorAll('.history thead th')).toHaveLength(5);
+    expect(page.querySelector('.history app-silk-state')?.getAttribute('data-state')).toBe('empty');
+  });
+
+  it('retains the history table and returns focus to it when retrying a read', async () => {
+    session.set({ user: { id: 'a' } });
+    history.mockRejectedValueOnce(new Error());
+    const harness = await RouterTestingHarness.create('/review?view=history');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    const table = page.querySelector('.history table');
+    expect(page.querySelector('.history app-silk-state')?.getAttribute('data-state')).toBe('error');
+    page.querySelector<HTMLButtonElement>('.history button')!.click();
+    await harness.fixture.whenStable();
+    expect(document.activeElement).toBe(page.querySelector('.history'));
+    expect(page.querySelector('.history table')).toBe(table);
+    expect(page.querySelector('.history app-silk-state')?.getAttribute('data-state')).toBe('empty');
+  });
+
+  it('keeps a recorded zero and a missing currency distinct from first use', async () => {
+    session.set({ user: { id: 'a' } });
+    history.mockResolvedValue([
+      { id: 'current-EUR', current: true, date: '2026-12-01', items: [{ ...wallet, amount: 0 }] },
+    ]);
+    const harness = await RouterTestingHarness.create('/review?currency=EUR');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.receipt-amount')?.textContent).toContain('0.00');
+    expect(page.querySelector('app-silk-state')).toBeNull();
+    await harness.navigateByUrl('/review?currency=DZD');
+    await harness.fixture.whenStable();
+    expect(page.textContent).toContain('No balances recorded in DZD');
+    expect(page.querySelector('app-silk-state')).toBeNull();
   });
 
   it('keeps focus on Review across retry and repeated failure', async () => {
@@ -64,6 +137,8 @@ describe('Review route', () => {
     await harness.fixture.whenStable();
     const page = harness.routeNativeElement!;
     for (let attempt = 0; attempt < 2; attempt++) {
+      expect(page.querySelectorAll('app-silk-state')).toHaveLength(1);
+      expect(page.querySelector('app-silk-state')?.getAttribute('data-state')).toBe('error');
       const retry = page.querySelector<HTMLButtonElement>('main button')!;
       retry.focus();
       retry.click();
@@ -71,6 +146,8 @@ describe('Review route', () => {
       expect(document.activeElement).toBe(page.querySelector('h1'));
     }
     expect(page.textContent).toContain('Add asset');
+    expect(page.querySelectorAll('app-silk-state')).toHaveLength(1);
+    expect(page.querySelector('app-silk-state')?.getAttribute('data-state')).toBe('empty');
   });
 
   it('filters balances by currency and defaults a new holding to the selected currency', async () => {
@@ -144,6 +221,7 @@ describe('Review route', () => {
       group.querySelector<HTMLButtonElement>('.add')!.click();
       await harness.fixture.whenStable();
       const editor = group.querySelector('app-new-holding')!;
+      expect(page.querySelector('app-silk-state')).toBeNull();
       expect(document.activeElement).toBe(editor.querySelector('select[name=category]'));
       expect(page.querySelector('app-holding-row')).toBeNull();
       const type = editor.querySelector<HTMLSelectElement>('select[name=category]')!;
@@ -950,6 +1028,7 @@ describe('Review route', () => {
     });
     expect(page.querySelector('#asset app-holding-row')).toBeNull();
     expect(page.textContent).toContain('Closed holdings');
+    expect(page.querySelector('app-silk-state')).toBeNull();
     expect(page.textContent).toContain('EUR 75.00');
   });
   it('saves an explicitly confirmed unchanged balance with its date', async () => {

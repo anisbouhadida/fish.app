@@ -17,6 +17,7 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { SaveFeedback } from './save-feedback';
+import { SilkState } from '../shared/silk-state';
 import { parseAmount } from '../shared/money';
 import { destinationLabels, savingsKinds, type SavingsKind } from '../shared/savings';
 import type { MonthlyPlan } from './budget-model';
@@ -32,6 +33,7 @@ import { SavingsError, SavingsService } from './savings-service';
     MatButtonModule,
     RouterLink,
     SavingsReport,
+    SilkState,
   ],
   templateUrl: './savings.html',
   styleUrl: './savings.scss',
@@ -53,6 +55,11 @@ export class Savings {
   protected readonly destinations = resource({
     params: () => this.plan().month,
     loader: ({ params }) => this.service.destinations(params),
+  });
+  protected readonly monthEnd = computed(() => {
+    const date = new Date(this.plan().month);
+    date.setUTCMonth(date.getUTCMonth() + 1, 0);
+    return date;
   });
   protected readonly form = new FormGroup({
     destination: new FormControl('', { nonNullable: true }),

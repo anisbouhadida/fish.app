@@ -10,7 +10,10 @@ p {
   line-height: 1.5;
   color: var(--mat-sys-on-surface-variant);
 }
-a {
+app-silk-state p {
+  margin: var(--space-1) 0 var(--space-3);
+}
+a:not([matButton]) {
   color: var(--mat-sys-primary);
   text-underline-offset: 0.2rem;
 }

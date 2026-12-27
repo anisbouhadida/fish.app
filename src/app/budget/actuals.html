@@ -1,9 +1,11 @@
 @let currency = plan().currency;
 @let comparison = result().comparison;
 <section>
-  <h2>Report spending · {{ currency }}</h2>
-  <p>Leave unreported amounts blank. Enter zero for a category with no spending.</p>
-  @if (comparison) {
+  <h2>Report spending{{ plan().version ? ' · ' + currency : '' }}</h2>
+  @if (lines().length) {
+    <p>Leave unreported amounts blank. Enter zero for a category with no spending.</p>
+  }
+  @if (comparison && lines().length) {
     <p class="status" aria-live="polite">
       @if (dirty()) {
         Unsaved changes ·
@@ -20,10 +22,8 @@
         <strong>{{ variance(comparison.variance, currency) }}</strong>
       </p>
     }
-  } @else {
-    @if (result().index < 0) {
-      <p role="alert">{{ result().message }}</p>
-    }
+  } @else if (!comparison && result().index < 0) {
+    <p role="alert">{{ result().message }}</p>
   }
   <form
     autocomplete="off"
@@ -31,18 +31,25 @@
     [attr.aria-busy]="saving()"
     (input)="saved.set(false)"
   >
-    <div class="scroll" tabindex="0" role="region" aria-label="Monthly comparison">
+    <div
+      class="scroll"
+      [attr.tabindex]="lines().length ? 0 : null"
+      role="region"
+      aria-label="Monthly comparison"
+    >
       <table role="table">
-        <caption>
-          Category comparison ·
-          {{
-            plan().month | date: 'MMMM y'
-          }}
-          ·
-          {{
-            currency
-          }}
-        </caption>
+        @if (lines().length) {
+          <caption>
+            Category comparison ·
+            {{
+              plan().month | date: 'MMMM y'
+            }}
+            ·
+            {{
+              currency
+            }}
+          </caption>
+        }
         <thead role="rowgroup">
           <tr role="row">
             <th role="columnheader" scope="col">Category</th>
@@ -83,6 +90,23 @@
                 {{ comparison ? variance(difference, currency) : '—' }}
               </td>
             </tr>
+          } @empty {
+            <tr role="row">
+              <td role="cell" colspan="4" class="no-spending">
+                <app-silk-state state="empty" [illustrated]="illustrated()">
+                  <div>
+                    <strong>No spending categories</strong>
+                    <p>Add expenses to your plan first.</p>
+                    <a
+                      matButton="filled"
+                      routerLink="/budget"
+                      [queryParams]="{ month: plan().month.slice(0, 7) }"
+                      >Plan this month</a
+                    >
+                  </div>
+                </app-silk-state>
+              </td>
+            </tr>
           }
         </tbody>
       </table>
@@ -93,9 +117,11 @@
     @if (saved()) {
       <p appSaveFeedback class="save-status" role="status">Actuals saved.</p>
     }
-    <button matButton="filled" type="submit" [disabled]="saving() || !dirty()">
-      {{ saving() ? 'Saving…' : 'Save actuals' }}
-    </button>
+    @if (lines().length) {
+      <button matButton="filled" type="submit" [disabled]="saving() || !dirty()">
+        {{ saving() ? 'Saving…' : 'Save actuals' }}
+      </button>
+    }
   </form>
   @if (comparison && comparison.actual !== null) {
     <details class="comparison-chart">

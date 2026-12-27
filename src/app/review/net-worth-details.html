@@ -1,16 +1,14 @@
 @let unit = worth.currency();
+@let request = worth.history.isLoading() ? 'loading' : worth.history.error() ? 'error' : null;
+@let firstBalance = !request && !worth.currencies().length;
 @if (view() === 'breakdown') {
   @let point = worth.latest();
-  @let totals = point?.totals;
+  @let totals = request ? null : (point?.totals ?? null);
   @let points = worth.chartPoints();
   @let change = worth.lastUpdate();
   <section class="trend" aria-label="Net worth over time">
-    <div class="current" aria-live="polite">
-      @if (worth.history.isLoading()) {
-        <p role="status">Loading net worth…</p>
-      } @else if (worth.history.error()) {
-        <p role="alert">Could not load your net worth.</p>
-      } @else if (point && totals) {
+    <div class="current" [attr.aria-live]="request ? null : 'polite'">
+      @if (point && totals) {
         <p class="valuation-date">
           {{ point.snapshot.daily ? 'As of' : 'Reviewed' }}
           {{ point.snapshot.date | date: 'd MMM y' }}
@@ -24,10 +22,33 @@
           </p>
         }
       } @else {
-        <p>No balances recorded in {{ unit }} yet.</p>
+        <p class="valuation-date">Current net worth</p>
+        <p class="receipt-amount" aria-hidden="true">
+          <small>{{ unit }}</small> —
+        </p>
+        @if (request === 'loading') {
+          <p class="position-state" role="status">Loading net worth…</p>
+        } @else if (request === 'error') {
+          <div class="load-error">
+            <p role="alert">Could not load your net worth.</p>
+            <button
+              matButton="outlined"
+              type="button"
+              (click)="manage.focus(); worth.history.reload()"
+            >
+              Retry
+            </button>
+          </div>
+        } @else {
+          <p class="position-state">No balances recorded in {{ unit }} yet.</p>
+        }
       }
     </div>
-    @if (points.length && !worth.history.error()) {
+    @if (request || firstBalance) {
+      <div class="chart illustration">
+        <app-silk-state [state]="request ?? 'empty'" size="large" />
+      </div>
+    } @else if (points.length) {
       <div class="chart">
         @defer (on viewport) {
           <app-finance-chart [currency]="unit" [points]="points" />
@@ -40,6 +61,7 @@
     }
     <nav class="actions" aria-label="Net worth actions">
       <a
+        #manage
         matButton="filled"
         routerLink="/review"
         [queryParams]="{ view: 'balances', currency: unit }"
@@ -48,114 +70,132 @@
       <a matButton routerLink="/review" [queryParams]="{ view: 'history', currency: unit }"
         >View history</a
       >
-      @if (worth.history.error()) {
-        <button matButton="outlined" type="button" (click)="retry($event)">Retry</button>
-      }
     </nav>
   </section>
-  @if (point && totals && !worth.history.error()) {
-    <app-net-worth-indicators [totals]="totals" [currency]="unit" />
-    <app-breakdown [totals]="totals" [currency]="unit" />
-  }
+  <app-net-worth-indicators [totals]="totals" [currency]="unit" />
+  <app-breakdown [totals]="totals" [currency]="unit" [unavailable]="!!request" />
 } @else {
-  @if (worth.recentFirst().length) {
-    <section class="history" aria-label="Daily balances">
-      <table [attr.aria-label]="'Daily balances in ' + unit">
-        <thead>
+  <section class="history" #history tabindex="-1" aria-label="Daily balances">
+    <table [attr.aria-label]="'Daily balances in ' + unit">
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th class="wide-only" scope="col">Assets</th>
+          <th class="wide-only" scope="col">Liabilities</th>
+          <th scope="col">Net worth</th>
+          <th scope="col">Change</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of request ? [] : worth.recentFirst(); track row.snapshot.id) {
+          @let label = (row.snapshot.date | date: 'd MMM y') + row.suffix;
           <tr>
-            <th scope="col">Date</th>
-            <th class="wide-only" scope="col">Assets</th>
-            <th class="wide-only" scope="col">Liabilities</th>
-            <th scope="col">Net worth</th>
-            <th scope="col">Change</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of worth.recentFirst(); track row.snapshot.id) {
-            @let label = (row.snapshot.date | date: 'd MMM y') + row.suffix;
-            <tr>
-              <th scope="row">
-                @if (!row.snapshot.daily) {
-                  <a
-                    routerLink="/review"
-                    [queryParams]="{ saved: row.snapshot.id, currency: unit }"
-                    >{{ label }}</a
-                  >
-                }
-                <button
-                  type="button"
-                  class="date-disclosure"
-                  [attr.aria-label]="'Details for ' + label"
-                  [attr.aria-expanded]="expanded().has(row.snapshot.id)"
-                  (click)="toggle(row.snapshot.id)"
+            <th scope="row">
+              @if (!row.snapshot.daily) {
+                <a
+                  routerLink="/review"
+                  [queryParams]="{ saved: row.snapshot.id, currency: unit }"
+                  >{{ label }}</a
                 >
-                  {{ row.snapshot.daily ? label : 'Details' }}
-                </button>
-              </th>
-              @if (row.totals; as totals) {
-                <td class="wide-only">{{ money(totals.assets, null) }}</td>
-                <td class="wide-only">{{ money(totals.liabilities, null) }}</td>
-                <td>
-                  <strong>{{ money(totals.net, null) }}</strong>
-                </td>
-                <td>
-                  @if (row.change) {
-                    {{ money(row.change.net, null, true) }}
-                  } @else {
-                    <span title="No earlier comparison" aria-label="No earlier comparison">—</span>
-                  }
-                </td>
-              } @else {
-                <td class="wide-only">—</td>
-                <td class="wide-only">—</td>
-                <td title="No values in this currency" aria-label="No values in this currency">
-                  —
-                </td>
-                <td>—</td>
               }
-            </tr>
-            @if (expanded().has(row.snapshot.id)) {
-              <tr class="expanded-row">
-                <td colspan="5">
-                  <div class="row-details">
-                    @if (row.totals; as totals) {
-                      <p class="narrow-only">Assets {{ money(totals.assets, unit) }}</p>
-                      <p class="narrow-only">Liabilities {{ money(totals.liabilities, unit) }}</p>
-                    }
-                    <p>Saved {{ row.snapshot.savedAt | date: 'd MMM y, HH:mm:ss' }}</p>
-                    @if (row.snapshot.daily) {
-                      @let refs = references(row.snapshot.items);
-                      @for (item of row.snapshot.items; track item.holding_id) {
-                        <p>
-                          <strong>{{ item.name }}</strong>
-                          @if (refs.get(item.holding_id); as ref) {
-                            · {{ ref }}
-                          }
-                          @if (isNewHolding(row, item)) {
-                            · New
-                          }
-                          · {{ item.category in debts ? 'Liability' : 'Asset' }} ·
-                          {{ description(item) }} · {{ money(item.amount, unit) }} ·
-                          @if (item.category === 'gold') {
-                            Weight {{ goldWeight(item.weight_mg) }} ·
-                          }
-                          {{ item.valuation_date | date: 'd MMM y'
-                          }}{{ item.is_closure ? ' · Closed' : '' }}
-                        </p>
-                      }
-                    }
-                  </div>
-                </td>
-              </tr>
+              <button
+                type="button"
+                class="date-disclosure"
+                [attr.aria-label]="'Details for ' + label"
+                [attr.aria-expanded]="expanded().has(row.snapshot.id)"
+                (click)="toggle(row.snapshot.id)"
+              >
+                {{ row.snapshot.daily ? label : 'Details' }}
+              </button>
+            </th>
+            @if (row.totals; as totals) {
+              <td class="wide-only">{{ money(totals.assets, null) }}</td>
+              <td class="wide-only">{{ money(totals.liabilities, null) }}</td>
+              <td>
+                <strong>{{ money(totals.net, null) }}</strong>
+              </td>
+              <td>
+                @if (row.change) {
+                  {{ money(row.change.net, null, true) }}
+                } @else {
+                  <span title="No earlier comparison" aria-label="No earlier comparison">—</span>
+                }
+              </td>
+            } @else {
+              <td class="wide-only">—</td>
+              <td class="wide-only">—</td>
+              <td title="No values in this currency" aria-label="No values in this currency">—</td>
+              <td>—</td>
             }
+          </tr>
+          @if (expanded().has(row.snapshot.id)) {
+            <tr class="expanded-row">
+              <td colspan="5">
+                <div class="row-details">
+                  @if (row.totals; as totals) {
+                    <p class="narrow-only">Assets {{ money(totals.assets, unit) }}</p>
+                    <p class="narrow-only">Liabilities {{ money(totals.liabilities, unit) }}</p>
+                  }
+                  <p>Saved {{ row.snapshot.savedAt | date: 'd MMM y, HH:mm:ss' }}</p>
+                  @if (row.snapshot.daily) {
+                    @let refs = references(row.snapshot.items);
+                    @for (item of row.snapshot.items; track item.holding_id) {
+                      <p>
+                        <strong>{{ item.name }}</strong>
+                        @if (refs.get(item.holding_id); as ref) {
+                          · {{ ref }}
+                        }
+                        @if (isNewHolding(row, item)) {
+                          · New
+                        }
+                        · {{ item.category in debts ? 'Liability' : 'Asset' }} ·
+                        {{ description(item) }} · {{ money(item.amount, unit) }} ·
+                        @if (item.category === 'gold') {
+                          Weight {{ goldWeight(item.weight_mg) }} ·
+                        }
+                        {{ item.valuation_date | date: 'd MMM y'
+                        }}{{ item.is_closure ? ' · Closed' : '' }}
+                      </p>
+                    }
+                  }
+                </div>
+              </td>
+            </tr>
           }
-        </tbody>
-      </table>
-    </section>
-  } @else {
-    <p>No net worth history in {{ unit }} yet.</p>
-  }
-  @if (worth.previousReceipts().length) {
+        } @empty {
+          <tr class="history-message">
+            <td colspan="5">
+              <app-silk-state
+                [state]="request ?? 'empty'"
+                [illustrated]="!!request || firstBalance"
+              >
+                <div>
+                  @if (request === 'loading') {
+                    <p role="status">Loading balance history…</p>
+                  } @else if (request === 'error') {
+                    <p role="alert">Could not load balance history.</p>
+                    <button
+                      matButton="outlined"
+                      type="button"
+                      (click)="history.focus(); worth.history.reload()"
+                    >
+                      Retry
+                    </button>
+                  } @else {
+                    <strong>No net worth history in {{ unit }} yet.</strong>
+                    @if (firstBalance) {
+                      <p>Save a balance to start your history.</p>
+                    }
+                  }
+                </div>
+              </app-silk-state>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+  @if (!request && worth.previousReceipts().length) {
     <section class="history" aria-label="Earlier saved receipts">
       <details>
         <summary>Saved review receipts</summary>

@@ -34,7 +34,24 @@ describe('Overview', () => {
   });
 
   it('keeps allocation in the budget card and clears the report for an empty month', async () => {
-    history.mockResolvedValue([]);
+    history.mockResolvedValue([
+      {
+        id: 'cash',
+        date: '2026-01-01',
+        savedAt: '2026-01-01T12:00:00Z',
+        order: 1,
+        items: [
+          {
+            holding_id: 'a',
+            name: 'Wallet',
+            category: 'cash',
+            currency: 'EUR',
+            amount: 10000,
+            due: null,
+          },
+        ],
+      },
+    ]);
     const line = {
       id: 'one',
       category_id: 'c',
@@ -246,9 +263,14 @@ describe('Overview', () => {
     expect(page.querySelector('[role=alert]')).toBeTruthy();
     page.querySelector<HTMLButtonElement>('button')!.click();
     await fixture.whenStable();
-    expect(page.querySelector('a')?.getAttribute('href')).toBe('/review?currency=EUR');
+    expect(page.querySelector('.links a')?.getAttribute('href')).toBe(
+      '/review?view=balances&currency=EUR',
+    );
+    expect(page.querySelector('.links a:last-child')?.getAttribute('href')).toBe(
+      '/review?currency=EUR',
+    );
     expect(document.activeElement).toBe(page.querySelector('h1'));
-    expect(page.textContent).toContain('first review');
+    expect(page.textContent).toContain('No balances yet');
   });
 
   it('keeps the month available when history fails and preserves it across currency navigation', async () => {
@@ -265,6 +287,92 @@ describe('Overview', () => {
     await harness.navigateByUrl('/?currency=EUR&month=2026-01');
     await harness.fixture.whenStable();
     expect(budget).toHaveBeenCalledOnce();
+  });
+
+  it('shares one resting fish across two starting actions and preserves the chosen period and currency', async () => {
+    history.mockResolvedValue([]);
+    const harness = await RouterTestingHarness.create('/?month=2026-09&currency=DZD');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelectorAll('app-silk-state.illustrated')).toHaveLength(1);
+    expect(page.querySelector('.welcome app-silk-state')?.getAttribute('data-state')).toBe('empty');
+    expect(page.querySelector('.links a')?.getAttribute('href')).toBe(
+      '/review?view=balances&currency=DZD',
+    );
+    expect(page.querySelector('.monthly a')?.getAttribute('href')).toBe('/budget?month=2026-09');
+    expect(page.textContent).toContain('September 2026');
+    expect(page.querySelector('.first-month a:last-child')?.getAttribute('href')).toBe(
+      '/budget?month=2026-09&view=savings',
+    );
+  });
+
+  it('keeps savings readable during a failed budget request, without inventing a target or starting a plan', async () => {
+    history.mockResolvedValue([]);
+    activity.mockResolvedValue([
+      { month: '2026-09-01', currency: 'EUR', kind: 'contribution', amount: 42500 },
+    ]);
+    budget.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(null);
+    const harness = await RouterTestingHarness.create('/?month=2026-09');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(
+      page.querySelector('.monthly app-silk-state.illustrated')?.getAttribute('data-state'),
+    ).toBe('error');
+    expect(page.querySelector('.monthly a')).toBeNull();
+    expect(page.textContent).toContain('EUR 425.00');
+    expect(page.textContent).not.toContain('Savings target');
+    page.querySelector<HTMLButtonElement>('.monthly [role=alert] + button')!.click();
+    await harness.fixture.whenStable();
+    expect(activity).toHaveBeenCalledOnce();
+    expect(page.querySelector('app-silk-state')).toBeNull();
+    expect(page.textContent).toContain('EUR 425.00');
+  });
+
+  it('shows a single illustration for concurrent failures while keeping all three retries available', async () => {
+    history.mockRejectedValue(new Error('offline'));
+    budget.mockRejectedValue(new Error('offline'));
+    activity.mockRejectedValue(new Error('offline'));
+    const harness = await RouterTestingHarness.create('/');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelectorAll('app-silk-state.illustrated')).toHaveLength(1);
+    expect(page.querySelectorAll('app-silk-state[data-state="error"] button')).toHaveLength(3);
+    expect(page.querySelector('.welcome')).toBeNull();
+  });
+
+  it('recovers from an out-of-range monthly savings total without losing the plan', async () => {
+    history.mockResolvedValue([]);
+    budget.mockResolvedValue({ ...blankPlan('2026-09-01'), version: 1, received_pay: 240000 });
+    const entry = { month: '2026-09-01', currency: 'EUR', kind: 'contribution' };
+    activity.mockResolvedValueOnce([
+      { ...entry, amount: Number.MAX_SAFE_INTEGER },
+      { ...entry, amount: 1 },
+    ]);
+    const harness = await RouterTestingHarness.create('/?month=2026-09');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.monthly')?.textContent).toContain('2,400.00');
+    expect(page.querySelector('app-savings-snapshot [role=alert]')).toBeTruthy();
+    page.querySelector<HTMLButtonElement>('app-savings-snapshot button')!.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('[role=alert]')).toBeNull();
+    expect(budget).toHaveBeenCalledOnce();
+  });
+
+  it('keeps focus in Overview when a savings retry restores the shared empty state', async () => {
+    history.mockResolvedValue([]);
+    activity.mockRejectedValueOnce(new Error('offline'));
+    const harness = await RouterTestingHarness.create('/');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    const retry = page.querySelector<HTMLButtonElement>('app-savings-snapshot button')!;
+    retry.focus();
+    retry.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('.welcome')).toBeTruthy();
+    expect(document.activeElement).toBe(page.querySelector('h1'));
+    expect(budget).toHaveBeenCalledOnce();
+    expect(history).toHaveBeenCalledOnce();
   });
 
   it('returns focus to the monthly heading on retry', async () => {

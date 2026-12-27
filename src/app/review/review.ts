@@ -31,6 +31,7 @@ import { NetWorthDetails } from './net-worth-details';
 import { RelatedBalances, type Member } from './related-balances';
 import type { GroupReceipt } from './balance-group-service';
 import { PageHeading } from '../shared/page-heading';
+import { SilkState } from '../shared/silk-state';
 
 function totals(items: Holding[]) {
   const valued = items.filter((item): item is Holding & Valuation => item.amount !== null);
@@ -50,6 +51,7 @@ interface Draft {
 @Component({
   imports: [
     PageHeading,
+    SilkState,
     NetWorthDetails,
     DatePipe,
     NgTemplateOutlet,
@@ -275,7 +277,11 @@ export class Review {
         this.saved.set(items);
       } else this.positions.set(items);
     } catch {
-      if (this.isCurrent(request)) this.loadError.set('Could not load your balances. Try again.');
+      if (this.isCurrent(request)) {
+        this.loadError.set(
+          this.reviewId() ? 'Could not load this saved review.' : 'Could not load your balances.',
+        );
+      }
     } finally {
       if (this.isCurrent(request)) this.loading.set(false);
     }

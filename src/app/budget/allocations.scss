@@ -9,6 +9,10 @@
 h2 {
   margin: 0;
 }
+app-silk-state p {
+  margin: var(--space-1) 0 0;
+  color: var(--fish-muted);
+}
 .column-headings,
 .row {
   display: grid;

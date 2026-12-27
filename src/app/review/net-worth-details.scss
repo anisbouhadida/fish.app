@@ -46,11 +46,26 @@ p {
   font-weight: 600;
   letter-spacing: normal;
 }
+.position-state,
+.load-error {
+  min-height: var(--control-height);
+}
+.load-error p {
+  flex: 1 1 0;
+  font-weight: 600;
+}
+.position-state,
+.load-error,
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+}
+.actions {
+  grid-column: 1;
   align-items: start;
-  gap: var(--space-2);
+  row-gap: var(--space-2);
 }
 .chart {
   grid-area: 1 / 2 / span 2;
@@ -58,8 +73,17 @@ p {
   align-self: center;
 }
 .chart app-finance-chart,
+.illustration,
 .chart-placeholder {
   height: 13rem;
+}
+.illustration {
+  display: grid;
+  align-items: center;
+}
+.illustration app-silk-state {
+  width: min(100%, 19.5rem);
+  justify-self: center;
 }
 @media (max-width: 47.5rem) {
   .trend {
@@ -70,8 +94,12 @@ p {
     grid-area: auto;
   }
   .chart app-finance-chart,
+  .illustration,
   .chart-placeholder {
     height: 11rem;
+  }
+  .illustration app-silk-state {
+    max-width: 16.5rem;
   }
   .actions {
     justify-content: space-between;
@@ -144,6 +172,13 @@ tbody td {
 .history + .history {
   margin-top: var(--space-5);
 }
+.history-message td {
+  text-align: start;
+  padding-block: var(--space-5);
+}
+.history-message button {
+  margin-top: var(--space-2);
+}
 @media (max-width: 43rem) {
   .wide-only {
     display: none;
@@ -154,6 +189,10 @@ tbody td {
   table {
     table-layout: fixed;
     font-size: var(--meta-size);
+  }
+  table:has(.history-message) {
+    table-layout: auto;
+    font-size: 1rem;
   }
   th,
   td {

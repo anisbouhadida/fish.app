@@ -50,7 +50,7 @@
     }
   </nav>
 }
-<header>
+<header class="silk-rule">
   <div>
     <h1 #heading appPageHeading>
       {{
@@ -63,7 +63,7 @@
               : 'Net worth'
       }}
     </h1>
-    @if (saved().length) {
+    @if (reviewId() && saved().length) {
       <p>
         {{ saved()[0].review_date | date: 'd MMM y' }} · {{ saved().length }}
         {{ saved().length === 1 ? 'item' : 'items' }}
@@ -91,24 +91,24 @@
     </div>
   }
 </header>
-@if (!reviewId() && view() === 'breakdown') {
-  <app-net-worth-details view="breakdown" />
-} @else if (!reviewId() && view() === 'history') {
-  @if (worth.history.isLoading()) {
-    <p role="status">Loading net worth…</p>
-  } @else if (worth.history.error()) {
-    <p role="alert">Could not load your net worth.</p>
-    <button matButton="outlined" type="button" (click)="heading.focus(); worth.history.reload()">
-      Retry
-    </button>
-  } @else {
-    <app-net-worth-details view="history" />
-  }
-} @else if (loading()) {
-  <p role="status">{{ reviewId() ? 'Loading saved review…' : 'Loading balances…' }}</p>
-} @else if (loadError()) {
-  <p role="alert">{{ loadError() }}</p>
-  <button matButton="outlined" type="button" (click)="heading.focus(); load()">Retry</button>
+@let currentView = view();
+@let waiting = loading() || !!loadError();
+<ng-template #request>
+  <app-silk-state [state]="loading() ? 'loading' : 'error'">
+    <div>
+      @if (loading()) {
+        <p role="status">{{ reviewId() ? 'Loading saved review…' : 'Loading balances…' }}</p>
+      } @else {
+        <p role="alert">{{ loadError() }}</p>
+        <button matButton="outlined" type="button" (click)="heading.focus(); load()">Retry</button>
+      }
+    </div>
+  </app-silk-state>
+</ng-template>
+@if (!reviewId() && currentView !== 'balances') {
+  <app-net-worth-details [view]="currentView" />
+} @else if (reviewId() && waiting) {
+  <div class="receipt-state"><ng-container [ngTemplateOutlet]="request" /></div>
 } @else if (saved().length) {
   <section class="receipt" aria-label="Saved review totals">
     @for (entry of receipt(); track entry.currency) {
@@ -186,20 +186,25 @@
       <section [id]="section.debt ? 'debt' : 'asset'">
         <div class="section-heading">
           <h2>
-            {{ section.title }} <small>{{ section.rows.length }}</small>
+            {{ section.title }}
+            @if (!waiting) {
+              <small>{{ section.rows.length }}</small>
+            }
           </h2>
-          <button
-            class="add"
-            matButton="outlined"
-            type="button"
-            [disabled]="!!draft() || saving()"
-            [hidden]="draft()?.debt === section.debt && !draft()?.row?.source"
-            (click)="add(section.debt)"
-          >
-            <span aria-hidden="true">+</span> {{ section.action }}
-          </button>
+          @if (!waiting) {
+            <button
+              class="add"
+              matButton="outlined"
+              type="button"
+              [disabled]="!!draft() || saving()"
+              [hidden]="draft()?.debt === section.debt && !draft()?.row?.source"
+              (click)="add(section.debt)"
+            >
+              <span aria-hidden="true">+</span> {{ section.action }}
+            </button>
+          }
         </div>
-        @if (section.rows.length) {
+        @if (section.rows.length || draft()?.debt !== section.debt) {
           <ng-container
             [ngTemplateOutlet]="ledgerHead"
             [ngTemplateOutletContext]="{ $implicit: section.debt ? 'Liability' : 'Asset' }"
@@ -225,7 +230,18 @@
             }
           }
         } @empty {
-          @if (draft()?.debt !== section.debt) {
+          @if (waiting) {
+            @if (!section.debt) {
+              <ng-container [ngTemplateOutlet]="request" />
+            }
+          } @else if (!section.debt && !positions().length && !draft()) {
+            <app-silk-state state="empty">
+              <div>
+                <strong>No assets yet</strong>
+                <p>Start with a balance you know.</p>
+              </div>
+            </app-silk-state>
+          } @else if (draft()?.debt !== section.debt) {
             <p>{{ section.empty }}</p>
           }
         }
@@ -257,15 +273,19 @@
         }
       </section>
     }
-    @if (closed().length) {
+    @if (!waiting) {
       <details class="archive">
         <summary>
           Closed holdings <small>{{ closed().length }}</small>
         </summary>
-        <ng-container
-          [ngTemplateOutlet]="ledgerHead"
-          [ngTemplateOutletContext]="{ $implicit: 'Holding', closed: true }"
-        />
+        @if (closed().length) {
+          <ng-container
+            [ngTemplateOutlet]="ledgerHead"
+            [ngTemplateOutletContext]="{ $implicit: 'Holding', closed: true }"
+          />
+        } @else {
+          <p>No closed holdings in {{ currency() }}.</p>
+        }
         @for (item of closed(); track item.holding_id) {
           <app-holding-row
             [id]="'holding-' + item.holding_id"

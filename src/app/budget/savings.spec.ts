@@ -62,10 +62,43 @@ describe('Savings', () => {
     expect(page.querySelector('app-savings-report th[scope=row]')?.textContent).toContain('first');
   });
 
-  it('links to Review if there is no eligible destination', async () => {
+  it('explains the month-end requirement and links to balances when no destination qualifies', async () => {
     destinations.mockResolvedValue([]);
     const { page } = await render();
-    expect(page.querySelector('p + p a[href="/review"]')?.textContent).toContain('Add a bank');
+    const empty = page.querySelector('app-silk-state.illustrated[data-state=empty]');
+    expect(empty?.textContent).toContain('31 Jan 2026');
+    expect(empty?.querySelector('a')?.getAttribute('href')).toBe('/review?view=balances');
+    expect(page.querySelectorAll('app-silk-state.illustrated')).toHaveLength(1);
+  });
+  it('keeps quiet monthly totals visible and the entry form ahead of disclosures', async () => {
+    const { page } = await render();
+    const totals = [...page.querySelectorAll('article dd')];
+    expect(
+      totals.every((item) => item.getAttribute('aria-label') === 'No entries this month'),
+    ).toBe(true);
+    expect(totals.map((item) => item.textContent.trim())).toEqual(['—', '—', '—']);
+    expect(page.querySelector('form, details')?.tagName).toBe('FORM');
+    expect(page.querySelectorAll('details')).toHaveLength(3);
+  });
+  it('keeps the entry form usable when only the activity report fails', async () => {
+    activity.mockRejectedValueOnce(new Error('offline'));
+    const { page } = await render();
+    expect(
+      page.querySelector('app-savings-report app-silk-state.illustrated[data-state=error]'),
+    ).toBeTruthy();
+    expect(page.querySelector('select[name=destination]:enabled')).toBeTruthy();
+    expect(page.querySelector('button[type=submit]:enabled')).toBeTruthy();
+  });
+  it('keeps the report available while destinations are unavailable', async () => {
+    destinations.mockRejectedValueOnce(new Error('offline'));
+    const { page } = await render();
+    expect(page.querySelector('app-savings-report')?.textContent).toContain(
+      'Planned savings EUR 200.00',
+    );
+    expect(
+      page.querySelector('app-silk-state.illustrated[data-state=error]')?.textContent,
+    ).toContain('Retry destinations');
+    expect(page.querySelector('app-silk-state[data-state=empty]')).toBeNull();
   });
   it('focuses invalid fields and identifies the selected currency before saving', async () => {
     const { fixture, page } = await render();
@@ -191,6 +224,8 @@ describe('Savings', () => {
     activity.mockRejectedValueOnce(new Error('offline'));
     const { fixture, page } = await render();
     for (const label of ['Retry destinations', 'Retry savings']) {
+      expect(page.querySelectorAll('app-silk-state.illustrated')).toHaveLength(1);
+      expect(page.querySelector('app-silk-state.illustrated')?.textContent).toContain(label);
       const retry = Array.from(page.querySelectorAll('button')).find(
         (b) => b.textContent.trim() === label,
       )!;
@@ -205,5 +240,6 @@ describe('Savings', () => {
           : page.querySelector('app-savings-report h2'),
       );
     }
+    expect(page.querySelector('app-silk-state.illustrated')).toBeNull();
   });
 });

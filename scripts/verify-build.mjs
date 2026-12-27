@@ -21,23 +21,27 @@ if (hosted) {
 }
 let foundUrl = false,
   foundKey = false;
-assert.equal(
-  readFileSync(join(directory, 'fish.svg'), 'utf8'),
-  readFileSync('public/fish.svg', 'utf8'),
-  'Unexpected brand asset content.',
-);
-assert.deepEqual(
-  readFileSync(join(directory, 'waterline.jpg')),
-  readFileSync('public/waterline.jpg'),
-  'Unexpected Waterline asset content.',
-);
+const artwork = new Set([
+  'fish.svg',
+  'waterline.jpg',
+  'silk-still.webp',
+  'silk-turn.webp',
+  'silk-dive.webp',
+]);
+for (const name of artwork) {
+  assert.deepEqual(
+    readFileSync(join(directory, name)),
+    readFileSync(join('public', name)),
+    'Unexpected content for ' + name,
+  );
+}
 for (const file of readdirSync(directory, { withFileTypes: true })) {
   assert(
     file.isFile() &&
-      /^(index\.html|_headers|fish\.svg|waterline\.jpg|[\w-]+\.(js|css))$/.test(file.name),
+      (artwork.has(file.name) || /^(index\.html|_headers|[\w-]+\.(js|css))$/.test(file.name)),
     'Unexpected deployment asset.',
   );
-  if (file.name === '_headers' || file.name === 'waterline.jpg') continue;
+  if (file.name === '_headers' || (artwork.has(file.name) && file.name !== 'fish.svg')) continue;
   const body = readFileSync(join(directory, file.name), 'utf8');
   assert(
     !/sb_secret_[\w-]+|postgres(?:ql)?:\/\/|-----BEGIN [\w ]*PRIVATE KEY-----|eyJ[\w-]+\.[\w-]+\.[\w-]+/.test(

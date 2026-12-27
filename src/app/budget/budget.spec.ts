@@ -8,6 +8,7 @@ import { Budget } from './budget';
 import { blankPlan } from './budget-model';
 import { BudgetService } from './budget-service';
 import { EmergencyService } from './emergency-service';
+import { SavingsService } from './savings-service';
 
 describe('Budget route', () => {
   const session = signal<object | null>(null);
@@ -20,6 +21,7 @@ describe('Budget route', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
+        { provide: SavingsService, useValue: { activity: async () => [] } },
         {
           provide: EmergencyService,
           useValue: {
@@ -39,6 +41,44 @@ describe('Budget route', () => {
     }).overrideComponent(Budget, {
       set: { providers: [{ provide: BudgetService, useValue: { load, save } }] },
     });
+  });
+  it.each(['actuals', 'emergency'])(
+    'offers one way to create the missing spending plan from %s',
+    async (view) => {
+      session.set({ user: { id: 'a' } });
+      const harness = await RouterTestingHarness.create('/budget?month=2026-01&view=' + view);
+      await harness.fixture.whenStable();
+      const page = harness.routeNativeElement!;
+      expect(page.querySelectorAll('app-silk-state.illustrated')).toHaveLength(1);
+      const plan = page.querySelector<HTMLElement>(
+        'app-silk-state[data-state=empty] :is(a,button)',
+      )!;
+      expect(plan.textContent).toContain('Plan this month');
+      plan.click();
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/budget?month=2026-01');
+      expect(page.querySelector('.add-allocation')).toBeTruthy();
+      expect(save).not.toHaveBeenCalled();
+    },
+  );
+  it('prioritizes savings recovery over an empty Actuals table without hiding the plan link', async () => {
+    session.set({ user: { id: 'a' } });
+    vi.spyOn(TestBed.inject(SavingsService), 'activity').mockRejectedValueOnce(
+      new Error('offline'),
+    );
+    const harness = await RouterTestingHarness.create('/budget?month=2026-01&view=actuals');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    const art = 'app-silk-state.illustrated';
+    expect(page.querySelectorAll(art)).toHaveLength(1);
+    expect(page.querySelector(art)?.getAttribute('data-state')).toBe('error');
+    expect(page.querySelector('app-actuals a')?.textContent).toContain('Plan this month');
+    page.querySelector<HTMLButtonElement>('app-savings-report button')!.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelectorAll(art)).toHaveLength(1);
+    expect(page.querySelector(art)?.getAttribute('data-state')).toBe('empty');
+    expect(document.activeElement).toBe(page.querySelector('app-savings-report h2'));
+    expect(load).toHaveBeenCalledOnce();
   });
   it('opens an editable emergency allocation without saving, reusing an existing one', async () => {
     session.set({ user: { id: 'a' } });
@@ -269,6 +309,8 @@ describe('Budget route', () => {
     expect(document.activeElement).toBe(actuals);
     expect(page.contains(actuals)).toBe(true);
     expect(page.querySelector('[role=alert]')?.textContent).toContain('Could not load');
+    expect(page.querySelector('app-silk-state[data-state=error]')).toBeTruthy();
+    expect(page.querySelector('app-silk-state[data-state=empty]')).toBeNull();
   });
   it('ignores a stale month response and clears the view on sign out', async () => {
     session.set({ user: { id: 'a' } });
@@ -279,6 +321,7 @@ describe('Budget route', () => {
     const harness = await RouterTestingHarness.create('/budget?month=2025-12');
     const page = harness.routeNativeElement!;
     expect(load).toHaveBeenCalledWith('2025-12-01');
+    expect(page.querySelector('app-silk-state[data-state=loading]')).toBeTruthy();
     const month = page.querySelector<HTMLInputElement>('input[type=month]')!;
     month.value = '2026-01';
     month.dispatchEvent(new Event('input'));

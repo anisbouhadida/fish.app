@@ -18,9 +18,12 @@ h2 {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.012em;
 }
-.subtotal span {
+.subtotal span:first-child {
   font-size: 1rem;
   letter-spacing: normal;
+}
+.subtotal span + span {
+  margin-inline-start: var(--space-2);
 }
 dl {
   margin: 0;

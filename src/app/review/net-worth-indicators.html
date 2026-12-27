@@ -1,7 +1,7 @@
 @let values = totals();
 @let unit = currency();
-@let solvency = values.solvency;
-@let liquidity = values.liquidity;
+@let solvency = values?.solvency ?? null;
+@let liquidity = values?.liquidity ?? null;
 @let solvencyLabel = solvency === null ? 'Unavailable' : (solvency | percent: '1.0-2');
 @let liquidityLabel = liquidity === null ? 'Unavailable' : (liquidity | number: '1.0-2') + '×';
 
@@ -9,9 +9,15 @@
   <div class="indicators">
     <div class="indicator">
       <span class="label">Solvency</span>
-      <strong class="value" [class.unavailable]="solvency === null">{{ solvencyLabel }}</strong>
+      @if (values) {
+        <strong class="value" [class.unavailable]="solvency === null">{{ solvencyLabel }}</strong>
+      } @else {
+        <span class="value" role="img" aria-label="Unavailable">—</span>
+      }
       <span class="caption">
-        {{ solvency === null ? 'No assets to compare' : 'Share of assets left after debts' }}
+        {{
+          values && solvency === null ? 'No assets to compare' : 'Share of assets left after debts'
+        }}
       </span>
       <button
         #solvencyTrigger
@@ -29,11 +35,15 @@
     </div>
     <div class="indicator">
       <span class="label">Liquidity</span>
-      <strong class="value" [class.unavailable]="liquidity === null">{{ liquidityLabel }}</strong>
+      @if (values) {
+        <strong class="value" [class.unavailable]="liquidity === null">{{ liquidityLabel }}</strong>
+      } @else {
+        <span class="value" role="img" aria-label="Unavailable">—</span>
+      }
       <span class="caption">
-        @if (values.due === null) {
+        @if (values && values.due === null) {
           Some amounts due are missing
-        } @else if (values.due === 0) {
+        } @else if (values?.due === 0) {
           No debt due within a year
         } @else {
           Cash coverage of debt due within a year
@@ -69,7 +79,9 @@
         </button>
       </header>
       <p class="meaning">
-        @if (solvency === null) {
+        @if (!values) {
+          Solvency shows how much of your assets would remain after paying your debts.
+        } @else if (solvency === null) {
           Solvency compares net worth with total assets. There are no assets to divide by.
         } @else if (values.net < 0) {
           Your debts exceed your assets by {{ money(-values.net, unit) }}.
@@ -82,7 +94,7 @@
       </p>
       <div class="calculation">
         <p>Net worth ÷ total assets</p>
-        @if (solvency !== null) {
+        @if (values && solvency !== null) {
           <strong>
             {{ money(values.net, unit) }} ÷ {{ money(values.assets, unit) }}
             {{ equationSign(solvency, 4) }}
@@ -107,7 +119,9 @@
         </button>
       </header>
       <p class="meaning">
-        @if (values.due === null) {
+        @if (!values) {
+          Liquidity compares cash and bank balances with debt due in the next 12 months.
+        } @else if (values.due === null) {
           Enter the amount due within the next 12 months for each debt to see what your cash and
           bank balances can cover.
         } @else if (liquidity === null) {
@@ -120,13 +134,13 @@
       </p>
       <div class="calculation">
         <p>Liquid assets ÷ debt due within a year</p>
-        @if (liquidity !== null && values.due !== null) {
+        @if (values && liquidity !== null && values.due !== null) {
           <strong>
             {{ money(values.liquid, unit) }} ÷ {{ money(values.due, unit) }}
             {{ equationSign(liquidity, 2) }}
             {{ liquidityLabel }}
           </strong>
-        } @else {
+        } @else if (values) {
           <p class="basis">{{ money(values.liquid, unit) }} in liquid assets.</p>
         }
       </div>

@@ -4,9 +4,14 @@
     <section>
       <header>
         <h2>{{ section.title }}</h2>
-        <strong class="subtotal"
-          ><span>{{ unit }}</span> {{ money(section.total, null) }}</strong
-        >
+        <strong class="subtotal">
+          <span>{{ unit }}</span>
+          @if (section.total !== undefined) {
+            {{ money(section.total, null) }}
+          } @else {
+            <span role="img" aria-label="Unavailable">—</span>
+          }
+        </strong>
       </header>
       @if (section.groups.length) {
         <dl>
@@ -17,7 +22,7 @@
             </div>
           }
         </dl>
-      } @else {
+      } @else if (!unavailable()) {
         <p>{{ section.emptyMessage }}</p>
       }
     </section>

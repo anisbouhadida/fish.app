@@ -27,7 +27,7 @@ const popoverPositions: ConnectedPosition[] = [
   styleUrl: './net-worth-indicators.scss',
 })
 export class NetWorthIndicators {
-  readonly totals = input.required<NonNullable<ReturnType<typeof netWorth>>>();
+  readonly totals = input.required<ReturnType<typeof netWorth>>();
   readonly currency = input.required<Currency>();
   private readonly dialog = inject(Dialog);
   private readonly overlay = inject(Overlay);

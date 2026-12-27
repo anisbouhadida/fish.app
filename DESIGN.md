@@ -170,6 +170,18 @@ Select subjects that fit the relevant screen or concept. The betta remains the r
 
 Generate artwork independently of the interface. Keep text, branding, badges, borders, icons and interface controls in HTML. Avoid crowded scenes, stock-finance imagery, cartoon illustrations, literal oversized logo treatments, mechanical reflections, unrelated colors, exaggerated gradients and digital effects that overwhelm the photographic detail.
 
+### Silk B for application states
+
+Use the [Silk illustrations](design-system/fish-app/first-use/DESIGN.md) in the workspace. They translate the sign-in betta into ink and pale lilac linework. Keep the entire fish and its broken reflection on the page background. The original Waterline photograph stays on sign-in.
+
+| State | Pose | Treatment |
+| --- | --- | --- |
+| Missing prerequisite | [Still](public/silk-still.webp) | Name what is missing and offer the next useful action. |
+| Waiting for a read | [Turn](public/silk-turn.webp) | Announce the request immediately. After 160 ms let an ink stroke follow the fins. |
+| Read failed | [Dive](public/silk-dive.webp) | Keep the tail still. Name the affected data and give the user a way to retry. |
+
+Use [SilkState](src/app/shared/silk-state.ts) for one drawing per screen. A failed read takes precedence over a wait, then an empty state. Keep other independently loaded results visible. Use text for validation, pending saves, secondary lists and unavailable values. Leave the artwork out of populated charts and tables. Motion stops after three turns and respects reduced motion.
+
 ### Waterline composition
 
 The reference is a square, full-bleed studio image. A single jet-black veiltail betta swims horizontally to the right. Its flowing tail occupies the left side, and its eye faces the sign-in form. The fish occupies approximately 62–68% of the image width. The horizon is about two-thirds down the frame, with a small gap between the fins and the water. The upper area provides uninterrupted lilac space for the wordmark. The reflection fragments across the water below the fish.

@@ -46,6 +46,25 @@ describe('App shell', () => {
     expect(fixture.nativeElement.querySelector('[role=status]')?.textContent).toContain('Loading');
   });
 
+  it('offers retry when the first route fails and clears the notice on recovery', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    router.resetConfig([
+      { path: 'unavailable', loadComponent: () => Promise.reject(new Error('offline')) },
+      { path: '', component: TestPage },
+    ]);
+    await expect(router.navigateByUrl('/unavailable')).rejects.toThrow('offline');
+    await fixture.whenStable();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('app-silk-state')?.getAttribute('data-state')).toBe('error');
+    expect(page.querySelector('[role=alert]')?.textContent).toContain('Could not load');
+    expect(page.querySelector('button')?.textContent).toBe('Try again');
+    await router.navigateByUrl('/');
+    await fixture.whenStable();
+    expect(page.querySelector('app-silk-state')).toBeNull();
+    expect(page.querySelector('h1')?.textContent).toBe('Overview');
+  });
+
   it('puts the skip link before navigation and one main landmark, preserving the URL on activation', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
