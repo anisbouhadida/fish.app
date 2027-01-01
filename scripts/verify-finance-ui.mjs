@@ -250,7 +250,20 @@ try {
     const language = page.locator('#language');
     const numberFormat = await page.locator('#number-format').inputValue();
     assert.equal(await language.inputValue(), 'en');
-    await language.selectOption('fr');
+    // Hold the save until navigation has been attempted, even on a fast local stack.
+    const save = Promise.withResolvers();
+    await page.route(config.API_URL + '/auth/v1/user*', async (route) => {
+      if (route.request().method() === 'PUT') await save.promise;
+      await route.continue();
+    });
+    try {
+      await language.selectOption('fr');
+      await go('Profile');
+      assert.equal(new URL(page.url()).pathname, '/settings');
+      assert.equal(await language.isDisabled(), true);
+    } finally {
+      save.resolve();
+    }
     await page.locator('html[lang="fr"] #language').waitFor();
     assert.equal(await page.title(), 'Paramètres · Fish.app');
     assert.equal(await page.locator('#number-format').inputValue(), numberFormat);
@@ -266,6 +279,19 @@ try {
     await language.selectOption('en');
     await page.locator('html[lang="en"] #language').waitFor();
     assert.equal(await page.title(), 'Settings · Fish.app');
+
+    await click('header .trigger');
+    await click('header .logout');
+    const newcomer = { email: 'fish-test-' + uuid() + '@example.test', password: uuid() };
+    await login({ ...newcomer, user_metadata: { fish_language: 'fr' } });
+    await page.getByLabel('Email').fill(newcomer.email);
+    await page.getByLabel('Password', { exact: true }).fill(newcomer.password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await check(
+      'html[lang="fr"] .welcome',
+      'Ajoutez un compte ou une dette pour voir votre premier total.',
+    );
+    await audit('overview-empty-fr');
   } catch (e) {
     console.log((await page.locator('main').innerText()).slice(-530));
     throw e;

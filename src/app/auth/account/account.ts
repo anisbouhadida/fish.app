@@ -17,10 +17,12 @@ export class Account {
   protected readonly status = signal('');
   private readonly settings = viewChild(Settings);
   hasPendingEdits() {
-    return this.settings()?.targets().hasPendingEdits() ?? false;
+    const settings = this.settings();
+    return !!settings && (settings.switchingLanguage() || settings.targets().hasPendingEdits());
   }
   canLeave() {
-    return this.settings()?.targets().canLeave() ?? true;
+    const settings = this.settings();
+    return !settings || (!settings.switchingLanguage() && settings.targets().canLeave());
   }
   canSignOut() {
     return this.canLeave();

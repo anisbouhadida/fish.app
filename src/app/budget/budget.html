@@ -82,9 +82,7 @@
           <div class="budgetLine">
             <h3 i18n>{{ selected() | date: 'MMMM' }} allocations</h3>
             @if (pay && pay.available !== null && pay.available > 0) {
-              <strong i18n
-                >{{ share(pay.planned, pay.available) | number: '1.0-1' }}% of available pay</strong
-              >
+              <strong i18n>{{ share(pay.planned, pay.available) }}% of available pay</strong>
             }
           </div>
           <div class="segments" aria-hidden="true">
@@ -224,10 +222,7 @@
             </div>
             <span class="share">
               @if (pay.planned) {
-                {{ share(line.planned, pay.planned) | number: '1.0-1' }}%<span
-                  i18n
-                  class="sr-status"
-                >
+                {{ share(line.planned, pay.planned) }}%<span i18n class="sr-status">
                   of allocated money</span
                 >
               } @else {

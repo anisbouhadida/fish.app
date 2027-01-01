@@ -46,4 +46,5 @@ it('caps only the progress bar and reserves 100% for an exact match', () => {
   expect(planProgress(50000, 50000)?.label).toBe('100%');
   expect(planProgress(50001, 50000)?.label).toBe('>100%');
   expect(planProgress(60000, 50000)).toEqual({ value: 50000, max: 50000, label: '120%' });
+  expect(planProgress(150000, 10000, 'fr-FR')?.label).toBe('1\u202f500%');
 });

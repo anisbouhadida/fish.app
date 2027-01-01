@@ -2,14 +2,8 @@ import { Component, computed, inject, LOCALE_ID, input, linkedSignal, signal } f
 import { formatDate } from '@angular/common';
 import { type Currency } from '../shared/money';
 import { savingsTotals, type SavingsEntry } from '../shared/savings';
-import { injectMoney } from '../shared/money-display';
+import { injectMoney, injectNumberFormatter } from '../shared/money-display';
 import { currentMonth } from './budget-model';
-
-function axisLabel(amount: number, locale: string) {
-  return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 2 }).format(
-    amount / 100,
-  );
-}
 
 export class SavingsWindow {
   readonly period = signal(12);
@@ -24,7 +18,12 @@ function keyOf(n: number) {
   return String(Math.floor(n / 12)).padStart(4, '0') + '-' + String((n % 12) + 1).padStart(2, '0');
 }
 
-function history(data: SavingsEntry[], period: number, locale: string) {
+function history(
+  data: SavingsEntry[],
+  period: number,
+  locale: string,
+  formatTick: (amount: number) => string,
+) {
   const last = monthNumber(
     period === 0 && data.length ? data[data.length - 1].month : currentMonth(),
   );
@@ -81,7 +80,7 @@ function history(data: SavingsEntry[], period: number, locale: string) {
   const ticks = Array.from({ length: up + down + 1 }, (_, i) => ({
     y: (100 * i) / (up + down),
     zero: i === down,
-    text: axisLabel((i - down) * step, locale),
+    text: formatTick(((i - down) * step) / 100),
   }));
   return {
     recorded: series.some((point) => point.recorded),
@@ -119,7 +118,13 @@ export class SavingsHistory {
   }
   readonly unit = input.required<Currency>();
   protected readonly money = injectMoney();
-  protected readonly chart = computed(() => history(this.rows(), this.period(), this.locale));
+  private readonly formatTick = injectNumberFormatter({
+    notation: 'compact',
+    maximumFractionDigits: 2,
+  });
+  protected readonly chart = computed(() =>
+    history(this.rows(), this.period(), this.locale, this.formatTick),
+  );
   protected readonly tabIndex = linkedSignal({ source: this.chart, computation: () => 0 });
   protected readonly active = linkedSignal({
     source: this.chart,

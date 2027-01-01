@@ -67,6 +67,7 @@ export class AccountPreferences {
   readonly user = computed(() => this.auth.session()?.user);
   readonly values = computed(() => preferences(this.user()));
   readonly main = computed(() => this.values().fish_main_currency);
+  readonly numberFormat = computed(() => this.values().fish_number_format);
   readonly visible = computed(() => this.values().fish_currencies);
   readonly name = computed(() => this.values().display_name);
   private readonly graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });

@@ -92,7 +92,9 @@
           }
         } @else {
           @if (welcome) {
-            <p i18n>Add one account or debt to see your first total. You can add the rest later.</p>
+            <p i18n="@@overview.firstBalanceHint">
+              Add one account or debt to see your first total. You can add the rest later.
+            </p>
           } @else {
             <p i18n>No balances in {{ unit }}</p>
           }

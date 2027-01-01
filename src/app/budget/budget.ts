@@ -2,7 +2,7 @@ import { CategoryPages, CategoryPageControls } from './category-pages';
 import { SavingsService } from './savings-service';
 import { actualSavings } from '../shared/savings';
 import { AccountPreferences } from '../auth/account/account-preferences';
-import { DatePipe, DecimalPipe, formatDate, NgTemplateOutlet } from '@angular/common';
+import { DatePipe, formatDate, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   afterRenderEffect,
@@ -23,7 +23,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { SaveFeedback } from './save-feedback';
 import { budgetTargets, targetGroups } from '../shared/budget-targets';
-import { injectMoney } from '../shared/money-display';
+import { injectMoney, injectNumberFormatter } from '../shared/money-display';
 import { pageRead } from '../shared/page-read';
 import { paycheck } from '../shared/paycheck';
 import { SilkState } from '../shared/silk-state';
@@ -50,7 +50,6 @@ import { BudgetConflict, BudgetService } from './budget-service';
   imports: [
     CategoryPageControls,
     DatePipe,
-    DecimalPipe,
     RouterLink,
     SaveFeedback,
     SilkState,
@@ -260,8 +259,9 @@ export class Budget {
   protected readonly fixedStyle = computed(
     () => this.preferences.values().fish_budget_style === 'amount',
   );
+  private readonly formatShare = injectNumberFormatter({ maximumFractionDigits: 1 });
   protected share(value: number, whole: number) {
-    return whole ? Math.round((value * 1000) / whole) / 10 : 0;
+    return this.formatShare(whole ? Math.round((value * 1000) / whole) / 10 : 0);
   }
   protected groupName(i: number) {
     return i === 2 && !this.calculation().plan?.lines.some((line) => line.kind === 'extra_debt')

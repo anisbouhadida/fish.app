@@ -3,7 +3,6 @@ import { DatePipe } from '@angular/common';
 import {
   afterNextRender,
   Injector,
-  LOCALE_ID,
   Component,
   computed,
   DestroyRef,
@@ -21,17 +20,20 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { emergencyFund } from '../shared/emergency-fund';
 import { expenseBaseline, type BaselineMethod } from '../shared/expense-baseline';
-import { injectMoney } from '../shared/money-display';
+import { injectMoney, injectNumberFormatter } from '../shared/money-display';
 import { formatAmount, parseAmount } from '../shared/money';
 import { destinationLabels } from '../shared/savings';
 import { MonthlyPlan, spendingLines } from './budget-model';
 import { EmergencyService, FundConflict, type FundSettings } from './emergency-service';
 
-function coverageLabel(fund: ReturnType<typeof emergencyFund>, months: number, locale: string) {
-  const monthsFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+function coverageLabel(
+  fund: ReturnType<typeof emergencyFund>,
+  months: number,
+  formatMonths: (value: number) => string,
+) {
   if (fund.monthsCovered === null || fund.target === null) return '';
-  const covered = monthsFormat.format(fund.monthsCovered);
-  const target = monthsFormat.format(months);
+  const covered = formatMonths(fund.monthsCovered);
+  const target = formatMonths(months);
   const unit = months === 1 ? $localize`month` : $localize`months`;
   // Rounding a ratio must never imply that the exact monetary target has been met.
   if (covered === target && fund.reserve !== fund.target) {
@@ -39,7 +41,8 @@ function coverageLabel(fund: ReturnType<typeof emergencyFund>, months: number, l
     return $localize`${qualifier}:qualifier: ${target}:target: ${unit}:unit: covered`;
   }
   if (fund.reserve > fund.target) return $localize`${covered}:covered: months covered`;
-  if (fund.reserve > 0 && covered === '0') return $localize`Less than 0.01 months covered`;
+  if (fund.reserve > 0 && covered === '0')
+    return $localize`Less than ${formatMonths(0.01)}:limit: months covered`;
   return $localize`${covered}:covered: of ${target}:target: ${unit}:unit: covered`;
 }
 
@@ -66,7 +69,7 @@ export class EmergencyFund implements OnInit {
   readonly allocate = output<void>();
   readonly reloadPlan = output<void>();
   readonly saving = signal(false);
-  private readonly locale = inject(LOCALE_ID);
+  private readonly formatMonths = injectNumberFormatter({ maximumFractionDigits: 2 });
   private readonly service = inject(EmergencyService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -176,7 +179,7 @@ export class EmergencyFund implements OnInit {
       calculation.fund.gap === 0
         ? $localize`Target reached`
         : $localize`${this.money(calculation.fund.gap, this.plan().currency)}:gap: still needed`;
-    const coverage = coverageLabel(fund, months, this.locale);
+    const coverage = coverageLabel(fund, months, this.formatMonths);
     return { gap, coverage, status: `${gap}. ${coverage}.` };
   });
 

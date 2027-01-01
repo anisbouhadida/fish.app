@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Auth } from '../auth/auth';
 import { netWorth, type Valuation } from '../shared/net-worth';
 import { NetWorthIndicators } from './net-worth-indicators';
 
@@ -16,6 +17,28 @@ function position(
 }
 
 describe('NetWorthIndicators', () => {
+  it('uses the selected number format in both explanations with an English interface', async () => {
+    const user = { user_metadata: { fish_number_format: 'fr-FR' } };
+    TestBed.overrideProvider(Auth, { useValue: { session: () => ({ user }) } });
+    const fixture = TestBed.createComponent(NetWorthIndicators);
+    const items = [position('cash', 150000), position('current_debt', 10000)];
+    fixture.componentRef.setInput('totals', netWorth(items, 'EUR'));
+    fixture.componentRef.setInput('currency', 'EUR');
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    for (const [metric, amount] of [
+      ['solvency', '93,33'],
+      ['liquidity', '15,00'],
+    ]) {
+      page.querySelector<HTMLButtonElement>('#' + metric + '-indicator')!.click();
+      await fixture.whenStable();
+      const panel = document.querySelector<HTMLElement>('#' + metric + '-explanation')!;
+      expect(panel.querySelector('.meaning')?.textContent).toContain('EUR ' + amount);
+      panel.querySelector('button')!.click();
+      await fixture.whenStable();
+    }
+  });
+
   it.each([
     {
       items: [position('cash', 10000), position('long_term_debt', 30000, null)],

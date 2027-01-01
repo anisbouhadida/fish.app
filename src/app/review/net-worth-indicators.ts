@@ -1,4 +1,3 @@
-import { DecimalPipe, PercentPipe } from '@angular/common';
 import { Dialog, type DialogRef } from '@angular/cdk/dialog';
 import { Overlay, type ConnectedPosition } from '@angular/cdk/overlay';
 import {
@@ -10,7 +9,7 @@ import {
   TemplateRef,
   ViewContainerRef,
 } from '@angular/core';
-import { injectMoney } from '../shared/money-display';
+import { injectMoney, injectNumberFormatter } from '../shared/money-display';
 import { type Currency } from '../shared/money';
 import type { netWorth } from '../shared/net-worth';
 import { PendingAmount } from '../shared/pending-amount';
@@ -24,7 +23,7 @@ const popoverPositions: ConnectedPosition[] = [
 
 @Component({
   selector: 'app-net-worth-indicators',
-  imports: [DecimalPipe, PercentPipe, PendingAmount],
+  imports: [PendingAmount],
   templateUrl: './net-worth-indicators.html',
   styleUrl: './net-worth-indicators.scss',
 })
@@ -44,6 +43,15 @@ export class NetWorthIndicators {
   private explanation?: DialogRef;
   protected readonly expanded = signal<Metric | null>(null);
   protected readonly money = injectMoney();
+  protected readonly percent = injectNumberFormatter({
+    style: 'percent',
+    maximumFractionDigits: 2,
+  });
+  protected readonly ratio = injectNumberFormatter({ maximumFractionDigits: 2 });
+  protected readonly exampleAmount = injectNumberFormatter({
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.explanation?.close());

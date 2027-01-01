@@ -54,11 +54,15 @@ export function sumAmounts(rows: readonly { currency: Currency; amount: number }
   return total;
 }
 
-export function planProgress(actual: number | null, planned: number | null) {
+export function planProgress(
+  actual: number | null,
+  planned: number | null,
+  format: keyof typeof wholeUnits = 'en-GB',
+) {
   if (actual === null || actual < 0 || planned === null || planned <= 0) return null;
   const target = BigInt(planned);
   const percent = (BigInt(actual) * 100n + target / 2n) / target;
-  let label = percent.toLocaleString('en-GB') + '%';
+  let label = wholeUnits[format].format(percent) + '%';
   // Never round a partial result to an exact milestone.
   if (percent === 0n && actual > 0) label = '<1%';
   if (percent === 100n && actual !== planned) label = actual < planned ? '<100%' : '>100%';

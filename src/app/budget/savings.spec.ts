@@ -167,6 +167,29 @@ describe('Savings', () => {
     expect(page.querySelector('dialog.recording form')).toBeTruthy();
     expect(page.querySelector('.recordMain')?.textContent).toContain('Record activity');
   });
+  it('formats chart ticks like the amounts while keeping English month labels', async () => {
+    const user = { user_metadata: { fish_number_format: 'fr-FR' } };
+    TestBed.overrideProvider(Auth, { useValue: { session: () => ({ user }) } });
+    activity.mockResolvedValue([
+      {
+        month: '2001-01-01',
+        kind: 'contribution',
+        holding_id: 'h',
+        name: 'Vault',
+        currency: 'EUR',
+        category: 'bank',
+        amount: 150,
+      },
+    ]);
+    const { page, fixture } = await render();
+    page.querySelector<HTMLButtonElement>('.periods button:last-child')!.click();
+    await fixture.whenStable();
+    expect(page.querySelector('.plotArea .rule:not(.base) span')?.textContent).toBe('0,5');
+    const description = page.querySelector('.plotArea button')?.getAttribute('aria-label');
+    expect(description).toContain('January 2001');
+    expect(description).toContain('Contributions 1,50');
+  });
+
   it('shows earlier activity on demand with one Tab stop', async () => {
     activity.mockResolvedValue([
       {

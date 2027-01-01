@@ -86,6 +86,30 @@ describe('Account', () => {
     );
   });
 
+  it('keeps Settings open until a slow language save can reload the page', async () => {
+    const apply = vi.spyOn(TestBed.inject(Language), 'apply').mockImplementation(() => {});
+    const harness = await RouterTestingHarness.create('/settings');
+    const router = TestBed.inject(Router);
+    const shell = harness.routeNativeElement!;
+    const language = shell.querySelector<HTMLSelectElement>('#language')!;
+    let finish!: () => void;
+    updateProfile.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)));
+    language.value = 'fr';
+    language.dispatchEvent(new Event('change'));
+    await harness.fixture.whenStable();
+    expect(await router.navigateByUrl('/profile')).toBe(false);
+    expect(router.url).toBe('/settings');
+    expect(shell.querySelector<HTMLElement>('app-budget-style')?.inert).toBe(true);
+    const unload = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+    expect(apply).not.toHaveBeenCalledWith('fr');
+    finish();
+    await harness.fixture.whenStable();
+    expect(apply).toHaveBeenLastCalledWith('fr');
+    expect(await router.navigateByUrl('/profile')).toBe(true);
+  });
+
   it('applies the language on sign-in without reloading on updates from another tab', async () => {
     const apply = vi.spyOn(TestBed.inject(Language), 'apply').mockImplementation(() => {});
     session.set({ user: { ...owner, user_metadata: { fish_language: 'fr' } } });
@@ -110,6 +134,7 @@ describe('Account', () => {
     expect(select.disabled).toBe(false);
     expect(shell.querySelector('main [role=alert]')?.textContent).toContain('Couldn’t save');
     expect(apply).not.toHaveBeenCalledWith('fr');
+    expect(await TestBed.inject(Router).navigateByUrl('/profile')).toBe(true);
   });
 
   it('keeps unsaved budget targets in place when a language switch would reload the page', async () => {

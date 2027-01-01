@@ -2,8 +2,8 @@
 @let unit = currency();
 @let solvency = values?.solvency ?? null;
 @let liquidity = values?.liquidity ?? null;
-@let solvencyLabel = solvency === null ? text.unavailable : (solvency | percent: '1.0-2');
-@let liquidityLabel = liquidity === null ? text.unavailable : (liquidity | number: '1.0-2') + '×';
+@let solvencyLabel = solvency === null ? text.unavailable : percent(solvency);
+@let liquidityLabel = liquidity === null ? text.unavailable : ratio(liquidity) + '×';
 
 <section i18n-aria-label aria-label="Solvency and liquidity">
   <div class="indicators">
@@ -107,7 +107,7 @@
         } @else {
           <ng-container i18n
             >After paying your debts, you’d have about {{ unit }}
-            {{ solvency * 100 | number: '1.2-2' }} left for every {{ unit }} 100 in
+            {{ exampleAmount(solvency * 100) }} left for every {{ unit }} 100 in
             assets.</ng-container
           >
         }
@@ -158,7 +158,7 @@
         } @else {
           <ng-container i18n
             >For every {{ unit }} 1 due in the next 12 months, you have {{ unit }}
-            {{ liquidity | number: '1.2-2' }} in cash and bank accounts.</ng-container
+            {{ exampleAmount(liquidity) }} in cash and bank accounts.</ng-container
           >
         }
       </p>

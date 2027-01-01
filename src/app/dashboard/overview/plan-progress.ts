@@ -1,4 +1,5 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { AccountPreferences } from '../../auth/account/account-preferences';
 import { injectMoney } from '../../shared/money-display';
 import { type Currency, planProgress } from '../../shared/money';
 import { Unavailable } from '../../shared/unavailable';
@@ -32,7 +33,10 @@ export class PlanProgress {
   protected readonly caption = computed(() =>
     this.kind() === 'spending' ? $localize`Spending budget` : $localize`Savings target`,
   );
-  protected readonly progress = computed(() => planProgress(this.actual(), this.planned()));
+  private readonly preferences = inject(AccountPreferences);
+  protected readonly progress = computed(() =>
+    planProgress(this.actual(), this.planned(), this.preferences.numberFormat()),
+  );
   protected readonly overBudget = computed(() => {
     const planned = this.planned();
     const actual = this.actual();
