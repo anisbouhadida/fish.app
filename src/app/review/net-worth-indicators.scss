@@ -11,7 +11,9 @@
 
 .indicator {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) var(--control-height);
+  grid-template-columns: minmax(clamp(7rem, 11.5vw, 8.75rem), max-content) minmax(0, 1fr) var(
+      --control-height
+    );
   grid-template-areas:
     'value label info'
     'value caption info';
@@ -80,11 +82,18 @@
   line-height: 1.12;
   overflow-wrap: anywhere;
 }
+.value app-pending-amount {
+  width: min(2.25em, 100%);
+}
 
 .unavailable {
   font-size: 1.125rem;
   letter-spacing: normal;
   color: var(--fish-muted);
+}
+.value[role='img'] {
+  color: var(--fish-control-border);
+  font-weight: 400;
 }
 
 .caption {

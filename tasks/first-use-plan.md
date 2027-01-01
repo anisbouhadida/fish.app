@@ -1,20 +1,40 @@
 # Fish.app · First visit, loading and recovery
 
+## Current local direction
+
+Follow [Silk B for application states](../DESIGN.md#silk-b-for-application-states) for the current behavior. Full-page failures use the animated dive across signed-in pages. Overview and Net worth each have one recovery action for partial failures. Net worth reads can fail independently. Budget keeps its full-page recovery, with partial failures deferred to the Budget redesign.
+
+The premium experience standard in [DESIGN.md](../DESIGN.md#overview) applies to future work. For short waits, keep the outgoing page visible where browser support allows. After 300 ms, Turn fades in with gently moving fins and rippling water. Show the next page as soon as it has useful data, fading in the heading, summary and details in order. Budget retains its compact still illustration. Overview and Net worth keep usable results visible while pending amounts use pale lilac placeholders. Next, review empty states and confirm that each appears only when the relevant reads establish what is missing.
+
+### Local verification history
+
+The transition pass covered 228 passing Angular tests, a production build and static asset checks. Chromium and WebKit used synthetic responses at 320, 390, 768, 1024 and 1440 CSS pixels. All 220 axe scans were clear. At a simulated 210 ms wait, both browsers kept the outgoing page visible and skipped the fish. Checks also covered slow and interrupted loads, keyboard navigation, reduced motion and partial responses. Without the View Transitions API, the page body can briefly be empty before content fades in. Physical devices, screen readers and live network timing remain unverified.
+
+The loading pass covered 219 passing Angular tests, a production build and static asset checks. Chromium and WebKit used synthetic responses at 320, 390, 768 and 1440 CSS pixels. The 152 axe scans found no violations. Checks included motion settling, reduced motion, the static fallback, partial reads, navigation between failed pages and retry. Physical devices, screen readers and live backend timing remain unverified.
+
+The earlier Net worth pass covered 212 passing Angular tests and a successful production build. Browser checks used synthetic data for seven Net worth scenarios across four viewport widths in Chromium and WebKit. The Overview pass covered six partial failure combinations across four widths.
+
+### Earlier full-page error checks
+
+All 199 Angular tests passed, along with the production build and static asset checks. Chromium and WebKit each covered 11 simulated failure cases at 320, 390 and 1440 CSS pixels. The 66 axe scans found no violations. Browser checks also covered repeated failures, recovery, reduced motion and the static fallback with canvas disabled. These checks used synthetic responses and browser viewports. Physical devices, screen readers and live backend behavior remain unverified.
+
+## Original Silk B release
+
 **Implemented in Angular · Silk B** · The [shared state component](../src/app/shared/silk-state.ts) uses a resting betta for an empty state, a turning fish for a wait, and a disappearing tail for a failed read. The login photograph and database are unchanged.
 
 [Original comparison](../design-system/fish-app/first-use/index.html) · [Study recording](../design-system/fish-app/first-use/silk-retry.gif) · [Final art direction](../design-system/fish-app/first-use/DESIGN.md) · [Artwork and prompts](../design-system/fish-app/first-use/artwork.md)
 
-## Implementation notes
+### Original implementation notes
 
 Only one illustration appears on a screen. Each independent request retains its status and retry action. Overview waits for successful reads before showing the two setup actions together. It describes the selected month and known balances without inferring that the account has no older plans. This uses the existing reads for history, the month’s plan and savings activity for the year.
 
-## Implementation checks
+### Original implementation checks
 
 All 197 Angular tests passed. The production build and static asset checks passed without size warnings. Chromium and WebKit each covered 272 combinations of viewport, screen and state with synthetic responses. The checks found no axe violations or page overflow. The viewport widths ranged from 320 to 1440 CSS pixels. Cases included slow loads, independent failed reads, retry with the keyboard, missing artwork, reduced motion and populated accounts. In the 390 px Net worth recording the actions stayed at the same vertical position during error, retry and recovery.
 
 The mobile checks used browser viewports. Physical devices, VoiceOver and production network timing remain unverified.
 
-## Production release
+### Production release
 
 - Commit `0030b1f` was pushed to `origin/main` and deployed to Fish.app on December 27, 2026 at 18:01 UTC. Worker version `ec1a60f3-7025-4adc-a72d-fd3990fda4e0` serves 100% of traffic. The prior version `9ba15e96-e8c6-4b59-9eed-86d1970bae9f` is the frontend rollback target.
 - The clean hosted build, build verification and Wrangler dry run passed. All 23 served files matched the build. Four hosted deep links returned the application with Content Security Policy.

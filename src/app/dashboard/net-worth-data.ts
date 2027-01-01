@@ -1,29 +1,72 @@
+import { AccountPreferences } from '../auth/account/account-preferences';
 import { computed, inject, Injectable, resource, signal } from '@angular/core';
-import { HistoryService } from './history-service';
+import { combineSnapshots, historyDate, HistoryService } from './history-service';
 import { netWorth } from '../shared/net-worth';
 import { timeline } from '../shared/review-comparison';
-import type { Currency } from '../shared/money';
+import { currencyChoices, type Currency } from '../shared/money';
 
 @Injectable()
 export class NetWorthData {
+  private readonly preferences = inject(AccountPreferences);
   readonly enabled = signal(true);
+  readonly separate = signal(false);
   private readonly service = inject(HistoryService);
   readonly history = resource({
-    params: () => (this.enabled() ? this.service.revision() : undefined),
+    params: () => (this.enabled() && !this.separate() ? this.service.revision() : undefined),
     loader: () => this.service.load(),
   });
-  private readonly snapshots = computed(() =>
-    this.history.hasValue() ? this.history.value() : [],
+  private readonly request = computed(() =>
+    this.enabled() && this.separate()
+      ? { revision: this.service.revision(), date: historyDate() }
+      : undefined,
   );
+  readonly reviews = resource({
+    params: this.request,
+    loader: () => this.service.loadReviews(),
+  });
+  readonly daily = resource({
+    params: this.request,
+    loader: ({ params }) => this.service.loadDaily(params.date),
+  });
+  readonly positions = resource({
+    params: this.request,
+    loader: ({ params }) => this.service.loadPositions(params.date),
+  });
+  readonly reads = [this.reviews, this.daily, this.positions];
+  readonly breakdownReady = computed(
+    () => this.separate() && this.reads.every((read) => read.status() === 'resolved'),
+  );
+  readonly currentUnavailable = computed(() => this.separate() && !this.positions.hasValue());
+  readonly loadingHistory = computed(() => this.daily.isLoading() || this.reviews.isLoading());
+  readonly missingHistory = computed(() => {
+    if (!this.separate()) return null;
+    if (!this.daily.hasValue()) return this.reviews.hasValue() ? 'recent' : 'all';
+    return this.reviews.hasValue() ? null : 'earlier';
+  });
+  private readonly snapshots = computed(() => {
+    if (!this.separate()) return this.history.hasValue() ? this.history.value() : [];
+    return combineSnapshots(
+      this.reviews.hasValue() ? this.reviews.value() : [],
+      this.daily.hasValue() ? this.daily.value() : [],
+      this.positions.hasValue() ? this.positions.value() : [],
+    );
+  });
   readonly currencies = computed(() => {
     const available = new Set(
       this.snapshots().flatMap((snapshot) => snapshot.items.map((item) => item.currency)),
     );
     return (['EUR', 'DZD'] as const).filter((currency) => available.has(currency));
   });
-  readonly currencyChoices = ['EUR', 'DZD'] as const;
   readonly requestedCurrency = signal<Currency | null>(null);
-  readonly currency = computed(() => this.requestedCurrency() ?? this.currencies()[0] ?? 'EUR');
+  readonly currencyChoices = computed(() =>
+    currencyChoices(this.preferences.visible(), this.requestedCurrency()),
+  );
+  defaultCurrency(available: readonly Currency[]) {
+    return this.preferences.visible().find((c) => available.includes(c)) ?? this.preferences.main();
+  }
+  readonly currency = computed(
+    () => this.requestedCurrency() ?? this.defaultCurrency(this.currencies()),
+  );
   private readonly current = computed(
     () =>
       this.snapshots().find(
@@ -42,12 +85,10 @@ export class NetWorthData {
   );
   readonly points = computed(() => {
     const start = this.dailyStart();
+    const end = this.current()?.date ?? this.request()?.date;
     return timeline(
       this.snapshots()
-        .filter(
-          (snapshot) =>
-            !snapshot.current && (!this.current() || snapshot.date <= this.current()!.date),
-        )
+        .filter((snapshot) => !snapshot.current && (!end || snapshot.date <= end))
         .filter((snapshot) =>
           snapshot.daily
             ? snapshot.items.some((item) => item.currency === this.currency())
@@ -112,6 +153,7 @@ export class NetWorthData {
     );
   });
   readonly latest = computed(() => {
+    if (this.currentUnavailable()) return undefined;
     const plotted = this.recentFirst().find((point) => point.totals);
     const current = this.current();
     if (!current) return plotted;

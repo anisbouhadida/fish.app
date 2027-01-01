@@ -9,9 +9,6 @@ p {
 p {
   color: var(--fish-muted);
 }
-[role='alert'] {
-  color: var(--fish-error);
-}
 .trend,
 .history {
   border-top: 1px solid var(--fish-ink);
@@ -24,6 +21,10 @@ p {
 }
 .current {
   align-self: end;
+  min-height: calc(2lh + 1.15 * var(--amount-size) + var(--space-4));
+}
+.current strong {
+  line-height: 1;
 }
 .current .valuation-date,
 .current .receipt-amount {
@@ -46,16 +47,10 @@ p {
   font-weight: 600;
   letter-spacing: normal;
 }
-.position-state,
-.load-error {
+.position-state {
   min-height: var(--control-height);
 }
-.load-error p {
-  flex: 1 1 0;
-  font-weight: 600;
-}
 .position-state,
-.load-error,
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -71,19 +66,62 @@ p {
   grid-area: 1 / 2 / span 2;
   min-width: 0;
   align-self: center;
-}
-.chart app-finance-chart,
-.illustration,
-.chart-placeholder {
   height: 13rem;
 }
-.illustration {
-  display: grid;
-  align-items: center;
+.plot {
+  display: flex;
+  --finance-chart-height: 100%;
 }
-.illustration app-silk-state {
-  width: min(100%, 19.5rem);
-  justify-self: center;
+.series,
+.recent,
+.full {
+  flex: 1;
+  min-width: 0;
+}
+.series:has(time) {
+  --finance-chart-height: calc(100% - 1.25rem);
+  text-align: center;
+  color: var(--fish-muted);
+  font-size: var(--meta-size);
+}
+.gap {
+  width: 28%;
+  margin-block: 1rem 2rem;
+  background: repeating-linear-gradient(120deg, var(--fish-divider) 0 1px, transparent 1px 7px);
+}
+.full {
+  display: grid;
+  place-items: center;
+}
+.full span {
+  background: var(--fish-page);
+  padding: var(--space-1) var(--space-3);
+  color: var(--fish-muted);
+  font-size: var(--meta-size);
+}
+.recent {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.recent div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 20%;
+  border-bottom: 1px solid var(--fish-divider);
+}
+.recent div:first-child {
+  color: var(--fish-muted);
+  font-size: var(--meta-size);
+  font-weight: 600;
+}
+.history app-silk-state {
+  padding-block: 1.5rem;
+}
+app-silk-state .actions {
+  margin-top: 1rem;
 }
 @media (max-width: 47.5rem) {
   .trend {
@@ -92,14 +130,7 @@ p {
   }
   .chart {
     grid-area: auto;
-  }
-  .chart app-finance-chart,
-  .illustration,
-  .chart-placeholder {
     height: 11rem;
-  }
-  .illustration app-silk-state {
-    max-width: 16.5rem;
   }
   .actions {
     justify-content: space-between;
@@ -172,13 +203,6 @@ tbody td {
 .history + .history {
   margin-top: var(--space-5);
 }
-.history-message td {
-  text-align: start;
-  padding-block: var(--space-5);
-}
-.history-message button {
-  margin-top: var(--space-2);
-}
 @media (max-width: 43rem) {
   .wide-only {
     display: none;
@@ -189,10 +213,6 @@ tbody td {
   table {
     table-layout: fixed;
     font-size: var(--meta-size);
-  }
-  table:has(.history-message) {
-    table-layout: auto;
-    font-size: 1rem;
   }
   th,
   td {
@@ -222,4 +242,19 @@ tbody td {
 .expanded-row td {
   text-align: left;
   padding: var(--space-3) var(--space-4);
+}
+
+.snapshot {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .snapshot .receipt-amount {
+    transition:
+      opacity 180ms var(--fish-ease-out),
+      transform 180ms var(--fish-ease-out);
+    @starting-style {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+  }
 }

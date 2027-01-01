@@ -5,6 +5,20 @@
     <span>{{ closed ? 'Final balance' : 'Balance' }} ({{ currency() }})</span><span>Actions</span>
   </div>
 </ng-template>
+<ng-template #newEditor let-pending>
+  <app-new-holding
+    [savingsDestination]="!!pending.savingsMonth"
+    [row]="pending.row"
+    [retrying]="!!pendingSave()"
+    [debt]="pending.debt"
+    [date]="reviewDate()"
+    [saving]="saving()"
+    [saveError]="saveError()"
+    [cancelPending]="cancelPending()"
+    (cancel)="cancel()"
+    (save)="saveNew()"
+  />
+</ng-template>
 <ng-template #updateEditor let-pending>
   <app-update-holding
     [row]="pending.row"
@@ -34,53 +48,21 @@
     </button>
   }
 </ng-template>
-@if (!reviewId() && view() !== 'breakdown') {
-  <nav class="view-links" aria-label="Net worth navigation">
-    <a matButton routerLink="/review" [queryParams]="{ currency: currency() }">
-      <span aria-hidden="true">←</span> Net worth
-    </a>
-    @if (view() === 'balances') {
-      <a matButton routerLink="/review" [queryParams]="{ view: 'history', currency: currency() }"
-        >Net worth history</a
-      >
-    } @else {
-      <a matButton routerLink="/review" [queryParams]="{ view: 'balances', currency: currency() }"
-        >Manage balances</a
-      >
-    }
-  </nav>
-}
-<header class="silk-rule">
-  <div>
-    <h1 #heading appPageHeading>
-      {{
-        reviewId()
-          ? 'Saved review'
-          : view() === 'balances'
-            ? 'Balances'
-            : view() === 'history'
-              ? 'History'
-              : 'Net worth'
-      }}
-    </h1>
-    @if (reviewId() && saved().length) {
-      <p>
-        {{ saved()[0].review_date | date: 'd MMM y' }} · {{ saved().length }}
-        {{ saved().length === 1 ? 'item' : 'items' }}
-        · Saved {{ saved()[0].saved_at | date: 'd MMM y, HH:mm:ss' }}
-      </p>
-    }
-  </div>
-  @if (reviewId()) {
-    <a
-      matButton="outlined"
-      routerLink="/review"
-      [queryParams]="{ view: 'history', currency: worth.requestedCurrency() }"
-      >Back to history</a
+@if (!pageRead() || pageRead()?.phase === 'loading') {
+  @if (!reviewId() && view() !== 'breakdown') {
+    <nav
+      class="view-links page-title"
+      aria-label="Net worth navigation"
+      animate.leave="leaving-title"
     >
-  } @else {
+      <a matButton routerLink="/review" [queryParams]="{ currency: currency() }">
+        <span aria-hidden="true">←</span> Net worth
+      </a>
+    </nav>
+  }
+  <ng-template #currencyChoices>
     <div class="currency" role="group" aria-label="Currency">
-      @for (choice of worth.currencyChoices; track choice) {
+      @for (choice of worth.currencyChoices(); track choice) {
         <a
           routerLink="/review"
           [queryParams]="{ view: view() === 'breakdown' ? null : view(), currency: choice }"
@@ -89,223 +71,309 @@
         >
       }
     </div>
-  }
-</header>
-@let currentView = view();
-@let waiting = loading() || !!loadError();
-<ng-template #request>
-  <app-silk-state [state]="loading() ? 'loading' : 'error'">
-    <div>
-      @if (loading()) {
-        <p role="status">{{ reviewId() ? 'Loading saved review…' : 'Loading balances…' }}</p>
-      } @else {
-        <p role="alert">{{ loadError() }}</p>
-        <button matButton="outlined" type="button" (click)="heading.focus(); load()">Retry</button>
-      }
-    </div>
-  </app-silk-state>
-</ng-template>
-@if (!reviewId() && currentView !== 'balances') {
-  <app-net-worth-details [view]="currentView" />
-} @else if (reviewId() && waiting) {
-  <div class="receipt-state"><ng-container [ngTemplateOutlet]="request" /></div>
-} @else if (saved().length) {
-  <section class="receipt" aria-label="Saved review totals">
-    @for (entry of receipt(); track entry.currency) {
+  </ng-template>
+  @if (worth.separate()) {
+    <app-data-heading
+      animate.leave="leaving-title"
+      class="page-title"
+      heading="Net worth"
+      [pending]="details()?.historyStatus() ?? saveConfirmation()"
+      [failure]="pageRead() ? null : partialFailure()"
+      (retry)="retryNetWorth()"
+    >
+      <ng-container [ngTemplateOutlet]="currencyChoices" />
+    </app-data-heading>
+  } @else {
+    <header class="page-title" animate.leave="leaving-title">
       <div>
-        <h2>Net worth · {{ entry.currency }}</h2>
-        <strong class="receipt-amount">{{ money(entry.totals.net, entry.currency) }}</strong>
-        <p>
-          Assets {{ money(entry.totals.assets, entry.currency) }} · Liabilities
-          {{ money(entry.totals.liabilities, entry.currency) }}
-        </p>
-        @if (entry.totals.closed.length) {
-          <p>{{ entry.totals.closed.length }} closed · Final balances excluded</p>
+        <h1 appPageHeading>
+          {{ reviewId() ? 'Saved review' : view() === 'balances' ? 'Balances' : 'History' }}
+        </h1>
+        @if (reviewId() && saved().length) {
+          <p>
+            {{ saved()[0].review_date | date: 'd MMM y' }} · {{ saved().length }}
+            {{ saved().length === 1 ? 'item' : 'items' }}
+            · Saved {{ saved()[0].saved_at | date: 'd MMM y, HH:mm:ss' }}
+          </p>
         }
       </div>
-    }
-    <a matButton="filled" routerLink="/">View overview</a>
-  </section>
-  <ul>
-    @for (item of saved(); track item.holding_id) {
-      <li>
-        <div>
-          <strong
-            >{{ item.name }}
-            @if (references().get(item.holding_id); as ref) {
-              · {{ ref }}
-            }
-          </strong>
-          <p>{{ description(item) }}</p>
-        </div>
-        <div class="amount">
-          <strong>{{ item.currency }} {{ format(item.amount!) }}</strong>
-          @if (item.category === 'gold') {
-            <p>Weight · {{ goldWeight(item.weight_mg) }}</p>
-          }
-          @if (item.is_closure) {
-            <p>
-              Closed {{ item.valuation_date | date: 'd MMM y' }} · Final balance excluded from
-              totals
-            </p>
-          } @else {
-            <p>
-              {{ item.carried ? 'Carried from' : 'Valued' }}
-              {{ item.valuation_date | date: 'd MMM y' }}
-            </p>
-            @if (item.category in debts) {
-              @let due = amountDue(item);
-              <p>
-                Due within a year ·
-                {{ due === null ? 'Missing' : item.currency + ' ' + format(due) }}
-              </p>
-            }
-          }
-        </div>
-        <app-balance-history [holding]="item" [reference]="references().get(item.holding_id)" />
-      </li>
-    }
-  </ul>
-} @else {
-  @let feedback = savedRow();
-  <p class="save-status" [class.visually-hidden]="!!savedRow()" role="status">{{ status() }}</p>
-  @if (draft(); as pending) {
-    <app-related-balances
-      [original]="pending.row"
-      [positions]="positions()"
-      [currency]="groupCurrency(pending)"
-      (refreshed)="positions.set($event.positions); reviewDate.set($event.date)"
-      (active)="relatedOpen.set($event)"
-      (busy)="relatedBusy.set($event)"
-      (single)="resumeSingle($event)"
-      (done)="finishRelated($event)"
-    />
+      @if (reviewId()) {
+        <a
+          matButton="outlined"
+          routerLink="/review"
+          [queryParams]="{ view: 'history', currency: worth.requestedCurrency() }"
+          >Back to history</a
+        >
+      } @else {
+        <ng-container [ngTemplateOutlet]="currencyChoices" />
+      }
+    </header>
   }
-  @if (!relatedOpen()) {
-    @for (section of sections(); track section.title) {
-      <section [id]="section.debt ? 'debt' : 'asset'">
-        <div class="section-heading">
-          <h2>
-            {{ section.title }}
-            @if (!waiting) {
-              <small>{{ section.rows.length }}</small>
+  @if (!pageRead()) {
+    @let currentView = view();
+    @if (firstWorth()) {
+      <div class="first-worth page-summary" (animate.leave)="dismissFirstEditor($event)">
+        @for (debt of [false, true]; track debt) {
+          <section class="first-balance" [id]="debt ? 'debt' : 'asset'">
+            <div class="section-heading">
+              <app-silk-state [heading]="debt ? 'What you owe' : 'What you own'">
+                {{
+                  debt
+                    ? 'A credit card balance, a loan or a mortgage.'
+                    : 'A bank account, cash or an investment.'
+                }}
+              </app-silk-state>
+              @if (draft()?.debt !== debt) {
+                <button
+                  type="button"
+                  class="add"
+                  [matButton]="debt ? 'outlined' : 'filled'"
+                  [disabled]="!!draft()"
+                  (click)="add(debt)"
+                >
+                  {{ debt ? 'Add a debt' : 'Add an asset' }}
+                </button>
+              }
+            </div>
+            @if (draft(); as pending) {
+              @if (pending.debt === debt) {
+                <ng-container
+                  [ngTemplateOutlet]="newEditor"
+                  [ngTemplateOutletContext]="{ $implicit: pending }"
+                />
+              }
             }
-          </h2>
-          @if (!waiting) {
-            <button
-              class="add"
-              matButton="outlined"
-              type="button"
-              [disabled]="!!draft() || saving()"
-              [hidden]="draft()?.debt === section.debt && !draft()?.row?.source"
-              (click)="add(section.debt)"
+          </section>
+        }
+        <button
+          matButton
+          type="button"
+          aria-controls="empty-history"
+          [attr.aria-expanded]="historyOpen()"
+          (click)="historyOpen.set(!historyOpen())"
+        >
+          {{ historyOpen() ? 'Hide history' : 'View history' }}
+        </button>
+        <p id="empty-history" [hidden]="!historyOpen()">
+          Your first balance will appear here when you save it.
+        </p>
+      </div>
+    } @else if (!reviewId() && currentView !== 'balances') {
+      <app-net-worth-details [view]="currentView" />
+    } @else if (saved().length) {
+      <section class="receipt page-summary" aria-label="Saved review totals">
+        @for (entry of receipt(); track entry.currency) {
+          <div>
+            <h2>Net worth · {{ entry.currency }}</h2>
+            <strong class="receipt-amount">{{ money(entry.totals.net, entry.currency) }}</strong>
+            <p>
+              Assets {{ money(entry.totals.assets, entry.currency) }} · Liabilities
+              {{ money(entry.totals.liabilities, entry.currency) }}
+            </p>
+            @if (entry.totals.closed.length) {
+              <p>{{ entry.totals.closed.length }} closed · Final balances excluded</p>
+            }
+          </div>
+        }
+        <a matButton="filled" routerLink="/">View overview</a>
+      </section>
+      <ul class="page-detail">
+        @for (item of saved(); track item.holding_id) {
+          <li>
+            <div>
+              <strong
+                >{{ item.name }}
+                @if (references().get(item.holding_id); as ref) {
+                  · {{ ref }}
+                }
+              </strong>
+              <p>{{ description(item) }}</p>
+            </div>
+            <div class="amount">
+              <strong>{{ item.currency }} {{ format(item.amount!) }}</strong>
+              @if (item.category === 'gold') {
+                <p>Weight · {{ goldWeight(item.weight_mg) }}</p>
+              }
+              @if (item.is_closure) {
+                <p>
+                  Closed {{ item.valuation_date | date: 'd MMM y' }} · Final balance excluded from
+                  totals
+                </p>
+              } @else {
+                <p>
+                  {{ item.carried ? 'Carried from' : 'Valued' }}
+                  {{ item.valuation_date | date: 'd MMM y' }}
+                </p>
+                @if (item.category in debts) {
+                  @let due = amountDue(item);
+                  <p>
+                    Due within a year ·
+                    {{ due === null ? 'Missing' : item.currency + ' ' + format(due) }}
+                  </p>
+                }
+              }
+            </div>
+            <app-balance-history [holding]="item" [reference]="references().get(item.holding_id)" />
+          </li>
+        }
+      </ul>
+    } @else {
+      @let feedback = savedRow();
+      @let starting = !positions().length && !draft();
+      @if (feedback?.first && positions().length === 1 && currentTotals().length === 1) {
+        @let total = currentTotals()[0];
+        <div class="first-total">
+          <div role="status">
+            <h2>Net worth</h2>
+            <strong class="receipt-amount">{{ money(total.totals.net, total.currency) }}</strong>
+            <p>Based on one balance · {{ positions()[0].valuation_date | date: 'd MMM y' }}</p>
+          </div>
+          @if (feedback?.savingsMonth; as month) {
+            <a matButton="filled" routerLink="/savings" [queryParams]="{ month }"
+              >Return to savings</a
             >
-              <span aria-hidden="true">+</span> {{ section.action }}
-            </button>
+          } @else {
+            <a matButton routerLink="/" [queryParams]="{ currency: total.currency }"
+              >View overview</a
+            >
           }
         </div>
-        @if (section.rows.length || draft()?.debt !== section.debt) {
-          <ng-container
-            [ngTemplateOutlet]="ledgerHead"
-            [ngTemplateOutletContext]="{ $implicit: section.debt ? 'Liability' : 'Asset' }"
-          />
-        }
-        @for (item of section.rows; track item.holding_id) {
-          <app-holding-row
-            [id]="'holding-' + item.holding_id"
-            [holding]="item"
-            [hidden]="draft()?.row?.source?.holding_id === item.holding_id"
-            [feedback]="feedback && feedback.id === item.holding_id ? feedback.message : ''"
-            [reference]="references().get(item.holding_id)"
-            [disabled]="!!draft() || saving()"
-            (update)="edit(item, false, $event)"
-            (close)="edit(item, true, 'close')"
-          />
-          @if (draft(); as pending) {
-            @if (pending.row.source?.holding_id === item.holding_id) {
-              <ng-container
-                [ngTemplateOutlet]="updateEditor"
-                [ngTemplateOutletContext]="{ $implicit: pending }"
-              />
-            }
-          }
-        } @empty {
-          @if (waiting) {
-            @if (!section.debt) {
-              <ng-container [ngTemplateOutlet]="request" />
-            }
-          } @else if (!section.debt && !positions().length && !draft()) {
-            <app-silk-state state="empty">
-              <div>
-                <strong>No assets yet</strong>
-                <p>Start with a balance you know.</p>
-              </div>
-            </app-silk-state>
-          } @else if (draft()?.debt !== section.debt) {
-            <p>{{ section.empty }}</p>
-          }
-        }
-        @if (draft(); as pending) {
-          @if (!pending.row.source && pending.debt === section.debt) {
-            <app-new-holding
-              [row]="pending.row"
-              [retrying]="!!pendingSave()"
-              [debt]="pending.debt"
-              [date]="reviewDate()"
-              [saving]="saving()"
-              [saveError]="saveError()"
-              [cancelPending]="cancelPending()"
-              (cancel)="cancel()"
-              (save)="saveNew()"
-            />
-            @if (!pendingSave() && !saving()) {
+      } @else if (feedback?.savingsMonth; as month) {
+        <a matButton="filled" routerLink="/savings" [queryParams]="{ month }">Return to savings</a>
+      }
+      <p class="save-status" [class.visually-hidden]="!!savedRow()" role="status">{{ status() }}</p>
+      @if (draft(); as pending) {
+        <app-related-balances
+          [original]="pending.row"
+          [positions]="positions()"
+          [currency]="groupCurrency(pending)"
+          (refreshed)="positions.set($event.positions); reviewDate.set($event.date)"
+          (active)="relatedOpen.set($event)"
+          (busy)="relatedBusy.set($event)"
+          (single)="resumeSingle($event)"
+          (done)="finishRelated($event)"
+        />
+      }
+      @if (!relatedOpen()) {
+        @for (section of sections(); track section.title) {
+          <section
+            [class.page-summary]="!section.debt"
+            [class.page-detail]="section.debt"
+            [class.first-balance]="starting"
+            [id]="section.debt ? 'debt' : 'asset'"
+          >
+            <div class="section-heading">
+              @if (starting) {
+                <app-silk-state [heading]="section.debt ? 'What you owe' : 'What you own'">
+                  {{
+                    section.debt
+                      ? 'A credit card balance, loan or mortgage.'
+                      : 'A bank account, cash, investments or property.'
+                  }}
+                </app-silk-state>
+              } @else {
+                <h2>
+                  {{ section.title }}
+                  <small>{{ section.rows.length }}</small>
+                </h2>
+              }
               <button
-                class="start-related"
-                matButton
+                class="add"
+                [matButton]="starting && !section.debt ? 'filled' : 'outlined'"
                 type="button"
-                aria-haspopup="dialog"
-                (click)="related()?.open($event)"
+                [disabled]="!!draft() || saving()"
+                [hidden]="draft()?.debt === section.debt && !draft()?.row?.source"
+                (click)="add(section.debt)"
               >
-                + Include another balance
+                <span aria-hidden="true">+</span> {{ section.action }}
               </button>
-            }
-          }
-        }
-      </section>
-    }
-    @if (!waiting) {
-      <details class="archive">
-        <summary>
-          Closed holdings <small>{{ closed().length }}</small>
-        </summary>
-        @if (closed().length) {
-          <ng-container
-            [ngTemplateOutlet]="ledgerHead"
-            [ngTemplateOutletContext]="{ $implicit: 'Holding', closed: true }"
-          />
-        } @else {
-          <p>No closed holdings in {{ currency() }}.</p>
-        }
-        @for (item of closed(); track item.holding_id) {
-          <app-holding-row
-            [id]="'holding-' + item.holding_id"
-            [holding]="item"
-            [hidden]="draft()?.row?.source?.holding_id === item.holding_id"
-            [feedback]="feedback && feedback.id === item.holding_id ? feedback.message : ''"
-            [reference]="references().get(item.holding_id)"
-            [disabled]="!!draft() || saving()"
-            (update)="edit(item, false, $event)"
-          />
-          @if (draft(); as pending) {
-            @if (pending.row.source?.holding_id === item.holding_id) {
+            </div>
+            @if (section.rows.length) {
               <ng-container
-                [ngTemplateOutlet]="updateEditor"
-                [ngTemplateOutletContext]="{ $implicit: pending }"
+                [ngTemplateOutlet]="ledgerHead"
+                [ngTemplateOutletContext]="{ $implicit: section.debt ? 'Liability' : 'Asset' }"
               />
             }
-          }
+            @for (item of section.rows; track item.holding_id) {
+              <app-holding-row
+                [id]="'holding-' + item.holding_id"
+                [holding]="item"
+                [hidden]="draft()?.row?.source?.holding_id === item.holding_id"
+                [feedback]="feedback && feedback.id === item.holding_id ? feedback.message : ''"
+                [reference]="references().get(item.holding_id)"
+                [disabled]="!!draft() || saving()"
+                (update)="edit(item, false, $event)"
+                (close)="edit(item, true, 'close')"
+              />
+              @if (draft(); as pending) {
+                @if (pending.row.source?.holding_id === item.holding_id) {
+                  <ng-container
+                    [ngTemplateOutlet]="updateEditor"
+                    [ngTemplateOutletContext]="{ $implicit: pending }"
+                  />
+                }
+              }
+            } @empty {
+              @if (!starting && draft()?.debt !== section.debt) {
+                <p>{{ section.empty }}</p>
+              }
+            }
+            @if (draft(); as pending) {
+              @if (!pending.row.source && pending.debt === section.debt) {
+                <ng-container
+                  [ngTemplateOutlet]="newEditor"
+                  [ngTemplateOutletContext]="{ $implicit: pending }"
+                />
+                @if (!pendingSave() && !saving()) {
+                  <button
+                    class="start-related"
+                    matButton
+                    type="button"
+                    aria-haspopup="dialog"
+                    (click)="related()?.open($event)"
+                  >
+                    + Include another balance
+                  </button>
+                }
+              }
+            }
+          </section>
         }
-      </details>
+        @if (!starting) {
+          <details class="archive page-detail">
+            <summary>
+              Closed holdings <small>{{ closed().length }}</small>
+            </summary>
+            @if (closed().length) {
+              <ng-container
+                [ngTemplateOutlet]="ledgerHead"
+                [ngTemplateOutletContext]="{ $implicit: 'Holding', closed: true }"
+              />
+            } @else {
+              <p>No closed holdings in {{ currency() }}.</p>
+            }
+            @for (item of closed(); track item.holding_id) {
+              <app-holding-row
+                [id]="'holding-' + item.holding_id"
+                [holding]="item"
+                [hidden]="draft()?.row?.source?.holding_id === item.holding_id"
+                [feedback]="feedback && feedback.id === item.holding_id ? feedback.message : ''"
+                [reference]="references().get(item.holding_id)"
+                [disabled]="!!draft() || saving()"
+                (update)="edit(item, false, $event)"
+              />
+              @if (draft(); as pending) {
+                @if (pending.row.source?.holding_id === item.holding_id) {
+                  <ng-container
+                    [ngTemplateOutlet]="updateEditor"
+                    [ngTemplateOutletContext]="{ $implicit: pending }"
+                  />
+                }
+              }
+            }
+          </details>
+        }
+      }
     }
   }
 }

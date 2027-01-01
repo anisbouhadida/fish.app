@@ -1,0 +1,90 @@
+@let prefs = account.values();
+<section>
+  <h2>Currencies</h2>
+  <div>
+    <div class="setting">
+      <div>
+        <h3><label for="main-currency">Main currency</label></h3>
+        <p id="main-note">
+          Used for pay and new monthly budgets. Existing plans keep their currency.
+        </p>
+      </div>
+      <select [formControl]="main" id="main-currency" aria-describedby="main-note">
+        @for (code of currencies; track code) {
+          <option [value]="code">{{ code }} · {{ currencyNames[code] }}</option>
+        }
+      </select>
+    </div>
+    <div class="setting">
+      <div>
+        <h3 id="shown-label">Currencies shown</h3>
+        <p>Net worth and Savings show a separate total for each currency.</p>
+      </div>
+      <button
+        class="shown"
+        type="button"
+        [disabled]="saving()"
+        (click)="open('currencies')"
+        aria-labelledby="shown-label shown-values"
+      >
+        <span id="shown-values">{{ account.visible().join(' · ') }}</span><app-account-icon
+          name="next"
+        />
+      </button>
+    </div>
+  </div>
+</section>
+<section class="budgetPrefs" aria-labelledby="budget-prefs-title">
+  <h2 id="budget-prefs-title">Monthly budget</h2>
+  <app-budget-style />
+</section>
+<section>
+  <h2>Appearance</h2>
+  <div>
+    <div class="setting">
+      <div>
+        <h3 id="theme">Theme</h3>
+        <p id="theme-note">Saved for later. The app still uses the light theme.</p>
+      </div>
+      <div role="group" aria-labelledby="theme" aria-describedby="theme-note">
+        @for (theme of themes; track theme) {
+          <button
+            type="button"
+            [attr.aria-pressed]="prefs.fish_theme === theme"
+            [attr.aria-disabled]="saving() || null"
+            (click)="!saving() && prefs.fish_theme !== theme && save({ fish_theme: theme })"
+          >
+            <app-account-icon [name]="theme" /> {{ theme }}
+          </button>
+        }
+      </div>
+    </div>
+    <div class="setting">
+      <div>
+        <h3><label for="language">Language</label></h3>
+        <p id="language-note">Saved for later. The app is currently in English.</p>
+      </div>
+      <select [formControl]="language" id="language" aria-describedby="language-note">
+        <option value="en">English</option>
+        <option value="fr" lang="fr">Français</option>
+      </select>
+    </div>
+    <div class="setting">
+      <div>
+        <h3><label for="number-format">Number format</label></h3>
+        <p>
+          Example · {{ account.main() }}
+          {{ prefs.fish_number_format === 'fr-FR' ? '12 345,67' : '12,345.67' }}
+        </p>
+      </div>
+      <select [formControl]="format" id="number-format">
+        <option value="en-GB">12,345.67</option>
+        <option value="fr-FR">12 345,67</option>
+      </select>
+    </div>
+  </div>
+</section>
+
+@if (error()) {
+  <p role="alert">Couldn’t save this preference. Choose it again to retry.</p>
+}

@@ -9,26 +9,6 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      save_balance_group: {
-        Args: { p_group: Json; p_request_id: string; p_today: string };
-        Returns: Json;
-      };
-      ledger_balance_history: {
-        Args: { p_holding_id: string };
-        Returns: {
-          amount: number;
-          effective_date: string;
-          entry_id: string;
-          group_ids: string[];
-          is_closure: boolean;
-          previous_amount: number;
-          saved_at: string;
-          superseded: boolean;
-          weight_mg: number;
-        }[];
-      };
-      get_balance_group: { Args: { p_group_id: string }; Returns: Json };
-      cancel_balance_group_save: { Args: { p_request_id: string }; Returns: Json };
       balance_group_context: {
         Args: { p_currency: string; p_today: string };
         Returns: {
@@ -47,12 +27,18 @@ export type Database = {
           weight_mg: number;
         }[];
       };
+      cancel_balance_group_save: { Args: { p_request_id: string }; Returns: Json };
       cancel_holding_save: { Args: { p_request_id: string }; Returns: Json };
-      ledger_daily_net_worth: {
-        Args: { p_today: string };
-        Returns: (Database['public']['Functions']['daily_net_worth']['Returns'][number] & {
-          added_holding_ids: string[];
-        })[];
+      change_savings_entry: {
+        Args: {
+          p_entry: Json;
+          p_id: string;
+          p_preview?: boolean;
+          p_request_id: string;
+          p_today: string;
+          p_version: number;
+        };
+        Returns: Json;
       };
       daily_net_worth: {
         Args: { p_today: string };
@@ -85,6 +71,7 @@ export type Database = {
           month: string;
         }[];
       };
+      get_balance_group: { Args: { p_group_id: string }; Returns: Json };
       get_budget: {
         Args: { p_month: string };
         Returns: {
@@ -127,6 +114,44 @@ export type Database = {
           is_closure: boolean;
           name: string;
           review_date: string;
+          saved_at: string;
+          valuation_date: string;
+          weight_mg: number;
+        }[];
+      };
+      ledger_balance_history: {
+        Args: { p_holding_id: string };
+        Returns: {
+          amount: number;
+          effective_date: string;
+          entry_id: string;
+          group_ids: string[];
+          is_closure: boolean;
+          previous_amount: number;
+          saved_at: string;
+          superseded: boolean;
+          weight_mg: number;
+        }[];
+      };
+      ledger_daily_net_worth: {
+        Args: { p_today: string };
+        Returns: {
+          account_type: string;
+          added_holding_id: string;
+          added_holding_ids: string[];
+          amount: number;
+          bank_account_type: string;
+          category: string;
+          currency: string;
+          due: number;
+          holding_id: string;
+          institution: string;
+          investment_holding_type: string;
+          is_closure: boolean;
+          name: string;
+          position_date: string;
+          previous_net: number;
+          resulting_net: number;
           saved_at: string;
           valuation_date: string;
           weight_mg: number;
@@ -176,6 +201,10 @@ export type Database = {
           valuation_date: string;
           weight_mg: number;
         }[];
+      };
+      save_balance_group: {
+        Args: { p_group: Json; p_request_id: string; p_today: string };
+        Returns: Json;
       };
       save_budget: {
         Args: {
@@ -232,6 +261,20 @@ export type Database = {
         };
         Returns: string;
       };
+      savings_accounts: {
+        Args: { p_month: string; p_today: string };
+        Returns: {
+          account_type: string;
+          amount: number;
+          bank_account_type: string;
+          category: string;
+          currency: string;
+          holding_id: string;
+          institution: string;
+          investment_holding_type: string;
+          name: string;
+        }[];
+      };
       savings_activity: {
         Args: { p_month: string };
         Returns: {
@@ -262,6 +305,29 @@ export type Database = {
           institution: string;
           investment_holding_type: string;
           name: string;
+        }[];
+      };
+      savings_ledger: {
+        Args: { p_month?: string };
+        Returns: {
+          account_type: string;
+          affects_balance: boolean;
+          amount: number;
+          bank_account_type: string;
+          category: string;
+          currency: string;
+          holding_id: string;
+          id: string;
+          institution: string;
+          investment_holding_type: string;
+          kind: string;
+          month: string;
+          name: string;
+          purpose: string;
+          saved_at: string;
+          source_id: string;
+          source_name: string;
+          version: number;
         }[];
       };
     };

@@ -6,7 +6,7 @@ import { BalanceHistory } from './balance-history';
 import { Holding } from './review-service';
 import { holdingDescription } from '../shared/holding-details';
 import { debts } from '../shared/holding-category';
-import { displayMoney } from '../shared/money';
+import { injectMoney } from '../shared/money-display';
 import { amountDue } from '../shared/net-worth';
 
 @Component({
@@ -23,7 +23,7 @@ export class HoldingRowComponent {
   readonly update = output<'update' | 'correct'>();
   readonly close = output<void>();
   protected readonly description = holdingDescription;
-  protected readonly money = displayMoney;
+  protected readonly money = injectMoney();
   protected readonly goldWeight = displayGoldWeight;
   protected readonly amountDue = amountDue;
   protected readonly debt = computed(() => this.holding().category in debts);

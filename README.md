@@ -40,6 +40,12 @@ npx supabase test db supabase/tests
 
 The production build is a static Angular SPA in `dist/fish-app/browser`. The Cloudflare Workers Static Assets configuration in `wrangler.jsonc` includes SPA route fallback.
 
+## Profile and settings
+
+Open the account menu in the signed-in header. **Profile** (`/profile`) shows the account email and creation date. You can edit the display name, choose Ink, Pearl or initials, and change your password. **Settings** (`/settings`) controls the monthly budgeting style, the currency for new plans, currencies shown in Net worth and Savings, and the number format for displayed amounts. Theme and language choices are saved for later. The app stays in English with a light theme.
+
+Preferences live in the signed-in user's Supabase Auth metadata. They never determine data access. Enable **Require current password when changing password** in the hosted Auth settings before release. The local configuration enables it on the next stack start. The app also checks the current password in a temporary session before submitting the change.
+
 ## Dated balance reviews
 
 Open **Review** and choose **Add asset** or **Add liability**. Enter the full balance, currency and valuation date. Choose **Save asset** or **Save liability** to include it in net worth immediately. You can leave after any save. **Cancel** discards the open edit.
@@ -60,27 +66,25 @@ The breakdown shows current category totals. Open **Manage balances** for valuat
 
 ## Monthly budget
 
-Open **Budget** and select a month. A month link can be reopened at `/budget?month=YYYY-MM`. Enter expected and optional received take-home pay, an optional annual tax reserve, and editable allocations. The monthly reserve is rounded to the nearest minor unit (half up). Received pay, including zero, takes precedence over expected pay. The optional targets default to 50/30/20 and use available pay after the reserve.
+Open **Budget** and select a month. Use the two recent month shortcuts or **Choose** to browse other years. The selected plan has a direct link at `/budget?month=YYYY-MM`. Start plans for the current month or a future month. Past months without plans stay empty. Existing plans can be corrected.
 
-Save to reopen the plan later. Each month has one currency and one owner-scoped plan. The database saves the header and lines together and rejects conflicting edits. For an empty month, choose **Copy last month** before entering any values to reuse the previous currency, categories and planned amounts. The new draft starts with blank income, reserve and actuals and the default 50/30/20 targets.
+In **Settings → Monthly budget**, choose 50/30/20 or set custom percentages totaling 100% or fixed amounts for Needs, Wants and Savings. Percentage targets use available pay after the monthly tax reserve. Fixed amounts are specific to a currency. The main currency in **Settings → Currencies** applies to new plans.
 
-Open **Budget → Actuals** to compare reported amounts with the saved plan. Leave an amount blank when unknown, enter zero for no spending, or clear a prior amount and save to remove its report. The chart and table show each spending category. The totals compare only categories with reported amounts. Savings appear separately.
+In **Edit plan**, the allocation bar compares planned amounts with targets. Received pay, including zero, takes precedence over expected pay. The optional annual tax reserve is divided by twelve and rounded half up in minor units. Add allocations in the editor. **Copy last month** copies categories into a blank plan and brings planned amounts across only when the currency matches. Each monthly plan saves atomically and rejects conflicting changes.
 
-A reported spending amount locks that line’s category, type and planned amount. Clear the actual and save before editing the allocation. The plan currency is locked while any spending report exists.
-
-On Overview, choose **Last month** or select a month. **Monthly budget** includes all allocations. The **Spent** bar compares reported spending with the spending budget, which excludes planned savings. It appears once every spending category has a report and the spending budget is positive. **Net savings** shows progress toward the savings target. Choose **View savings** for the selected month’s activity.
+Choose **View actuals** to compare spending with the plan. Blank means unknown and zero means no spending. You can change a planned amount after reporting spending. Clear the actual before changing the underlying category or type. The chart and differences cover spending, with monthly savings contributions shown separately on the plan.
 
 ## Savings
 
-Open **Budget → Savings** and choose a month. Select a bank account, investment, cash or gold holding open at month end. Enter a positive amount in its currency, choose contribution, withdrawal or interest, and optionally add a purpose. You can record activity without a budget plan. If a save cannot be confirmed, retry the same draft to avoid recording it twice. If an edited retry finds a previously saved entry, check the report before starting a new one. A holding must stay open through the end of its last recorded savings month.
+**Overview** shows all-time net savings and the top two destinations in the selected currency. Monthly budget progress uses contributions in the plan currency. **Savings → Activity** has a separate month picker and a chart range selector. Open a month directly at `/savings?month=YYYY-MM`. Use **View report** for more detail.
 
-Budget and Overview show monthly net savings by currency against the combined savings allocations. Withdrawals reduce contributions. Interest appears separately. With only interest or no entries, net savings remain unreported. Expand the breakdowns in Savings to see monthly and annual totals by destination and purpose.
+Choose **Record activity**, enter a positive amount and select the account. A contribution increases its balance and the month's budget savings. A withdrawal decreases its balance and net savings. Interest increases the balance only. A transfer moves funds between different accounts in the same currency and leaves total savings and the budget unchanged. The app records activity in your books and does not initiate bank transfers.
 
-Update balances in **Review**. Moving existing savings between holdings or revaluing gold changes the balances you report there. Record a contribution only when setting aside new money.
+Choose **Edit** on an entry to preview an adjustment or deletion. Confirming saves a revision and recalculates affected balances and budget contributions. A later manual valuation takes precedence for that account. Entries recorded before automatic balance updates remain report-only, including corrections, to prevent double counting. Use **Net worth → Manage balances** for manual valuations.
 
 ## Emergency fund
 
-Open **Budget → Emergency fund** for a saved plan with spending categories. Choose expenses you would keep paying during an interruption and set a target in whole months. The default is six. The plan method works without any actuals. The median method uses earlier budgets in the same currency where every selected expense has an actual, including zero. Expand **How it’s calculated** to see which months qualified.
+Open **Savings → Emergency fund** for a saved plan with spending categories. Choose expenses you would keep paying during an interruption and set a target in whole months. The default is six. The plan method works without any actuals. The median method uses earlier budgets in the same currency where every selected expense has an actual, including zero. Expand **How it’s calculated** to see which months qualified.
 
 Settings apply across budgets in the same currency. **Copy last month** retains category identity even when you rename an expense. If a selected expense is missing, review the selection before saving.
 
@@ -96,6 +100,8 @@ Run the local stack and the checks above, followed by the two release checks bel
 npm run verify:api
 npm run verify:recovery
 ```
+
+For signed-in browser coverage, build against the local stack, then run `node scripts/verify-finance-ui.mjs`. Set `FISH_PLAYWRIGHT_MODULE` to the Playwright Core installation, `FISH_AXE_PATH` to axe.min.js for accessibility checks, and optionally `FISH_WEBKIT=1` to run WebKit. This test uses temporary local data and cleans it up.
 
 The [API check](scripts/verify-data-api.mjs) requires the local API on port 54321. It provisions two synthetic Auth users, checks each exposed application function and removes those users and their rows. The [recovery rehearsal](scripts/rehearse-recovery.mjs) creates three uniquely named disposable databases inside the local container. It upgrades annual fixtures, encrypts a finance-only data dump, restores into databases built from migrations and declarative schemas, and remaps the owner. It compares counts and reports, checks isolation, writes a new review and removes its databases and temporary files. The rehearsal uses a minimal Auth identity table. The API check covers real Supabase Auth.
 

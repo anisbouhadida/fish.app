@@ -29,7 +29,13 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.scss"]
+            "styles": [
+              "src/styles.scss",
+              "src/styles/dashboard.css",
+              "src/styles/monthly-savings.css",
+              "src/styles/budget.css",
+              "src/styles/savings-entry.css"
+            ]
           },
           "configurations": {
             "production": {

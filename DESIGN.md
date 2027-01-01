@@ -14,7 +14,15 @@ colors:
   warning: '#77480A'
   success: '#2E634F'
   error-surface: '#F9E6E3'
+  retry-hover: '#34314D'
+  retry-pending: '#454550'
 typography:
+  load-error-title:
+    fontFamily: 'Helvetica Neue, Helvetica, Arial, sans-serif'
+    fontSize: '1.875rem'
+    fontWeight: 600
+    lineHeight: 1.15
+    letterSpacing: '-0.032em'
   page-title:
     fontFamily: 'Helvetica Neue, Helvetica, Arial, sans-serif'
     fontSize: '3.25rem'
@@ -116,6 +124,8 @@ The owner approved **Design annual** and the fish symbol for the next iteration.
 
 The interface should feel like one continuous page. Fine rules align names and amounts. Lilac connects a selected control to the figures it governs. When a user opens Details, the amount stays in its column. Keep the name and [fish symbol](public/fish.svg) together in the header. The symbol is decorative when the name is present.
 
+**Premium experience.** Make every interaction feel immediate and predictable. Keep controls, focus and financial figures steady as data arrives. Use motion to clarify what changed and preserve the reader’s place. Let people act as soon as the next control is available. Review transitions on a phone and a desktop at normal speed and frame by frame, including fast responses, interrupted requests and reduced motion.
+
 ## Colors
 
 Use near-black text on a light, slightly cool ground. Lilac marks selection, table headers and the compact save area. Underline the active destination and give it a stronger weight. Keep error, warning and success text legible without relying on hue. The [shared palette](design-system/fish-app/MASTER.md#proposed-shared-styles) includes measured contrast pairs. The semantic CSS properties in `src/styles.scss` drive Material, native controls and the charts.
@@ -176,11 +186,38 @@ Use the [Silk illustrations](design-system/fish-app/first-use/DESIGN.md) in the 
 
 | State | Pose | Treatment |
 | --- | --- | --- |
-| Missing prerequisite | [Still](public/silk-still.webp) | Name what is missing and offer the next useful action. |
-| Waiting for a read | [Turn](public/silk-turn.webp) | Announce the request immediately. After 160 ms let an ink stroke follow the fins. |
-| Read failed | [Dive](public/silk-dive.webp) | Keep the tail still. Name the affected data and give the user a way to retry. |
+| Missing prerequisite | Text and action | Explain what the user can do next and where the result will appear. |
+| Opening or navigating the workspace | Page first | Show the destination heading immediately. Let a fine line move along the divider while the answers arrive in place. |
+| Page unavailable | [Animated dive](src/app/shared/fish-dive.ts) | Let the fish breach, dive and settle once. On retry, the tail disappears beneath the surface. |
+| Some data unavailable | One notice, no illustration | On Overview and Net worth, keep the layout and usable results in place. Group recovery in the page heading. |
 
-Use [SilkState](src/app/shared/silk-state.ts) for one drawing per screen. A failed read takes precedence over a wait, then an empty state. Keep other independently loaded results visible. Use text for validation, pending saves, secondary lists and unavailable values. Leave the artwork out of populated charts and tables. Motion stops after three turns and respects reduced motion.
+**Partial failure.** When a page still has useful results, preserve the same sections, controls and selected context as the complete view. Use [DataHeading](src/app/shared/data-heading.ts) for “We couldn’t load everything.” and one **Try again** beside the title, even when several reads fail. Avoid repeated red warnings or a retry in each section. Use an [accessible dash](src/app/shared/unavailable.ts) for an unavailable amount and diagonal hatching for unavailable progress. A failed read tells us nothing about whether the user has data. Keep recorded zeroes, unreported values and confirmed empty results distinct.
+
+Retry only the failed requests. Keep the action in place and prevent duplicate attempts. Show **Retrying…** after 160 ms. Leave the notice available if any failures remain. Once all recover, remove both the message and the action. Return focus to the page title only if the retry button still had focus.
+
+On Overview, keep the grid, spending and pay rows, and navigation in place even if the budget fails. Show any known savings amount or target independently.
+
+On Net worth, use the same notice for saved reviews, daily history, current positions and the chart. Keep the currency switch and actions in place. Hatch the missing end of the timeline and plot only verified points. If the chart itself fails, show the four most recent dated balances in its place. When current positions are unavailable, keep the category labels from the latest known snapshot and use dashes for current amounts and ratios.
+
+**Page first navigation.** Use the same heading, moving divider and page-specific placeholders after sign-in, on direct URLs and reloads, and for in-app links. Keep the loading announcement available to screen readers without a visible caption. Continue the same animation as the page code loads and the first data arrives. On a change of destination, move the solid underline and begin revealing the new heading immediately, even while the page code downloads. Keep navigation available and protect unsaved work. Hide the outgoing page as soon as the new heading appears so text and controls never overlap. Restore the original page if navigation is cancelled. Keep the real title, subnavigation and independent actions steady as answers arrive. Use the same pattern for Budget, its subviews and month changes. For a change within a page, update only the affected region.
+
+Run one ink and lilac sweep along the divider below the title or tabs until the first usable result. After 100 ms, reserve missing values with static lilac bars in their final positions. Keep waiting areas free of illustrations, dotted underlines, shimmer and invented figures. Use a static divider for reduced motion.
+
+Use the [shared page styles](src/app/shared/_page-motion.scss) for opacity fades in reading order with the Fish.app ease-out curve. Introduce the heading once over 180 ms. For groups appearing together, use 200 ms fades with the summary starting after 60 ms and details after 90 ms. Reveal late answers individually in 150–180 ms. Never delay interaction or keep a loader visible to finish a sequence. Show focused content immediately. For reduced motion show usable content at full contrast immediately.
+
+When part of Overview or Net worth is ready, show it immediately. Keep the controls available and reserve space for pending values with pale lilac bars and a short loading message. Keep verified history visible when more points are on the way. Reserve dashes and hatching for failed reads. When moving between unavailable pages, keep the same Dive in place and update the message. Keep retry unavailable until the destination fails.
+
+Use [LoadError](src/app/shared/load-error.ts) when the whole view fails. Keep the global navigation. Replace the page title, filters and content with a single centered heading such as “We couldn’t load your net worth”, the line “Try again now or come back in a few minutes.” and one **Try again** button. Keep the heading, instructions and button in place while retrying. Change the button label to **Trying again…** only after 160 ms. A quick browser reload can carry over the last fish pose and fixed labels until the next screen is ready. Show recovered data immediately, including a valid empty result.
+
+Open the account menu from the portrait and first name in the signed-in header. Use the front-facing Ink or Pearl portrait, or the user’s initials. Keep identity and password on **Profile** and all currency and appearance preferences on **Settings**.
+
+Keep “Error signing out.” above **Retry sign out** inside the account menu. Keep the same button focused through each attempt and show “Signing out…” while the request is pending. Page content and its retry controls stay independent.
+
+**Transition to a full-page error.** Fade the outgoing title and placeholders in place over 125 ms. Let the visible divider narrow and move to the surface of the water, fading into the reflection over 180 ms. Start the 180 ms error fade 40 ms after failure. Keep the navigation still and make retry available immediately. On phones, reserve two lines for the heading so the button stays put. When navigating from an error, show the new page title with the existing fish while the request is pending. Keep the retry action hidden until that request fails. On recovery, fade the artwork over 125 ms as the page becomes usable.
+
+The error animation uses the [Still print](public/silk-still.webp) with a moving spine, fins and water reflection. It settles after 3.5 seconds. Show the settled frame for reduced motion and the [Dive print](public/silk-dive.webp) if the animation is unavailable.
+
+Use [SilkState](src/app/shared/silk-state.ts) for confirmed empty prompts. Keep empty views free of illustrations. Offer both a balance and a monthly plan on an empty Overview. Preserve the selected month and currency when opening the relevant editor. Show the first total after a confirmed balance save. A blank month alone does not establish that the account is new.
 
 ### Waterline composition
 

@@ -21,13 +21,10 @@ if (hosted) {
 }
 let foundUrl = false,
   foundKey = false;
-const artwork = new Set([
-  'fish.svg',
-  'waterline.jpg',
-  'silk-still.webp',
-  'silk-turn.webp',
-  'silk-dive.webp',
-]);
+const artwork = new Set(['fish.svg', 'waterline.jpg', 'silk-still.webp', 'silk-dive.webp']);
+for (const portrait of ['ink', 'pearl']) {
+  for (const size of [112, 768]) artwork.add(`portrait-${portrait}-${size}.webp`);
+}
 for (const name of artwork) {
   assert.deepEqual(
     readFileSync(join(directory, name)),

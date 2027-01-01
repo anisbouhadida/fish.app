@@ -1,9 +1,11 @@
 @let unit = plan().currency;
-<h2 #heading id="emergency-heading" tabindex="-1">Emergency fund · {{ unit }}</h2>
-@if (saved()) {
-  <p class="save-status" id="fund-saved" role="status" appSaveFeedback>
-    Emergency fund settings saved.
-  </p>
+@if (!pageRead()) {
+  <h2 id="emergency-heading" tabindex="-1">Emergency fund · {{ unit }}</h2>
+  @if (saved()) {
+    <p class="save-status" id="fund-saved" role="status" appSaveFeedback>
+      Emergency fund settings saved.
+    </p>
+  }
 }
 @if (settings(); as data) {
   @let result = preview();
@@ -246,15 +248,4 @@
       </button>
     }
   </form>
-} @else {
-  <app-silk-state [state]="loadError() ? 'error' : 'loading'">
-    <div>
-      @if (loadError()) {
-        <p role="alert"><strong>Could not load the emergency fund.</strong></p>
-        <button matButton="outlined" type="button" (click)="heading.focus(); load()">Retry</button>
-      } @else {
-        <strong role="status">Loading the emergency fund…</strong>
-      }
-    </div>
-  </app-silk-state>
 }

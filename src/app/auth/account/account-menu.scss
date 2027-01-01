@@ -1,0 +1,97 @@
+:host {
+  position: relative;
+  margin-inline-start: auto;
+  display: flex;
+  align-self: stretch;
+  z-index: 5;
+}
+button.trigger[type],
+#account-links a {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-weight: 600;
+  color: var(--fish-ink);
+  padding: 3px 0 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+}
+button.trigger.active {
+  border-bottom-color: currentColor;
+}
+.trigger span {
+  max-width: clamp(4rem, 10vw, 9rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trigger:focus-visible {
+  outline-offset: -3px;
+}
+#account-links {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  box-sizing: border-box;
+  width: min(18rem, 100vw - 2rem);
+  max-height: calc(100dvh - 5.5rem);
+  overflow: auto;
+  background: var(--fish-field);
+  border: 1px solid var(--fish-control-border);
+  box-shadow: 0 0.5rem 1rem #16181a0e;
+  transform-origin: top right;
+}
+#account-links[inert] {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.96);
+}
+.account-info {
+  padding: 1.125rem 1.25rem;
+  border-bottom: 1px solid var(--fish-divider);
+  overflow-wrap: anywhere;
+}
+.account-info div {
+  color: var(--fish-muted);
+  font-size: 0.9375rem;
+}
+#account-links a {
+  padding: 0.875rem 1.25rem;
+  gap: 0.875rem;
+  line-height: 1.25;
+  border: 0;
+  text-decoration: none;
+  outline-offset: -4px;
+}
+#account-links a.selected {
+  background: var(--fish-selection);
+  box-shadow: inset 0 -3px var(--fish-ink);
+}
+@media (hover: hover) {
+  #account-links a:hover {
+    background: var(--fish-selection);
+  }
+  .trigger:hover span {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+@media (max-width: 52rem) {
+  .trigger span {
+    display: none;
+  }
+}
+@media (max-width: 43rem) {
+  button.trigger[type] {
+    min-height: 3rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #account-links {
+    transition:
+      opacity 160ms var(--fish-ease-out),
+      transform 160ms var(--fish-ease-out),
+      visibility 160ms;
+  }
+}

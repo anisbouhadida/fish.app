@@ -1,0 +1,45 @@
+@mixin error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-block: clamp(2.5rem, 7vw, 4.75rem) clamp(4rem, 10vw, 7rem);
+  .art {
+    width: min(20.125rem, 78vw, 100%);
+    aspect-ratio: 3 / 2;
+    margin-bottom: var(--space-4);
+  }
+  canvas,
+  img {
+    width: 100%;
+    height: 100%;
+  }
+  div[role='status'] {
+    width: 100%;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(1.4375rem, 3.4vw, 1.875rem);
+    line-height: 1.15;
+    letter-spacing: -0.032em;
+    font-weight: 600;
+    @media (max-width: 43rem) {
+      display: grid;
+      align-items: center;
+      min-block-size: 2lh;
+    }
+  }
+  p {
+    margin: 0.625rem auto 0;
+    color: var(--fish-muted);
+    text-wrap: balance;
+  }
+  button[matButton] {
+    margin-top: 1.4375rem;
+    min-height: 2.875rem;
+    min-width: 8.75rem;
+    padding: 0.625rem 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}

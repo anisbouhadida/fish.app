@@ -1,0 +1,120 @@
+:host {
+  display: block;
+}
+section {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  gap: clamp(2rem, 5vw, 5rem);
+  padding-block: 0.5rem 1rem;
+}
+section + section {
+  border-top: 1px solid var(--fish-ink);
+}
+h2,
+h3,
+p {
+  margin: 0;
+}
+h2 {
+  padding-top: 1.25rem;
+  letter-spacing: -0.018em;
+}
+p {
+  color: var(--fish-muted);
+  font-size: 0.9375rem;
+  margin-top: 0.25rem;
+  max-width: 48ch;
+}
+.setting {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2rem;
+  padding-block: 1.25rem;
+}
+.setting + .setting {
+  border-top: 1px solid var(--fish-divider);
+}
+select,
+button.shown[type] {
+  width: 15rem;
+  flex: none;
+  font-weight: 500;
+}
+button.shown[type] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-color: var(--fish-ink);
+}
+[role='group'] {
+  border: 1px solid var(--fish-control-border);
+  display: flex;
+}
+[aria-pressed] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  background: transparent;
+  font-weight: 600;
+  color: var(--fish-muted);
+  min-height: var(--control-height);
+}
+[aria-pressed='true'] {
+  background: var(--fish-selection);
+  color: var(--fish-ink);
+  box-shadow: inset 0 -3px var(--fish-ink);
+}
+@media (hover: hover) {
+  button.shown:hover,
+  [aria-pressed='false']:hover {
+    background: var(--fish-selection);
+    color: var(--fish-ink);
+  }
+}
+@media (max-width: 62rem) {
+  section {
+    grid-template-columns: 23% 1fr;
+    gap: 1.5rem;
+  }
+  .setting {
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 56rem) {
+  section {
+    display: block;
+  }
+}
+@media (max-width: 43rem) {
+  .setting {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 0.875rem;
+  }
+  h3 {
+    font-size: 1rem;
+  }
+  select,
+  button.shown[type] {
+    width: 100%;
+  }
+  [aria-pressed] {
+    flex: 1;
+    justify-content: center;
+    padding-inline: 0.5rem;
+  }
+}
+@media (max-width: 23rem) {
+  [aria-pressed] {
+    flex-direction: column;
+  }
+}
+
+[role='alert'] {
+  color: var(--fish-error);
+}

@@ -1,0 +1,122 @@
+@use 'review-navigation';
+
+:host {
+  display: block;
+  min-width: 0;
+  color: var(--fish-ink);
+}
+h2,
+h3,
+dl,
+dd {
+  margin: 0;
+}
+dt {
+  color: var(--fish-muted);
+}
+.bar {
+  display: inline-block;
+  width: min(90%, 6.25rem);
+  height: 0.64em;
+  background: #dcdcf1;
+  vertical-align: middle;
+}
+.text {
+  width: min(90%, 9.5rem);
+}
+.figure {
+  display: grid;
+  grid-template-rows: 1lh auto 1lh;
+  align-items: center;
+}
+.headline {
+  display: flex;
+  align-items: center;
+  height: 1.15em;
+  font-size: var(--amount-size);
+  line-height: 1.15;
+  margin-block: var(--space-2);
+  .bar {
+    width: min(90%, 4.3em);
+  }
+}
+.heading,
+.actions,
+.split section,
+.plan-summary dl div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.actions {
+  justify-content: start;
+}
+.answers,
+.outcomes,
+.split,
+.indicators,
+.reporting dl,
+.pay-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.activity {
+  padding-top: 1.2rem;
+}
+.ledger {
+  padding-block: var(--space-4);
+  min-width: 0;
+}
+.status {
+  padding: 1rem 0;
+}
+.ledger h3 {
+  margin-bottom: 1rem;
+}
+.rows {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  text-align: right;
+  overflow-wrap: anywhere;
+  div {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 6;
+  }
+  div:first-child {
+    text-align: left;
+  }
+  strong {
+    background: var(--fish-selection);
+    font-size: var(--meta-size);
+    padding: 0.75rem 0.45rem;
+  }
+  span {
+    margin: 1.125rem 0.45rem;
+    width: min(80%, 5rem);
+  }
+  div:not(:first-child) span {
+    justify-self: end;
+  }
+}
+@media (max-width: 43rem) {
+  .rows {
+    grid-auto-flow: row;
+    gap: 0.5rem;
+  }
+  .rows div {
+    grid-row: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .rows strong {
+    background: none;
+  }
+  .rows span:not(:last-child) {
+    display: none;
+  }
+}

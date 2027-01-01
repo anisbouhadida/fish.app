@@ -1,0 +1,1333 @@
+body:where(:has(.signed-in-header)) {
+  --fish-page: #f8f8fa;
+  --fish-divider: #c9c9d3;
+  --space: 32px;
+  --line: #20203a34;
+  --side: 5.6vw;
+  --fish-focus: #5047af;
+  --page-title-size: 2.55rem;
+}
+body:where(:has(.signed-in-header)) {
+  min-height: 100vh;
+  background: var(--fish-page);
+  padding-bottom: 36px;
+  color: #17181c;
+}
+body:where(:has(.signed-in-header)):before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+  z-index: -1;
+  height: 570px;
+  background:
+    radial-gradient(ellipse 73% 103% at 6% 5%, #fff, #fff7 42%, transparent 94%),
+    radial-gradient(ellipse 74% 92% at 86% 28%, #c6c7ef, transparent 80%),
+    linear-gradient(#e3e4f7, #e5e4f8 45%, transparent);
+}
+body:where(:has(.signed-in-header)) .app-shell {
+  width: calc(100% - 2 * var(--side));
+  max-width: 1216px;
+  padding-inline: 0;
+}
+body:where(:has(.signed-in-header)) .app-header {
+  border-color: var(--line);
+}
+body .signed-in-header {
+  min-height: 5rem;
+}
+body .signed-in-header nav {
+  gap: 32px;
+}
+body:where(:has(.signed-in-header)) h1,
+body:where(:has(.signed-in-header)) h2 {
+  letter-spacing: -0.031em;
+}
+body:where(:has(.signed-in-header)) h3 {
+  letter-spacing: -0.015em;
+}
+body:where(:has(.signed-in-header)) :is(a, button)[matbutton='filled']:not(:disabled) {
+  background-image: linear-gradient(#ffffff12, transparent);
+  box-shadow:
+    0 1px 2px #17172920,
+    0 7px 17px -8px #17172e4d,
+    inset 0 1px #ffffff47;
+  min-height: 48px;
+  padding-inline: 22px;
+}
+body:where(:has(.signed-in-header)) input:not([type='checkbox'], [type='radio'], [readonly]),
+body:where(:has(.signed-in-header)) select {
+  box-shadow:
+    inset 0 2px 4px -2px #24244735,
+    0 1px 0 #fff8;
+}
+body app-monthly-header .views a[aria-current='page'] {
+  text-decoration: none;
+}
+body .currency,
+body app-overview [role='group'],
+body .saveunits {
+  background: #ffffff91;
+  display: flex;
+  border: 1px solid #70707e;
+}
+body .saveunits button {
+  color: #47474e;
+  border: 0;
+  background: transparent;
+  font-weight: 600;
+  padding-inline: 14px;
+  min-height: 44px;
+}
+body .saveunits button[aria-pressed='true'] {
+  background: #dcddf3;
+  color: #16181a;
+  box-shadow: inset 0 -3px #16181a;
+}
+body .primary-row:focus-within,
+body app-actuals tbody tr:focus-within,
+body app-allocations tbody tr:focus-within {
+  background: #ebebf7;
+}
+body app-account-menu #account-links,
+body .cdk-overlay-pane .explanation {
+  box-shadow:
+    0 2px 6px #18173120,
+    0 16px 40px -12px #1d1f3e42;
+}
+body .major {
+  font-size: clamp(2.5rem, 4.4vw, 4.25rem);
+  font-weight: 550;
+  line-height: 1.12;
+  letter-spacing: -0.032em;
+  overflow-wrap: anywhere;
+}
+.major span {
+  font-size: max(0.26em, 0.9rem);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+body app-overview .axis,
+body .periods {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+body app-overview .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+  position: relative;
+}
+body :is(.pair, .trend, .savingsHero, .budgetHero):after {
+  position: absolute;
+  content: '';
+  bottom: -33px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  height: 32px;
+  pointer-events: none;
+  border-top: 1px solid #fff;
+  background: linear-gradient(#b6b7cf26, transparent);
+}
+body :is(.pair, .trend, .savingsHero, .budgetHero):before {
+  position: absolute;
+  content: '';
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  height: 1px;
+  background: var(--line);
+}
+body .pair > section {
+  min-width: 0;
+  padding: 28px 44px 32px 0;
+}
+body .pair > section + section {
+  border-left: 1px solid var(--line);
+  padding: 28px 0 32px 44px;
+}
+body app-overview :is(h3, h2, p) {
+  margin: 0;
+}
+body app-overview :is(p, .dates, .receipts span) {
+  font-size: 0.925rem;
+  color: #4c4e5e;
+}
+app-overview .axis a {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.94rem;
+  font-weight: 550;
+  min-height: 40px;
+  text-decoration: none;
+}
+app-overview .axis a:after {
+  content: '';
+  width: 15px;
+  height: 15px;
+  background: center/contain no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2316181A' stroke-width='1.7'%3E%3Cpath d='M3 17 17 3M5 3h12v12'/%3E%3C/svg%3E");
+}
+body app-overview .axis a:hover {
+  text-decoration: underline;
+}
+body app-overview .major {
+  margin: 12px 0;
+}
+app-overview .mini {
+  display: block;
+  width: 100%;
+  height: 68px;
+  margin: 25px 0 6px;
+  overflow: visible;
+}
+body app-overview .dates {
+  font-size: 0.8125rem;
+}
+.places {
+  display: grid;
+  gap: 16px;
+  margin-top: 32px;
+}
+.places > div {
+  display: grid;
+  grid-template-columns: minmax(105px, auto) 1fr minmax(100px, auto);
+  gap: 18px;
+  align-items: center;
+  font-size: 0.95rem;
+}
+.places b {
+  text-align: right;
+  font-weight: 550;
+}
+.well {
+  height: 8px;
+  background: #fff9;
+}
+.well i {
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  background: #1e2029;
+}
+.places > div + div i {
+  background: #5550aa;
+}
+body .thisMonth {
+  margin-top: 40px;
+}
+.thisMonth .budgettitle h2 {
+  font-size: 2rem;
+}
+.chooser {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chooser input {
+  width: 11rem;
+}
+.planrow {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: 1fr 1.17fr 1fr;
+  border-block: 1px solid #22232c;
+}
+.planrow > section {
+  padding: 28px 32px 28px 0;
+  min-width: 0;
+}
+.planrow > section + section {
+  border-left: 1px solid var(--line);
+  padding-inline: 32px;
+}
+.planrow > .actual:last-child {
+  padding-right: 0;
+}
+body .planrow .major {
+  font-size: clamp(2rem, 3.1vw, 3rem);
+  margin: 12px 0 18px;
+}
+body .planrow h3 {
+  font-size: 1.075rem;
+  line-height: 1.4;
+}
+body .receipts h3 {
+  margin-bottom: 10px;
+}
+body .receipts .axis {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.95rem;
+}
+body .receipts .axis:last-child {
+  border: 0;
+}
+body .actual .axis {
+  margin-top: -8px;
+}
+body .actual .savedmonth {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 10px;
+}
+body .planrow .sum {
+  display: block;
+  font-size: 1.5rem;
+  letter-spacing: -0.024em;
+}
+body .planleft a {
+  margin-top: 24px;
+}
+body .planrow progress,
+body .paybar {
+  display: block;
+  appearance: none;
+  border: 0;
+  height: 7px;
+  width: 100%;
+  background: #dcddf3;
+  accent-color: #5047af;
+  margin-block: 10px;
+}
+:is(.planrow, .summary) progress::-webkit-progress-bar {
+  background: #dcddf3;
+}
+:is(.planrow, .summary) progress::-webkit-progress-value {
+  background: #5047af;
+}
+body .plan-summary .paybar {
+  margin: 18px 0 24px;
+}
+body .plan-summary {
+  padding-top: 28px;
+}
+body .plan-editor {
+  grid-template-columns: minmax(0, 1.8fr) minmax(315px, 1fr);
+  gap: 40px;
+}
+body .plan-summary .remainder {
+  font-size: clamp(2rem, 3.4vw, 3.5rem);
+  margin-top: 16px;
+}
+body .plan-summary .summary-breakdown > div {
+  padding-block: 14px;
+}
+body .plan-summary .summary-breakdown dt {
+  font-size: 1rem;
+}
+body .plan-editor .editor {
+  padding-top: 22px;
+}
+body app-allocations thead th {
+  background: #e4e4f4;
+}
+body app-net-worth-details .trend {
+  position: relative;
+  border-top: 0;
+  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  gap: 16px 40px;
+  padding: 14px 0 44px;
+}
+body .trend .receipt-amount {
+  font-size: clamp(2.5rem, 5vw, 5rem);
+  margin-block: 14px;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+body .trend .receipt-amount small {
+  font-size: 0.28em;
+}
+body .trend .current {
+  min-height: 0;
+}
+body .trend .actions {
+  margin-top: 12px;
+  gap: 16px;
+}
+body .trend .chart {
+  height: 258px;
+  --finance-chart-height: 208px;
+}
+body .periods {
+  margin-left: 8px;
+  gap: 4px;
+}
+.periods span {
+  font-size: 1rem;
+  color: #3d3d4d;
+}
+.periods button {
+  background: none;
+  border: none;
+  color: #414251;
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 0.875rem;
+}
+.periods button[aria-pressed='true'] {
+  box-shadow: inset 0 -2px #17171d;
+  color: #17171d;
+  font-weight: 650;
+}
+body app-net-worth-indicators.page-detail {
+  display: block;
+  border: 0;
+}
+body app-net-worth-indicators .indicator {
+  padding-block: 32px;
+}
+body .savingsHero {
+  position: relative;
+  display: flex;
+  min-height: 298px;
+  align-items: center;
+  border: none;
+  margin: 0;
+  padding: 0 0 40px;
+}
+.savingsHero > div {
+  z-index: 1;
+  width: 55%;
+}
+body .savingsHero h2 {
+  font-size: 1.35rem;
+}
+body .savingsHero .major {
+  margin: 14px 0;
+  font-size: clamp(3rem, 5.2vw, 5rem);
+}
+.savingsHero img {
+  position: absolute;
+  right: 4%;
+  bottom: -30px;
+  width: min(42%, 482px);
+  height: auto;
+}
+.heroActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-top: 28px;
+}
+body .glass {
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid #17181c;
+  margin-bottom: 24px;
+}
+.glass > div:first-child {
+  padding-left: 0;
+}
+.glass > div:last-child {
+  padding-right: 0;
+}
+.glass > div {
+  font-size: 0.95rem;
+  font-weight: 500;
+  padding: 20px 26px;
+}
+.glass > div + div {
+  border-left: 1px solid var(--line);
+}
+.glass strong {
+  display: block;
+  font-size: clamp(1.3rem, 2.2vw, 2rem);
+  margin-top: 8px;
+  letter-spacing: -0.028em;
+}
+body .glass + section {
+  border: 0;
+  margin-top: 0;
+  padding: 0;
+}
+body .glass + section article h3 {
+  font-size: 1.25rem;
+}
+body .glass + section article dl {
+  margin-top: 16px;
+}
+body .glass + section article dd {
+  font-size: 1.15rem;
+}
+body .savings-entry {
+  padding-top: 28px;
+}
+@media (max-width: 1060px) {
+  body:where(:has(.signed-in-header)) {
+    --side: 3vw;
+  }
+  body .planrow > section + section {
+    padding-inline: 20px;
+  }
+  body .planrow > .actual:last-child {
+    padding-right: 0;
+  }
+  body .pair > section {
+    padding-right: 28px;
+  }
+  body .pair > section + section {
+    padding-left: 28px;
+  }
+  .savingsHero img {
+    right: 1%;
+  }
+  .glass > div {
+    padding-inline: 18px;
+  }
+  body .plan-editor {
+    gap: 24px;
+  }
+}
+@media (max-width: 896px) {
+  body .plan-summary .paybar {
+    display: none;
+  }
+  body .plan-summary .remainder {
+    font-size: 1.25rem;
+    margin: 0;
+  }
+  body .plan-summary {
+    padding: 12px 16px;
+    box-shadow: 0 -10px 22px -10px #18183530;
+  }
+  body .planrow {
+    grid-template-columns: 1fr 1fr;
+  }
+  body .planrow > .actual {
+    grid-column: 1/-1;
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding-left: 0;
+  }
+  body .atmo {
+    min-width: 0;
+  }
+  body .trend .receipt-amount {
+    font-size: 2.625rem;
+  }
+  .periods span {
+    font-size: 0.875rem;
+  }
+  .places > div {
+    grid-template-columns: 90px 1fr auto;
+    gap: 10px;
+  }
+  body .signed-in-header nav {
+    gap: 20px;
+  }
+  body .savingsHero {
+    min-height: 256px;
+  }
+}
+@media (max-width: 760px) {
+  body:where(:has(.signed-in-header)) {
+    --side: 18px;
+    --page-title-size: 2rem;
+  }
+  body .signed-in-header {
+    min-height: 0;
+  }
+  body .signed-in-header nav {
+    gap: 12px;
+  }
+  body app-data-heading.page-title header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  body app-overview .pair,
+  body .planrow,
+  body .glass {
+    display: block;
+  }
+  body .pair > section,
+  body .pair > section + section,
+  body .planrow > section,
+  body .planrow > section + section {
+    border: 0;
+    padding: 18px 0;
+  }
+  body .pair > section + section,
+  body .planrow > section + section {
+    border-top: 1px solid var(--line);
+  }
+  body .pair .major {
+    font-size: clamp(2rem, 9.8vw, 3.25rem);
+    margin: 6px 0;
+  }
+  body .pair .mini {
+    height: 44px;
+    margin-top: 14px;
+  }
+  body app-overview .pair {
+    margin-top: 14px;
+  }
+  body .places {
+    margin: 16px 0 8px;
+    gap: 10px;
+  }
+  body .thisMonth {
+    margin-top: 24px;
+  }
+  body .budgettitle h2 {
+    font-size: 1.5rem;
+  }
+  body .budgettitle .chooser {
+    flex-direction: row-reverse;
+    width: 100%;
+    justify-content: space-between;
+  }
+  body .chooser input {
+    width: 10rem;
+  }
+  body .planrow {
+    margin-top: 16px;
+  }
+  body .planrow .major {
+    margin-block: 6px;
+    font-size: 2.2rem;
+  }
+  body .planleft a {
+    margin-top: 16px;
+    width: 100%;
+  }
+  body .planrow .sum {
+    font-size: 1.3rem;
+  }
+  body app-net-worth-details .trend {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 0 20px;
+    gap: 18px;
+  }
+  body .trend .chart {
+    height: 218px;
+    --finance-chart-height: 170px;
+  }
+  body .trend .receipt-amount {
+    font-size: clamp(2rem, 10.85vw, 3rem);
+    margin-block: 8px;
+  }
+  body .trend .actions {
+    gap: 8px;
+    margin: 0;
+    align-items: center;
+  }
+  body .trend .actions a[matbutton='filled'] {
+    padding-inline: 12px;
+    flex: auto;
+  }
+  body .trend .actions a[matbutton=''] {
+    padding-inline: 6px;
+  }
+  body .periods {
+    margin: 0;
+  }
+  body .periods span {
+    font-size: 0.8125rem;
+  }
+  body app-net-worth-indicators .indicator {
+    padding-block: 20px;
+  }
+  body .savingsHero {
+    display: block;
+    padding: 12px 0 0;
+  }
+  .savingsHero > div {
+    width: 100%;
+  }
+  body .savingsHero .major {
+    font-size: clamp(2rem, 10vw, 3rem);
+    margin: 8px 0;
+  }
+  body .savingsHero img {
+    display: block;
+    position: relative;
+    margin: 12px auto -30px;
+    width: min(84%, 335px);
+    bottom: auto;
+    right: auto;
+  }
+  body .heroActions {
+    gap: 12px;
+    margin-top: 16px;
+  }
+  body .heroActions button[matbutton='filled'] {
+    padding-inline: 12px;
+    flex: auto;
+  }
+  body .glass {
+    padding: 4px 0;
+    margin-bottom: 22px;
+  }
+  body .glass > div {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: baseline;
+    padding: 12px 0;
+    font-size: 0.9rem;
+  }
+  body .glass > div + div {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  body .glass strong {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+  body .saveunits button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 375px) {
+  .periods span {
+    display: none;
+  }
+  body .periods {
+    justify-content: flex-end;
+  }
+  body .signed-in-header nav {
+    gap: 8px;
+    font-size: 0.895rem;
+  }
+  body .trend .actions a {
+    font-size: 0.89rem;
+  }
+  body .saveunits button {
+    padding-inline: 8px;
+  }
+}
+@media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+  body .glass {
+    background: Canvas;
+    backdrop-filter: none;
+  }
+  body:where(:has(.signed-in-header)):before {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  body .thisMonth .budgettitle h2 {
+    font-size: 1.45rem;
+  }
+  body .chooser input {
+    width: 11.5rem;
+    padding-inline: 8px;
+  }
+  body .pair > section,
+  body .pair > section + section {
+    padding-block: 12px;
+  }
+  body .pair .mini {
+    margin-top: 10px;
+  }
+  body .thisMonth {
+    margin-top: 16px;
+  }
+  body .places {
+    margin: 10px 0 6px;
+  }
+  body .planrow {
+    margin-top: 10px;
+  }
+  body .budgettitle .chooser {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+}
+body app-monthly-header nav.views a[aria-current='page'] {
+  background: transparent;
+}
+body app-monthly-header nav.views a {
+  padding-inline: 4px;
+  text-decoration: none;
+}
+body app-monthly-header nav.views {
+  gap: 22px;
+}
+body app-monthly-header nav.views a:hover {
+  text-decoration: underline;
+}
+body app-allocations div.column-headings {
+  background: transparent;
+  border-block: 1px solid var(--line);
+  color: #4d4d58;
+  padding-inline: 0;
+  margin-top: 16px;
+}
+body app-allocations fieldset.allocation {
+  padding-block: 11px;
+}
+body app-allocations fieldset.locked .field input {
+  background: #f0f0f6;
+}
+@media (min-width: 897px) {
+  body form.plan-editor.page-summary {
+    grid-template-columns: minmax(0, 1.75fr) minmax(310px, 1fr);
+    gap: clamp(28px, 4.2vw, 72px);
+    border-top: 0;
+  }
+  body form.plan-editor #plan-summary {
+    border-left: 0;
+    padding: 26px 0;
+  }
+  body form.plan-editor #plan-summary .remainder {
+    font-size: clamp(2.25rem, 4.25vw, 4rem);
+    margin: 22px 0 10px;
+  }
+  body form.plan-editor #plan-summary .summary-breakdown > div {
+    padding-block: 15px;
+  }
+  body form.plan-editor #plan-summary .summary-breakdown {
+    margin-bottom: 32px;
+  }
+  body form.plan-editor fieldset.editor {
+    padding-top: 26px;
+  }
+  body form.plan-editor .allocation-section {
+    margin-top: 24px;
+  }
+  body app-net-worth-details section.trend.page-summary,
+  body app-net-worth-details .trend:has(.periods) {
+    border-top: 1px solid var(--line);
+    padding: 22px 0 42px;
+    grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  }
+  body app-net-worth-details .trend .current .receipt-amount {
+    font-size: clamp(2.5rem, 5.35vw, 5rem);
+  }
+}
+@media (max-width: 896px) {
+  body form.plan-editor #plan-summary:not(:focus) {
+    background: #e1e2f5f5;
+    backdrop-filter: blur(18px);
+  }
+  body form.plan-editor #plan-summary .remainder {
+    margin: 0;
+  }
+}
+@media (max-width: 760px) {
+  body app-monthly-header header {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 9.5rem);
+  }
+  body .savingsHero p {
+    text-wrap: balance;
+  }
+  body app-savings .savings-entry button[matbutton='filled'] {
+    width: 100%;
+  }
+}
+
+body app-overview .places {
+  gap: 12px;
+  margin-top: 20px;
+}
+body app-overview .places h3 {
+  font-size: 0.9rem;
+  font-weight: 550;
+  color: #414255;
+}
+body .places > div {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr) minmax(6.3rem, auto);
+}
+body .places span,
+body .coverage {
+  overflow-wrap: anywhere;
+}
+body app-savings-report section.destinations {
+  border: 0;
+  padding: 0;
+  margin: 0 0 36px;
+}
+body .destinations .places {
+  margin-top: 20px;
+  gap: 14px;
+}
+body .destinations .places > div {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 4fr) minmax(8rem, auto);
+  gap: 28px;
+}
+body .destinations .well {
+  background: #dedeee;
+}
+body .destinations .places > div + div i {
+  background: #524ba9;
+}
+body app-month-picker .monthBar {
+  max-width: 100%;
+  background: #fdfdff;
+  display: inline-flex;
+}
+body app-month-picker .monthBar button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: center;
+  font-size: 0.956rem;
+  font-weight: 550;
+  padding-inline: 17px;
+  min-height: 44px;
+}
+body app-month-picker .monthBar .pickerTrigger {
+  border-left: 1px solid #aaaab5;
+  min-width: 46px;
+  padding-inline: 13px;
+}
+body .monthBar .shortMonth {
+  display: none;
+}
+body app-month-picker .monthDialog {
+  width: min(calc(100vw - 28px), 344px);
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  background: #fcfcff;
+  border: 1px solid #ffffffc9;
+  box-shadow:
+    0 4px 8px #11112510,
+    0 24px 84px -12px #12123057;
+  color: #16181a;
+  margin: auto;
+}
+body .monthDialog::backdrop {
+  background: #13142d40;
+  backdrop-filter: blur(3px);
+}
+body .monthPanel {
+  padding: 14px 20px 18px;
+  background: linear-gradient(160deg, #e7e7fc 0%, #fefeff 50%);
+}
+body app-month-picker .monthPanel .axis {
+  flex-wrap: nowrap;
+}
+body .monthPanel h3 {
+  font-size: 1.2rem;
+}
+body app-month-picker .monthPanel button {
+  background: transparent;
+  color: #181824;
+  border: 0;
+  min-height: 44px;
+  min-width: 44px;
+  font-weight: 550;
+  font-size: 1rem;
+}
+body app-month-picker .monthPanel .axis button {
+  font-size: 1.55rem;
+  font-weight: 400;
+}
+body .monthPanel .yearNav {
+  border-block: 1px solid #dedfeb;
+  margin: 10px 0;
+}
+body .monthPanel .monthGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+body app-month-picker .monthPanel button[aria-pressed='true'] {
+  box-shadow: inset 0 -3px #191925;
+  background: #dcddf6;
+}
+body app-month-picker .monthPanel button.todayButton {
+  width: 100%;
+  border-top: 1px solid #dedfeb;
+  margin-top: 12px;
+  color: #4841a3;
+  padding-top: 10px;
+}
+body app-month-picker .monthPanel button:hover {
+  background: #ececf9;
+}
+body app-month-picker .monthPanel button:focus-visible,
+body app-month-picker .monthBar button:focus-visible {
+  outline: 2px solid #5144bc;
+  outline-offset: -3px;
+}
+@media (max-width: 1000px) {
+  body .monthBar .shortMonth {
+    display: inline;
+  }
+  body .monthBar .wideMonth {
+    display: none;
+  }
+  body app-month-picker .monthBar button {
+    padding-inline: 12px;
+  }
+  body .places > div {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.35fr) minmax(5rem, auto);
+    gap: 10px;
+  }
+}
+@media (max-width: 760px) {
+  body app-month-picker .monthBar {
+    width: 100%;
+  }
+  body app-month-picker .monthBar button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+    padding-inline: 6px;
+    font-size: 0.933rem;
+  }
+  body app-month-picker .monthBar .pickerTrigger {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  body app-overview .places {
+    margin: 12px 0 6px;
+    gap: 8px;
+  }
+  body .destinations .places > div {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(6.7rem, auto);
+    gap: 12px;
+  }
+  body .destinations .places b {
+    font-size: 0.91rem;
+  }
+}
+@media (max-width: 380px) {
+  body .destinations .places > div {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  body .destinations .well {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+}
+
+body app-savings-report section.savingsHero {
+  display: grid;
+  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  gap: 42px;
+  align-items: center;
+  min-height: 0;
+  padding-block: 26px 36px;
+}
+body app-savings-report section.savingsHero > div {
+  width: 100%;
+}
+body app-savings-report section.savingsHero .major {
+  font-size: clamp(2.6rem, 5vw, 4.7rem);
+}
+body app-savings-report section.savingsHero p {
+  max-width: 41ch;
+  text-wrap: pretty;
+}
+body app-savings-report .saveunits {
+  flex-shrink: 0;
+}
+body .savings-entry .saveRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+}
+body app-savings section.savings-entry .saveRow button[matbutton='filled'] {
+  min-width: 132px;
+  width: auto;
+  margin: 0;
+}
+body .savings-entry .saveRow .entrySuccess {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 108px;
+  color: #3c3787;
+  font-weight: 550;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+body .savings-entry .saveRow button[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
+}
+@media (max-width: 1060px) {
+  body app-savings-report section.savingsHero {
+    gap: 24px;
+  }
+}
+@media (max-width: 760px) {
+  body app-savings-report section.savingsHero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 12px 24px;
+    gap: 26px;
+  }
+  body app-savings-report section.savingsHero .major {
+    font-size: clamp(2rem, 10vw, 3rem);
+  }
+  body app-savings .savings-entry .saveRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 114px;
+    gap: 12px;
+  }
+  body app-savings section.savings-entry .saveRow button[matbutton='filled'] {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 10px;
+  }
+}
+
+body app-savings-history .monthLabel {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  width: max-content;
+}
+
+body app-overview .planrow > .planleft {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 18.25rem;
+}
+body app-overview .planleft a {
+  margin-top: auto;
+}
+body app-overview .planleft p {
+  margin-bottom: 1rem;
+}
+body app-overview .monthMessage strong {
+  display: block;
+  font-size: clamp(1.62rem, 2.55vw, 2.65rem);
+  font-weight: 550;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  margin-block: 12px;
+}
+body app-overview .planrow > .actual {
+  min-height: 18.25rem;
+}
+body app-overview .actual .axis {
+  min-height: 40px;
+}
+body app-overview .actual .savedmonth {
+  min-height: 51px;
+}
+body app-overview .coverageSlot {
+  min-height: 2.4rem;
+}
+body app-overview .coverageSlot progress {
+  margin-bottom: 0;
+}
+body app-overview .actual .savedmonth {
+  margin-top: 8px;
+}
+body .historicalBudget {
+  padding: 44px 0;
+  border-block: 1px solid var(--fish-divider);
+  min-height: 18.25rem;
+}
+body .historicalBudget a {
+  margin-top: 22px;
+}
+@media (max-width: 760px) {
+  body app-overview .planrow > .planleft {
+    min-height: 13.5rem;
+  }
+  body app-overview .planrow > .actual {
+    min-height: 16rem;
+  }
+  body app-overview .planrow > .planleft a {
+    width: 100%;
+  }
+  body app-overview .planleft .monthMessage strong {
+    font-size: 2rem;
+  }
+}
+@media (max-width: 370px) {
+  body app-overview .planrow .actual > .axis {
+    min-height: 5rem;
+    align-content: start;
+    gap: 0 8px;
+  }
+  body app-overview .planrow > .actual {
+    min-height: 21.5rem;
+  }
+}
+
+body app-overview .planrow > section,
+body .historicalBudget {
+  box-sizing: border-box;
+}
+body app-overview .coverageSlot {
+  min-height: 2.55rem;
+}
+body app-overview .planrow > .planleft,
+body app-overview .planrow > .actual {
+  min-height: 19rem;
+}
+body app-overview .actual .savedmonth {
+  box-sizing: border-box;
+}
+@media (min-width: 897px) and (max-width: 1140px) {
+  body app-overview .planrow > .actual {
+    min-height: 21rem;
+  }
+  body app-overview .planrow > .actual > .axis:first-child {
+    min-height: 4.55rem;
+    align-content: start;
+    gap: 0 8px;
+  }
+}
+@media (max-width: 760px) {
+  body app-overview .planrow > .planleft {
+    min-height: 14.25rem;
+  }
+  body app-overview .planrow > .actual {
+    min-height: 17rem;
+  }
+}
+@media (max-width: 370px) {
+  body app-overview .planrow > .actual {
+    min-height: 21.5rem;
+  }
+}
+body app-month-picker .monthBar button.pickerTrigger {
+  flex: 0 0 7.75rem;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  body app-month-picker .monthBar button.pickerTrigger {
+    flex-basis: 7rem;
+  }
+}
+@media (max-width: 380px) {
+  body app-month-picker .monthBar button,
+  body app-month-picker .monthBar button.pickerTrigger {
+    font-size: 0.855rem;
+    padding-inline: 3px;
+    gap: 4px;
+  }
+  body app-month-picker .monthBar button.pickerTrigger {
+    flex-basis: 6.15rem;
+  }
+}
+
+body app-monthly-header header:has(.saveunits) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 46px;
+}
+body app-monthly-header .saveunits button {
+  font-size: 1rem;
+  padding-inline: 12px;
+}
+body app-monthly-header .saveunits button:hover:not([aria-pressed='true']) {
+  background: #efeff9;
+}
+body .savingsMonthHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+body .savingsMonthHeading h2 {
+  margin: 0;
+}
+body .savingsMonthHeading.fundMonth {
+  padding: 22px 0;
+  border-block: 1px solid var(--line);
+}
+body .savingsMonthHeading app-month-picker .monthPanel h3 {
+  margin: 0;
+}
+body app-savings-history .periods {
+  display: flex;
+  gap: 0;
+  flex-wrap: nowrap;
+  margin: 0;
+}
+body app-savings-history .periods button:hover {
+  background: #ffffff4a;
+}
+body app-savings-history .monthLabel small {
+  display: block;
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+body app-savings-history .plotArea:not(.dense) button :is(.inflow, .outflow) {
+  width: min(55%, 52px);
+}
+body app-savings-history .chartTop {
+  flex-wrap: wrap;
+  row-gap: 5px;
+}
+body app-savings-history .chartTitle div {
+  font-variant-numeric: tabular-nums;
+}
+body app-savings-history .plotArea.quarters {
+  height: 153px;
+  margin-bottom: 51px;
+}
+body app-savings-history .plotArea:not(.dense) .monthLabel {
+  display: block;
+}
+@media (max-width: 760px) {
+  body .savingsMonthHeading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+  body app-monthly-header .saveunits button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 550px), (min-width: 761px) and (max-width: 910px) {
+  body app-savings-history .plotArea.quarters {
+    height: 132px;
+  }
+}
+@media (max-width: 390px) {
+  body app-savings-history .chartTop {
+    gap: 5px;
+  }
+  body app-savings-history .chartTitle h3 {
+    font-size: 1rem;
+  }
+  body app-savings-history .chartTitle div {
+    font-size: 0.77rem;
+  }
+  body app-savings-history .chartTop .periods button {
+    min-width: 38px;
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 350px) {
+  body app-savings-history .chartTop {
+    display: grid;
+    gap: 6px;
+  }
+  body app-savings-history .chartTop .periods {
+    justify-content: flex-start;
+  }
+  body app-savings-history .chartTop .periods button {
+    min-width: 44px;
+  }
+  body app-savings-history .chartTitle {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: baseline;
+  }
+}
+
+body:where(:has(.signed-in-header)) {
+  overflow-x: clip;
+}

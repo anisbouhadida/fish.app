@@ -1,0 +1,642 @@
+body app-monthly-header header.budgetHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+body .budgetHero {
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  gap: 40px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 36px 0 44px;
+  font-variant-numeric: tabular-nums;
+}
+body .budgetHero :is(h2, h3, p) {
+  margin: 0;
+}
+body .budgetLead h2 {
+  font-size: 1.34rem;
+}
+body .budgetHero h3 {
+  font-size: 1.13rem;
+  letter-spacing: -0.02em;
+}
+body .budgetNumber {
+  margin: 14px 0;
+  font-size: clamp(3rem, 5.35vw, 5rem);
+  line-height: 1.13;
+  letter-spacing: -0.04em;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.budgetNumber span {
+  font-size: 1rem;
+  letter-spacing: 0;
+  font-weight: 650;
+}
+.budgetLead p,
+.targetKey,
+.categoryLine span {
+  color: #494959;
+}
+.budgetNumber.overBudget {
+  color: #982824;
+}
+.budgetActions,
+.budgetLine,
+.categoryLine,
+.budgetHero .targetKey {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.budgetActions {
+  margin-top: 26px;
+  justify-content: flex-start;
+  gap: 22px;
+}
+.budgetActions a {
+  padding-inline: 4px;
+}
+.budgetHero .targetKey {
+  font-size: 0.9rem;
+  gap: 8px;
+}
+.budgetTrack {
+  height: 9px;
+  position: relative;
+  background: #c6c6dc96;
+  margin-top: 10px;
+}
+.budgetTrack i,
+.segments i,
+.splitLabels i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#635abb, #5047af);
+}
+body .budgetStrip {
+  margin-bottom: 26px;
+}
+.categoryList h2 {
+  margin: 0;
+}
+body .categoryList .budgetLine {
+  margin-bottom: 10px;
+}
+.categoryLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 64px minmax(135px, 0.4fr);
+  padding-block: 16px;
+  border-top: 1px solid var(--line);
+  gap: 22px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.categoryLine > div:first-child {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: baseline;
+}
+.categoryLine .budgetTrack {
+  margin: 0;
+  height: 7px;
+}
+.categoryLine .share,
+.categoryLine b {
+  text-align: right;
+}
+.categoryLine span,
+.categoryList .shareBasis {
+  font-size: 0.93rem;
+}
+body .budgetHero.compact {
+  grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+  padding: 30px 0 34px;
+  gap: 28px;
+}
+.compact .budgetNumber {
+  margin-bottom: 0;
+}
+.segments {
+  display: flex;
+  height: 18px;
+  background: repeating-linear-gradient(125deg, #d9d9eb 0px 3px, #eaeaf9 3px 6px);
+  margin-block: 16px;
+}
+.segments i {
+  box-shadow: inset -2px 0 #f6f6ff;
+}
+.segments i:first-child,
+.splitLabels > div:first-child i {
+  background: #1b1b27;
+}
+.segments i:nth-child(2),
+.splitLabels > div:nth-child(2) i {
+  background: #928cd0;
+}
+.splitLabels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.splitLabels span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #414155;
+  font-size: 0.93rem;
+}
+.splitLabels i {
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+.splitLabels b {
+  display: block;
+  letter-spacing: -0.02em;
+  font-size: 1.22rem;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+body form.plan-editor.page-summary {
+  display: block;
+  border: 0;
+}
+body form.plan-editor.page-summary fieldset.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+  gap: 0;
+  padding: 0;
+}
+body form.plan-editor .editor .incomePanel {
+  padding: 22px 30px 20px 0;
+  min-width: 0;
+  border-right: 1px solid var(--line);
+}
+body form.plan-editor .editor .allocation-section {
+  margin: 0;
+  padding: 22px 0 28px 30px;
+  min-width: 0;
+}
+body form.plan-editor :is(.starter, .section-heading) {
+  margin-bottom: 12px;
+}
+body .incomePanel .pay-fields,
+body .incomePanel .plan-options {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+body .incomePanel .plan-options {
+  gap: 0;
+  margin-top: 20px;
+}
+body .incomePanel .plan-options details {
+  border-block-start: 1px solid var(--line);
+}
+body .incomePanel .plan-options details[open] {
+  padding-bottom: 14px;
+}
+body form.plan-editor.page-summary #plan-summary,
+body .actualSave {
+  padding: 14px 0;
+  position: sticky;
+  bottom: 0;
+  top: auto;
+  z-index: 2;
+  border: 0;
+  background: #f7f7fbee;
+  backdrop-filter: blur(18px);
+  margin: 0;
+}
+body form.plan-editor.page-summary #plan-summary {
+  border-top: 1px solid #191921;
+  box-shadow: 0 -15px 24px -22px #15153940;
+}
+body form.plan-editor #plan-summary .summary,
+body .actualSave {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+body form.plan-editor #plan-summary .summary button {
+  width: auto;
+  margin: 0;
+}
+body form.plan-editor #plan-summary .remaining {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-right: auto;
+  flex-wrap: wrap;
+}
+body form.plan-editor #plan-summary .remaining h2 {
+  font-size: 1rem;
+}
+body form.plan-editor #plan-summary .remaining .remainder {
+  font-size: 1.45rem;
+  margin: 0;
+}
+body form.plan-editor #plan-summary .summary > p {
+  margin: 0;
+}
+body app-actuals > section:has(.actualHero) {
+  padding: 0;
+  border: 0;
+}
+body app-actuals .entriesHeading {
+  padding: 26px 0 0;
+}
+body app-actuals .entriesHeading p {
+  margin: 6px 0;
+}
+body app-actuals .scroll caption {
+  padding: 0;
+  height: 0;
+  overflow: hidden;
+}
+body app-actuals .actualSave button {
+  margin: 0;
+}
+body app-actuals .actualSave p {
+  margin: 0;
+}
+@media (max-width: 960px) {
+  body .budgetHero {
+    gap: 26px;
+  }
+  body form.plan-editor .editor .incomePanel {
+    padding-right: 20px;
+  }
+  body form.plan-editor .editor .allocation-section {
+    padding-left: 20px;
+  }
+  body .categoryLine {
+    gap: 14px;
+  }
+}
+@media (max-width: 760px) {
+  body app-monthly-header header.budgetHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  body .budgetHero,
+  body .budgetHero.compact {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding: 22px 0 28px;
+  }
+  body .budgetLead h2 {
+    font-size: 1.12rem;
+  }
+  body .budgetNumber {
+    font-size: clamp(2.25rem, 11vw, 3.2rem);
+    margin-block: 8px;
+  }
+  body .budgetActions {
+    margin-top: 16px;
+    gap: 16px;
+  }
+  body .budgetActions button {
+    flex: 1;
+  }
+  body .budgetHero h3 {
+    font-size: 1.03rem;
+  }
+  body .budgetTrack {
+    height: 8px;
+    margin-top: 8px;
+  }
+  body .splitLabels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  body .splitLabels > div {
+    flex: 1 1 0;
+    min-width: min-content;
+  }
+  body .splitLabels span {
+    font-size: 0.85rem;
+    gap: 6px;
+  }
+  body .splitLabels b {
+    overflow-wrap: break-word;
+    font-size: 1.07rem;
+  }
+  body .segments {
+    margin-block: 12px;
+    height: 14px;
+  }
+  body .categoryList h2 {
+    font-size: 1.19rem;
+  }
+  body .categoryList .budgetLine {
+    gap: 4px;
+  }
+  body .categoryLine {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 9px 16px;
+    padding-block: 12px;
+  }
+  body .categoryLine > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  body .categoryLine .budgetTrack {
+    grid-row: 2;
+    grid-column: 1/-1;
+    height: 5px;
+  }
+  body form.plan-editor.page-summary fieldset.editor {
+    display: block;
+  }
+  body form.plan-editor .editor .incomePanel {
+    padding: 16px 0 12px;
+    border: 0;
+    border-bottom: 1px solid #232334;
+  }
+  body .incomePanel .pay-fields:not(.long-pay) {
+    grid-template-columns: 1fr 1fr;
+  }
+  body .incomePanel .plan-options {
+    margin-top: 16px;
+  }
+  body form.plan-editor .editor .allocation-section {
+    padding: 18px 0;
+  }
+  body form.plan-editor #plan-summary .remaining {
+    display: block;
+    flex: 1;
+    min-width: 90px;
+  }
+  body form.plan-editor #plan-summary .remaining h2 {
+    font-size: 0.86rem;
+  }
+  body form.plan-editor #plan-summary .remaining .remainder {
+    font-size: 1.11rem;
+  }
+  body form.plan-editor #plan-summary .remaining .remainder span {
+    font-size: 0.8rem;
+  }
+  body form.plan-editor #plan-summary .summary,
+  body .actualSave {
+    gap: 8px;
+  }
+  body form.plan-editor #plan-summary .summary button {
+    padding-inline: 10px;
+  }
+  body form.plan-editor.page-summary #plan-summary,
+  body .actualSave {
+    padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  }
+  body app-actuals .entriesHeading {
+    padding-top: 18px;
+  }
+  body app-actuals .entriesHeading p {
+    font-size: 0.94rem;
+  }
+}
+@media (max-width: 360px) {
+  body .budgetActions {
+    gap: 8px;
+  }
+  body .budgetActions button[matbutton='filled'] {
+    padding-inline: 10px;
+  }
+  body .budgetActions a {
+    padding-inline: 2px;
+  }
+  body .incomePanel .pay-fields label {
+    font-size: 0.9rem;
+  }
+  body form.plan-editor #plan-summary .summary button {
+    padding-inline: 6px;
+    font-size: 0.92rem;
+  }
+  body form.plan-editor #plan-summary .summary {
+    gap: 4px;
+  }
+  body .splitLabels > div {
+    flex-basis: 100%;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+  }
+  body .splitLabels b {
+    margin-top: 0;
+  }
+  body .categoryLine {
+    grid-template-columns: 1fr auto auto;
+    column-gap: 10px;
+  }
+  body .categoryLine > div:first-child {
+    display: contents;
+  }
+  body .categoryLine strong {
+    grid-column: 1 / -1;
+  }
+  body .categoryLine .budgetTrack {
+    grid-row: 3;
+  }
+}
+
+@media (max-width: 760px) {
+  body app-monthly-header header.budgetHeader {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}
+body app-actuals .scroll thead th {
+  background: transparent;
+  border-top: 1px solid var(--line);
+}
+body app-actuals .scroll input,
+body form.plan-editor input {
+  scroll-margin-block: 5rem;
+}
+body .budgetHero .targetKey {
+  font-size: 0.93rem;
+}
+body .budgetStrip + div.categoryList .budgetLine h2 {
+  letter-spacing: -0.025em;
+}
+
+body .budgetHero.compact .budgetActions {
+  margin-top: 21px;
+}
+body .budgetHero.actualHero {
+  padding-block: 28px 32px;
+}
+body .actualHero .vsPlan {
+  margin-top: 4px;
+  font-size: 0.94rem;
+}
+body .spendingPlot {
+  min-width: 0;
+  --chart-planned: #292938;
+  --chart-actual: #5047af;
+}
+body .spendingPlot .legend {
+  display: flex;
+  font-size: 0.9rem;
+  gap: 16px;
+  align-items: center;
+}
+body .spendingPlot .legend span::before {
+  height: 10px;
+  width: 10px;
+}
+body .spendingViewport {
+  margin-top: 12px;
+  max-height: 276px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+body .spendingViewport .loadingPlot {
+  height: 237px;
+  display: grid;
+  place-content: center;
+}
+body .budgetActions [role='status'] {
+  font-size: 0.91rem;
+}
+@media (max-width: 900px) {
+  body .budgetHero.compact .budgetActions {
+    gap: 12px;
+  }
+  body .budgetHero.compact .budgetActions button[matbutton='filled'] {
+    padding-inline: 15px;
+  }
+}
+@media (max-width: 760px) {
+  body .budgetHero.compact .budgetActions {
+    margin-top: 14px;
+  }
+  body .budgetHero.actualHero {
+    padding-block: 20px;
+    gap: 14px;
+  }
+  body .spendingPlot .budgetLine {
+    gap: 9px;
+  }
+  body .spendingPlot .legend {
+    font-size: 0.85rem;
+    gap: 12px;
+  }
+  body .spendingViewport {
+    margin-top: 7px;
+  }
+  body .actualHero .vsPlan {
+    font-size: 0.9rem;
+  }
+}
+
+body app-actuals .actualSave:not(:has(> span, > [role])):has(button:disabled) {
+  position: static;
+  box-shadow: none;
+}
+body .budgetActions [role='status'] {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  background: #19191f;
+  color: white;
+  padding: 12px 20px;
+  box-shadow: 0 4px 14px #15152c20;
+  pointer-events: none;
+  animation: planNotice 2.6s forwards;
+}
+@keyframes planNotice {
+  0%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body .budgetActions [role='status'] {
+    animation-timing-function: steps(1, end);
+  }
+}
+
+body .plan-editor :is(input, select):not([type='checkbox']):not([readonly]) {
+  background: #ffffffbb;
+  box-shadow: inset 0 1px 2px #1717530a;
+  border: 1px solid #81818f;
+}
+body .plan-editor :is(input, select):focus-visible {
+  outline: 2px solid var(--fish-focus);
+  outline-offset: 2px;
+}
+body [data-mark] {
+  display: block;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  background: #1b1b27;
+}
+body [data-mark='wants'] {
+  background: #928cd0;
+}
+body [data-mark='savings'] {
+  background: var(--fish-focus);
+}
+body:has(.planSheet[open]) {
+  overflow: hidden;
+}
+body .planSheet form.plan-editor .details-fields:not([hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+body .planSheet .details-fields button {
+  min-height: 44px;
+}
+@media (max-width: 800px) {
+  body form.plan-editor.editView .editor .allocation-section .section-heading {
+    margin-bottom: 5px;
+  }
+  body form.plan-editor.editView .editor .allocation-section .allocation {
+    padding-block: 5px;
+  }
+  body form.plan-editor.editView .editor .allocation-section .row {
+    min-height: 44px;
+  }
+}
+body .planSheet .plan-editor .section-heading {
+  margin-bottom: 0;
+}
+
+body .customForm input {
+  box-sizing: border-box;
+}
+body app-budget-style .targetField input {
+  width: 100%;
+  min-width: 0;
+}
+body app-budget-style .buttons button {
+  font-size: 0.96rem;
+}
+@media (max-width: 420px) {
+  body app-budget-style .buttons button[matbutton='filled']:not(:disabled) {
+    padding-inline: 14px;
+  }
+  body app-budget-style .buttons {
+    justify-content: space-between;
+  }
+}

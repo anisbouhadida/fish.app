@@ -4,21 +4,37 @@
     <section>
       <header>
         <h2>{{ section.title }}</h2>
-        <strong class="subtotal">
-          <span>{{ unit }}</span>
-          @if (section.total !== undefined) {
-            {{ money(section.total, null) }}
-          } @else {
-            <span role="img" aria-label="Unavailable">—</span>
-          }
-        </strong>
+        @if (loading()) {
+          <strong class="subtotal"><app-pending-amount /></strong>
+        } @else {
+          <strong class="subtotal read-result">
+            @if (unavailable()) {
+              <app-unavailable />
+            } @else {
+              <span>{{ unit }}</span>
+              @if (section.total !== undefined) {
+                {{ money(section.total, null) }}
+              } @else {
+                <span role="img" aria-label="Unavailable">—</span>
+              }
+            }
+          </strong>
+        }
       </header>
       @if (section.groups.length) {
         <dl>
           @for (group of section.groups; track group.label) {
             <div>
               <dt>{{ group.label }}</dt>
-              <dd>{{ money(group.amount, unit) }}</dd>
+              <dd>
+                @if (loading()) {
+                  <app-pending-amount />
+                } @else if (unavailable()) {
+                  <app-unavailable />
+                } @else {
+                  <span class="read-result">{{ money(group.amount, unit) }}</span>
+                }
+              </dd>
             </div>
           }
         </dl>

@@ -1,0 +1,10 @@
+<app-account-heading [view]="view" />
+@if (view === 'profile') {
+  <app-profile class="page-summary" (edit)="open($event)" />
+} @else {
+  <app-settings class="page-summary" (edit)="open($event)" (status)="status.set($event)" />
+}
+<p role="status">{{ status() }}</p>
+@if (edit(); as editor) {
+  <app-account-editor [edit]="editor" (done)="finish($event)" />
+}

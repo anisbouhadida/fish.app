@@ -17,7 +17,8 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { displayGoldWeight, parseGoldWeight } from '../shared/gold-weight';
 import { debts } from '../shared/holding-category';
-import { displayMoney, parseAmount } from '../shared/money';
+import { injectMoney } from '../shared/money-display';
+import { parseAmount } from '../shared/money';
 import { netWorth, Valuation } from '../shared/net-worth';
 import { applyDatedDefaults, HoldingRow, today } from './holding-form';
 import { Holding, ReviewItem, ReviewService } from './review-service';
@@ -166,7 +167,7 @@ export class UpdateHolding {
       return { before: 0, after: 0, change: 0n, exceeds: true };
     }
   });
-  protected readonly money = displayMoney;
+  protected readonly money = injectMoney();
 
   constructor() {
     effect(() => {

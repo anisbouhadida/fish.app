@@ -1,44 +1,45 @@
-@if (saved()) {
-  <p appSaveFeedback class="save-status" role="status">Entry saved.</p>
-} @else if (error() && !invalid()) {
-  <p appSaveFeedback role="alert">{{ error() }}</p>
-}
 <app-savings-report
-  #activityReport
+  [hidden]="!!pageRead()"
   [plan]="plan()"
   [month]="plan().month"
-  [detailed]="true"
-  [illustrated]="!destinations.error()"
+  (requestEntry)="openEntry()"
+  (entryChanged)="destinations.reload()"
+  [currency]="unit()"
   [destinations]="options()"
+/>
+<dialog
+  #entryDialog
+  class="savingsDialog recording"
+  [class.transferring]="transfer()"
+  aria-labelledby="entryTitle"
+  aria-describedby="entryMonth"
+  (cancel)="cancelEntry($event)"
 >
-  <section>
-    <h2 #heading tabindex="-1">Record savings activity</h2>
-    @if (destinations.isLoading() || destinations.error()) {
-      <app-silk-state
-        [state]="destinations.isLoading() ? 'loading' : 'error'"
-        [illustrated]="!!destinations.error() || !activityReport.readState()"
-      >
-        <div>
-          @if (destinations.isLoading()) {
-            <strong role="status">Loading savings destinations…</strong>
-          } @else {
-            <p role="alert"><strong>Could not load savings destinations.</strong></p>
-            <button
-              matButton="outlined"
-              type="button"
-              (click)="heading.focus(); destinations.reload()"
-            >
-              Retry destinations
-            </button>
-          }
-        </div>
-      </app-silk-state>
+  <div class="dialogTop">
+    <div>
+      <h2 #heading id="entryTitle" tabindex="-1">Record activity</h2>
+      <p id="entryMonth">{{ plan().month | date: 'MMMM y' }} · {{ unit() }}</p>
+    </div>
+    <button
+      class="dismiss"
+      type="button"
+      aria-label="Close"
+      (click)="cancelEntry()"
+      [disabled]="saving()"
+    >
+      ×
+    </button>
+  </div>
+  <div class="entryBody">
+    @if (destinations.isLoading()) {
+      <p role="status">Loading savings destinations…</p>
+      <app-pending-amount />
+    } @else if (destinations.error()) {
+      <p role="alert"><strong>Could not load savings destinations.</strong></p>
+      <button matButton="outlined" type="button" (click)="heading.focus(); destinations.reload()">
+        Retry destinations
+      </button>
     } @else if (options().length) {
-      <p>
-        Record contributions, withdrawals or interest for {{ plan().month | date: 'MMMM y' }}.
-        Update balances in <a routerLink="/review">Review</a> when moving existing savings between
-        destinations.
-      </p>
       <form
         autocomplete="off"
         [formGroup]="form"
@@ -47,8 +48,50 @@
         [attr.aria-busy]="saving()"
       >
         <fieldset [disabled]="saving() || committed()">
+          <div role="radiogroup" aria-label="Activity" class="choiceGroup kindChoice">
+            @for (kind of kinds; track kind[0]) {
+              <label
+                ><input type="radio" formControlName="kind" name="kind" [value]="kind[0]" /><span>{{
+                  kind[1]
+                }}</span></label
+              >
+            }
+          </div>
+          <label
+            >Amount<span class="amountBox"
+              ><b>{{ unit() }}</b
+              ><input
+                autofocus
+                name="amount"
+                formControlName="amount"
+                inputmode="decimal"
+                required
+                placeholder="0.00"
+                [attr.aria-invalid]="invalid() === 'amount'"
+                [attr.aria-describedby]="invalid() === 'amount' ? 'savings-error' : null" /></span
+          ></label>
+          @if (transfer()) {
+            <label
+              >From
+              <select
+                name="source"
+                formControlName="source"
+                required
+                (change)="sourceChanged()"
+                [attr.aria-invalid]="invalid() === 'source'"
+                [attr.aria-describedby]="invalid() === 'source' ? 'savings-error' : null"
+              >
+                <option value="">Choose an account</option>
+                @for (item of options(); track item.holding_id) {
+                  <option [value]="item.holding_id">
+                    {{ accounts().labels.get(item.holding_id) }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
           <label class="destination"
-            >Destination
+            >{{ transfer() ? 'To' : 'Destination' }}
             <select
               name="destination"
               formControlName="destination"
@@ -56,35 +99,22 @@
               [attr.aria-invalid]="invalid() === 'destination'"
               [attr.aria-describedby]="invalid() === 'destination' ? 'savings-error' : null"
             >
-              <option value="">Choose a holding</option>
+              <option value="">
+                {{ transfer() ? 'Choose another account' : 'Choose a destination' }}
+              </option>
               @for (item of options(); track item.holding_id) {
-                <option [value]="item.holding_id">
-                  {{ item.currency }} · {{ labels().get(item.holding_id) }}
+                <option
+                  [value]="item.holding_id"
+                  [disabled]="transfer() && source()?.holding_id === item.holding_id"
+                >
+                  {{ accounts().labels.get(item.holding_id) }}
                 </option>
               }
             </select>
           </label>
           <label
-            >Activity
-            <select name="kind" formControlName="kind">
-              @for (kind of kinds; track kind[0]) {
-                <option [value]="kind[0]">{{ kind[1] }}</option>
-              }
-            </select>
-          </label>
-          <label
-            >Amount {{ currency() ?? ''
+            >{{ transfer() ? 'Note (optional)' : 'Purpose (optional)'
             }}<input
-              name="amount"
-              formControlName="amount"
-              inputmode="decimal"
-              required
-              placeholder="0.00"
-              [attr.aria-invalid]="invalid() === 'amount'"
-              [attr.aria-describedby]="invalid() === 'amount' ? 'savings-error' : null"
-          /></label>
-          <label
-            >Purpose (optional)<input
               name="purpose"
               formControlName="purpose"
               list="savings-purposes"
@@ -96,31 +126,122 @@
             <option value="Retirement"></option>
           </datalist>
         </fieldset>
-        <p>Activity does not update holding balances.</p>
-        @if (committed()) {
-          <button matButton="filled" type="button" (click)="startEntry()">Start a new entry</button>
-        } @else {
-          <button matButton="filled" type="submit" [disabled]="saving()">
-            {{ saving() ? 'Saving…' : 'Save entry' }}
-          </button>
+        @if (invalid()) {
+          <p id="savings-error" role="alert">{{ error() }}</p>
+        } @else if (error()) {
+          <p appSaveFeedback role="alert">{{ error() }}</p>
         }
+        <div class="entryImpact" aria-live="polite" aria-atomic="true">
+          @if (transfer()) {
+            @if (source(); as account) {
+              <div>
+                <span>{{ accounts().names.get(account.holding_id) }}</span><strong>
+                  @if (amount() > account.amount) {
+                    Exceeds balance
+                  } @else if (amount()) {
+                    <span>{{ money(account.amount, null) }} → </span
+                    >{{ money(account.amount - amount(), null) }}
+                  } @else {
+                    {{ money(account.amount, unit()) }}
+                  }
+                </strong>
+              </div>
+            }
+            @if (destination(); as account) {
+              <div>
+                <span>{{ accounts().names.get(account.holding_id) }}</span><strong>
+                  @if (amount() && source()?.holding_id !== account.holding_id) {
+                    <span>{{ money(account.amount, null) }} → </span
+                    >{{ money(account.amount + amount(), null) }}
+                  } @else {
+                    {{ money(account.amount, unit()) }}
+                  }
+                </strong>
+              </div>
+            }
+            <div><span>Budget and total savings</span><strong>Unchanged</strong></div>
+          } @else {
+            <div>
+              <span>
+                @if (plan().month.slice(0, 7) === thisMonth) {
+                  Destination balance
+                } @else {
+                  Balance on {{ monthEnd() | date: 'd MMM y' : 'UTC' }}
+                }</span
+              ><strong>
+                @if (destination(); as holding) {
+                  @if (amount() && holding.amount + effectAmount() >= 0) {
+                    <span>{{ money(holding.amount, null) }} → </span
+                    >{{ money(holding.amount + effectAmount(), null) }}
+                  } @else if (amount()) {
+                    Exceeds balance
+                  } @else {
+                    {{ money(holding.amount, unit()) }}
+                  }
+                } @else if (amount()) {
+                  {{ money(effectAmount(), unit(), true) }}
+                } @else {
+                  {{ activityKind() === 'withdrawal' ? 'Decreases' : 'Increases' }}
+                }
+              </strong>
+            </div>
+            <div>
+              <span>Budget savings</span
+              ><strong>
+                @if (activityKind() !== 'contribution') {
+                  Unchanged
+                } @else if (!hasBudget()) {
+                  No {{ unit() }} budget
+                } @else {
+                  {{ amount() ? money(amount(), unit(), true) : 'Increases' }}
+                }
+              </strong>
+            </div>
+          }
+        </div>
+        @if (transfer() && options().length < 2) {
+          <p class="entryNote">
+            You need two {{ unit() }} accounts.
+            <a routerLink="/review" [queryParams]="{ currency: unit(), view: 'balances' }"
+              >Manage balances</a
+            >
+          </p>
+        }
+        <div class="entryButtons">
+          <button type="button" matButton (click)="cancelEntry()" [disabled]="saving()">
+            Cancel
+          </button>
+          @if (committed()) {
+            <button matButton="filled" type="button" (click)="startEntry()">
+              Start a new entry
+            </button>
+          } @else {
+            <button
+              matButton="filled"
+              type="submit"
+              [disabled]="transfer() && options().length < 2"
+              [attr.aria-disabled]="saving() || (transfer() && options().length < 2)"
+            >
+              {{ saving() ? 'Saving…' : transfer() ? 'Save transfer' : 'Save entry' }}
+            </button>
+          }
+        </div>
       </form>
     } @else {
-      <app-silk-state state="empty" [illustrated]="!activityReport.readState()">
-        <div>
-          <strong>Where do you save?</strong>
-          <p>
-            Add a bank account, investment, cash or gold holding you had on
-            {{ monthEnd() | date: 'd MMM y' : 'UTC' }}.
-          </p>
-          <a matButton="filled" routerLink="/review" [queryParams]="{ view: 'balances' }"
-            >Manage balances</a
-          >
-        </div>
+      <app-silk-state heading="Where do you keep your savings?">
+        <p>
+          Add a {{ unit() }} bank account, investment, cash or gold holding you had on
+          {{ monthEnd() | date: 'd MMM y' : 'UTC' }}.
+        </p>
+        <a
+          matButton="filled"
+          routerLink="/review"
+          [queryParams]="{ view: 'balances', currency: unit() }"
+          [info]="destinationRequest()"
+          >Add a savings destination</a
+        >
+        <p class="note">New activity will update the balance of the selected account.</p>
       </app-silk-state>
     }
-    @if (invalid()) {
-      <p id="savings-error" role="alert">{{ error() }}</p>
-    }
-  </section>
-</app-savings-report>
+  </div>
+</dialog>

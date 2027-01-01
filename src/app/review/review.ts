@@ -1,10 +1,14 @@
+import { prepareChart } from './chart-loader';
+import { pageRead, resourcePage, type PageRead } from '../shared/page-read';
 import { displayGoldWeight } from '../shared/gold-weight';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
+  type AnimationCallbackEvent,
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -14,7 +18,8 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { displayMoney, formatAmount, type Currency } from '../shared/money';
+import { injectMoney } from '../shared/money-display';
+import { formatAmount, type Currency } from '../shared/money';
 import { amountDue, netWorth, Valuation } from '../shared/net-worth';
 import { HistoryService } from '../dashboard/history-service';
 import { createHolding, HoldingRow, rebuildHolding, reviewItem, today } from './holding-form';
@@ -31,6 +36,8 @@ import { NetWorthDetails } from './net-worth-details';
 import { RelatedBalances, type Member } from './related-balances';
 import type { GroupReceipt } from './balance-group-service';
 import { PageHeading } from '../shared/page-heading';
+import { DataHeading } from '../shared/data-heading';
+import { SavingsDestinationRequest } from '../shared/savings-destination-request';
 import { SilkState } from '../shared/silk-state';
 
 function totals(items: Holding[]) {
@@ -45,11 +52,13 @@ interface Draft {
   row: HoldingRow;
   debt: boolean;
   id: string;
+  savingsMonth?: string;
   trigger?: 'update' | 'correct' | 'close';
 }
 
 @Component({
   imports: [
+    DataHeading,
     PageHeading,
     SilkState,
     NetWorthDetails,
@@ -87,7 +96,12 @@ export class Review {
   protected readonly saved = signal<Holding[]>([]);
   protected readonly draft = signal<Draft | null>(null);
   protected readonly status = signal('');
-  protected readonly savedRow = signal<{ id: string; message: string } | null>(null);
+  protected readonly savedRow = signal<{
+    id: string;
+    message: string;
+    first?: boolean;
+    savingsMonth?: string;
+  } | null>(null);
   protected readonly saveError = signal('');
   protected readonly conflict = signal(false);
   protected readonly cancelPending = signal(false);
@@ -155,25 +169,85 @@ export class Review {
     this.restoreFocus(draft, focus.holding_id, focus.action === 'close');
   }
   protected readonly loading = signal(true);
-  protected readonly loadError = signal('');
+  private readonly loadError = signal(false);
   protected readonly reviewId = signal<string | undefined>(undefined);
   protected readonly description = holdingDescription;
   protected readonly debts = debts;
   protected readonly format = formatAmount;
-  protected readonly money = displayMoney;
+  protected readonly money = injectMoney();
   protected readonly goldWeight = displayGoldWeight;
   protected readonly amountDue = amountDue;
   protected readonly worth = inject(NetWorthData);
   private readonly router = inject(Router);
   protected readonly view = signal<'balances' | 'breakdown' | 'history'>('breakdown');
+  protected readonly subject = computed(() => {
+    if (this.reviewId()) return 'your saved review';
+    if (this.view() === 'history') return 'your net worth history';
+    return this.view() === 'balances' ? 'your balances' : 'your net worth';
+  });
+
+  private readonly historyRead = resourcePage(
+    this.subject,
+    () => this.worth.history.reload(),
+    this.worth.history,
+  );
+  private readonly firstSave = signal<{ currency: Currency; message: string } | null>(null);
+  protected readonly saveConfirmation = computed(() => {
+    const saved = this.firstSave();
+    return saved &&
+      this.currency() === saved.currency &&
+      this.worth.breakdownReady() &&
+      this.worth.latest()?.totals
+      ? saved.message
+      : null;
+  });
+  protected readonly historyOpen = signal(false);
+  protected readonly firstWorth = computed(
+    () => this.worth.breakdownReady() && !this.worth.currencies().length,
+  );
+  protected readonly details = viewChild(NetWorthDetails);
+  private readonly breakdownRead = resourcePage(
+    this.subject,
+    () => this.retryNetWorth(),
+    ...this.worth.reads,
+  );
+  readonly pageRead = computed<PageRead | null>(() => {
+    if (this.worth.separate()) {
+      // An empty first response isn't enough to reveal a dashboard of dashes.
+      if (
+        !this.worth.currencies().length &&
+        this.worth.reads.some((read) => read.status() === 'loading')
+      ) {
+        return { subject: this.subject(), phase: 'loading' };
+      }
+      return this.breakdownRead();
+    }
+    if (this.worth.enabled()) return this.historyRead();
+    return pageRead(this.subject(), this.loading(), this.loadError(), () => void this.load(true));
+  });
+  protected readonly partialFailure = computed(() => {
+    const chart = this.details()?.chartFailure();
+    if (chart === 'retrying' || this.worth.reads.some((read) => read.status() === 'reloading'))
+      return 'retrying';
+    return chart === 'error' || this.worth.reads.some((read) => read.error()) ? 'error' : null;
+  });
+
+  protected retryNetWorth() {
+    if (this.partialFailure() !== 'error') return;
+    for (const read of this.worth.reads) {
+      if (read.error()) read.reload();
+    }
+    this.details()?.retryChart();
+  }
+
   protected readonly currency = computed(() =>
     this.view() === 'balances'
       ? (this.draft()?.row.source?.currency ??
         this.worth.requestedCurrency() ??
-        this.currentTotals()[0]?.currency ??
-        'EUR')
+        this.worth.defaultCurrency(this.currentTotals().map((row) => row.currency)))
       : this.worth.currency(),
   );
+  readonly navigationCurrency = this.currency;
   protected readonly receipt = computed(() => totals(this.saved()));
   protected readonly currentTotals = computed(() => totals(this.positions()));
   // Keep a draft in its original section if another tab closes the holding.
@@ -214,6 +288,11 @@ export class Review {
   );
 
   constructor() {
+    effect((onCleanup) => {
+      if (!this.saveConfirmation()) return;
+      const timer = setTimeout(() => this.firstSave.set(null), 3000);
+      onCleanup(() => clearTimeout(timer));
+    });
     inject(ActivatedRoute)
       .queryParamMap.pipe(takeUntilDestroyed())
       .subscribe((params) => {
@@ -231,7 +310,11 @@ export class Review {
         this.view.set(view);
         this.worth.requestedCurrency.set(currency);
         this.worth.enabled.set(!id && view !== 'balances');
+        this.worth.separate.set(!id && view === 'breakdown');
+        if (!id && view === 'breakdown' && (changed || !this.initialized)) prepareChart();
         if (changed || currencyChanged) {
+          if (changed || currency !== this.firstSave()?.currency) this.firstSave.set(null);
+          this.historyOpen.set(false);
           this.clearDraft();
           this.savedRow.set(null);
           this.status.set('');
@@ -240,8 +323,15 @@ export class Review {
         this.initialized = true;
         if (id || view === 'balances') {
           if (!this.request || changed) void this.load();
+        } else if (changed) {
+          // Ignore late ledger responses after switching to Net worth.
+          this.request++;
         }
       });
+  }
+
+  hasPendingEdits() {
+    return this.saving() || this.relatedBusy() || !!this.draft();
   }
 
   canLeave() {
@@ -259,10 +349,11 @@ export class Review {
     }
   }
 
-  protected async load() {
+  protected async load(retrying = false) {
+    const source = this.router.currentNavigation()?.extras.info;
     const request = ++this.request;
     this.loading.set(true);
-    this.loadError.set('');
+    this.loadError.set(retrying);
     this.saved.set([]);
     this.positions.set([]);
     this.clearDraft();
@@ -276,14 +367,19 @@ export class Review {
         if (!items.length) throw new Error('Review not found.');
         this.saved.set(items);
       } else this.positions.set(items);
+      this.loadError.set(false);
     } catch {
-      if (this.isCurrent(request)) {
-        this.loadError.set(
-          this.reviewId() ? 'Could not load this saved review.' : 'Could not load your balances.',
-        );
-      }
+      if (this.isCurrent(request)) this.loadError.set(true);
     } finally {
       if (this.isCurrent(request)) this.loading.set(false);
+    }
+    if (
+      this.isCurrent(request) &&
+      !this.loadError() &&
+      this.view() === 'balances' &&
+      source instanceof SavingsDestinationRequest
+    ) {
+      await this.add(false, source);
     }
   }
 
@@ -360,12 +456,17 @@ export class Review {
     return row;
   }
 
-  protected async add(debt: boolean) {
-    if (this.draft() || this.loading() || this.saving()) return;
-    if (this.reviewDate() !== today() && !(await this.refreshDay())) return;
+  protected async add(debt: boolean, destination?: SavingsDestinationRequest) {
+    if (this.draft() || this.saving()) return;
+    if (this.firstWorth()) this.reviewDate.set(today());
+    else if (this.loading() || (this.reviewDate() !== today() && !(await this.refreshDay())))
+      return;
     const row = createHolding(debt ? 'long_term_debt' : 'cash', this.reviewDate());
     row.form.controls.currency.setValue(this.currency());
-    this.open(row, debt);
+    if (destination && destination.monthEnd < this.reviewDate()) {
+      row.form.controls.valuationDate.setValue(destination.monthEnd);
+    }
+    this.open(row, debt, undefined, destination?.monthEnd.slice(0, 7));
     this.focusAfterRender('app-new-holding select[name=category]');
   }
 
@@ -398,14 +499,14 @@ export class Review {
     );
   }
 
-  private open(row: HoldingRow, debt: boolean, trigger?: Draft['trigger']) {
+  private open(row: HoldingRow, debt: boolean, trigger?: Draft['trigger'], savingsMonth?: string) {
     this.savedRow.set(null);
     this.status.set('');
     this.saveError.set('');
     this.conflict.set(false);
     this.cancelPending.set(false);
     this.pendingSave.set(null);
-    this.draft.set({ row, debt, id: crypto.randomUUID(), trigger });
+    this.draft.set({ row, debt, id: crypto.randomUUID(), trigger, savingsMonth });
   }
 
   private clearDraft() {
@@ -422,6 +523,43 @@ export class Review {
     return !this.destroyRef.destroyed && request === this.request;
   }
 
+  protected dismissFirstEditor({ target, animationComplete }: AnimationCallbackEvent) {
+    if (
+      !this.firstSave() ||
+      !(target instanceof HTMLElement) ||
+      !window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches
+    ) {
+      animationComplete();
+      return;
+    }
+    // Let the snapshot take its place immediately, even on a fast response.
+    target.inert = true;
+    target.style.position = 'absolute';
+    target.style.insetInline = '0';
+    const fade = target.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 125,
+      easing: getComputedStyle(target).getPropertyValue('--fish-ease-out').trim(),
+      fill: 'forwards',
+    });
+    void fade.finished.then(animationComplete, animationComplete);
+  }
+
+  private showFirstBalance(draft: Draft) {
+    const currency = draft.row.form.controls.currency.value;
+    const name = draft.row.form.controls.name.value.trim();
+    this.firstSave.set({
+      currency,
+      message: name.length <= 18 ? name + ' saved.' : 'Balance saved.',
+    });
+    this.clearDraft();
+    this.saving.set(false);
+    if (currency !== this.currency()) {
+      void this.router.navigate(['/review'], { queryParams: { currency }, replaceUrl: true });
+    }
+    this.history.revision.update((value) => value + 1);
+    this.focusAfterRender('h1');
+  }
+
   protected async cancel() {
     const draft = this.draft();
     if (!draft || this.saving()) return;
@@ -431,6 +569,14 @@ export class Review {
       this.saving.set(true);
       try {
         const outcome = await this.service.cancelHolding(draft.id);
+        if (this.isCurrent(request) && this.firstWorth()) {
+          if (outcome) this.showFirstBalance(draft);
+          else {
+            this.clearDraft();
+            this.restoreFocus(draft);
+          }
+          return;
+        }
         this.history.revision.update((v) => v + 1);
         if (!this.isCurrent(request)) return;
         const date = today();
@@ -498,8 +644,13 @@ export class Review {
     this.saveError.set('');
     let writeConfirmed = false;
     try {
+      const first = !draft.row.source && !this.positions().length;
       const outcome = await this.service.saveHolding(today(), item, draft.id);
       writeConfirmed = true;
+      if (this.isCurrent(request) && this.firstWorth()) {
+        this.showFirstBalance(draft);
+        return;
+      }
       this.history.revision.update((v) => v + 1);
       if (!this.isCurrent(request)) return;
       const date = today();
@@ -528,6 +679,12 @@ export class Review {
       if (!item.is_closure) {
         this.savedRow.set({
           id: outcome.holding_id,
+          savingsMonth: draft.savingsMonth,
+          first:
+            first &&
+            items.length === 1 &&
+            savedCurrency === this.currency() &&
+            outcome.affects_current !== false,
           message: outcome.affects_current === false ? 'Earlier balance saved' : 'Saved',
         });
       }

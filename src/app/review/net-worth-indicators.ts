@@ -10,8 +10,10 @@ import {
   TemplateRef,
   ViewContainerRef,
 } from '@angular/core';
-import { displayMoney, type Currency } from '../shared/money';
+import { injectMoney } from '../shared/money-display';
+import { type Currency } from '../shared/money';
 import type { netWorth } from '../shared/net-worth';
+import { PendingAmount } from '../shared/pending-amount';
 
 type Metric = 'solvency' | 'liquidity';
 
@@ -22,19 +24,20 @@ const popoverPositions: ConnectedPosition[] = [
 
 @Component({
   selector: 'app-net-worth-indicators',
-  imports: [DecimalPipe, PercentPipe],
+  imports: [DecimalPipe, PercentPipe, PendingAmount],
   templateUrl: './net-worth-indicators.html',
   styleUrl: './net-worth-indicators.scss',
 })
 export class NetWorthIndicators {
   readonly totals = input.required<ReturnType<typeof netWorth>>();
+  readonly loading = input(false);
   readonly currency = input.required<Currency>();
   private readonly dialog = inject(Dialog);
   private readonly overlay = inject(Overlay);
   private readonly view = inject(ViewContainerRef);
   private explanation?: DialogRef;
   protected readonly expanded = signal<Metric | null>(null);
-  protected readonly money = displayMoney;
+  protected readonly money = injectMoney();
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.explanation?.close());

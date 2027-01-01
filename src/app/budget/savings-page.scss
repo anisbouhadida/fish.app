@@ -1,0 +1,12 @@
+section {
+  padding-block: var(--space-6);
+  border-top: 1px solid var(--fish-ink);
+  border-bottom: 1px solid var(--fish-divider);
+}
+p {
+  margin: var(--space-6) 0 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+a {
+  margin-top: var(--space-4);
+}

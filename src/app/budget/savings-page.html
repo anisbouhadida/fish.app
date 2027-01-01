@@ -1,0 +1,68 @@
+@if (!pageRead() || pageRead()?.phase === 'loading') {
+  <app-monthly-header
+    animate.leave="leaving-title"
+    page="Savings"
+    [month]="month()"
+    [view]="view()"
+    [saving]="!!editor()?.saving()"
+  >
+    <div role="group" aria-label="Savings currency" class="saveunits">
+      @for (c of preferences.visible(); track c) {
+        <button type="button" [attr.aria-pressed]="unit() === c" (click)="selectCurrency(c)">
+          {{ c }}
+        </button>
+      }
+    </div>
+  </app-monthly-header>
+}
+@if (snapshot(); as plan) {
+  @if (view() === 'emergency') {
+    <div class="savingsMonthHeading fundMonth">
+      <h2>Coverage month</h2>
+      <app-month-picker [selected]="month()" label="Coverage month" />
+    </div>
+    @if (mismatch()) {
+      <section class="historicalBudget">
+        <h2>No {{ unit() }} budget for {{ month() | date: 'MMMM y' }}</h2>
+        <p>
+          This month’s expenses are in {{ plan.currency }}. Switch to {{ plan.currency }} to see
+          emergency fund coverage.
+        </p>
+      </section>
+    } @else if (hasSpending()) {
+      @for (current of [plan]; track current.month) {
+        <app-emergency-fund
+          [plan]="current"
+          (allocate)="planSavings(current)"
+          (reloadPlan)="budget.reload()"
+        />
+      }
+    } @else if (!plan.version && !canStart()) {
+      <section class="historicalBudget">
+        <h2>No budget for {{ month() | date: 'MMMM y' }}</h2>
+        <p>Choose a month with a budget to see your emergency fund coverage.</p>
+      </section>
+    } @else {
+      <section>
+        <app-silk-state heading="How long would your savings last?">
+          Add an expense you’d still pay if your income stopped, such as rent. Then choose which
+          savings you’d use to cover it.
+          <div>
+            <a
+              matButton="filled"
+              routerLink="/budget"
+              [queryParams]="{ month: month() }"
+              info="expense-from-emergency"
+              >Add an expense</a
+            >
+          </div>
+          <p>You can estimate coverage using planned expenses before reporting any spending.</p>
+        </app-silk-state>
+      </section>
+    }
+  } @else {
+    @for (entryPlan of [plan]; track entryPlan.month + unit()) {
+      <app-savings [unit]="unit()" [plan]="entryPlan" />
+    }
+  }
+}

@@ -1,8 +1,20 @@
 @let amount = actual();
 @let target = planned();
 @let bar = progress();
-@if (amount !== null) {
+@if (actualState() === 'loading') {
   <div class="comparison">
+    @if (kind() === 'savings' && planState() !== 'loading') {
+      <span role="status">Loading savings…</span>
+    } @else {
+      <strong><app-pending-amount /></strong>
+    }
+  </div>
+} @else if (actualState() === 'unavailable') {
+  <div class="comparison">
+    <strong><app-unavailable /></strong>
+  </div>
+} @else if (amount !== null) {
+  <div class="comparison read-result">
     <strong
       ><small>{{ currency() }}</small> {{ money(amount, null) }}</strong
     >
@@ -12,6 +24,7 @@
   </div>
   @if (bar) {
     <progress
+      class="read-result"
       [value]="bar.value"
       [max]="bar.max"
       [attr.aria-label]="currency() + ' ' + caption()"
@@ -23,6 +36,15 @@
 } @else {
   <span>{{ currency() }} · No contributions or withdrawals.</span>
 }
-@if (target !== null) {
+@if (actualState() === 'unavailable' || planState() === 'unavailable') {
+  <div class="unavailable-track" aria-hidden="true"></div>
+} @else if (actualState() || planState()) {
+  <div class="pending-track" aria-hidden="true"></div>
+}
+@if (planState() === 'loading') {
+  <p><app-pending-amount /></p>
+} @else if (planState() === 'unavailable') {
+  <p>{{ caption() }} <app-unavailable /></p>
+} @else if (target !== null) {
   <p>{{ caption() }} · {{ money(target, currency()) }}</p>
 }

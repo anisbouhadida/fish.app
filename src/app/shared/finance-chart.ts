@@ -13,7 +13,8 @@ import { BarChart, LineChart } from 'echarts/charts';
 import type { ComparisonLine } from './budget-comparison';
 import { AriaComponent, GridComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
-import { displayMoney, type Currency } from './money';
+import { injectMoney } from './money-display';
+import { type Currency } from './money';
 import type { HistoryPoint } from './review-comparison';
 
 use([BarChart, LineChart, GridComponent, TooltipComponent, AriaComponent, CanvasRenderer]);
@@ -22,7 +23,7 @@ use([BarChart, LineChart, GridComponent, TooltipComponent, AriaComponent, Canvas
   selector: 'app-finance-chart',
   template: '',
   host: {
-    '[style.height.px]': 'bars() ? 60 + (bars()?.length ?? 0) * 56 : null',
+    '[style.height.px]': 'bars() ? 42 + (bars()?.length ?? 0) * 39 : null',
     '[attr.tabindex]': 'inspectable() ? 0 : null',
     '[attr.role]': 'inspectable() ? "slider" : null',
     '[attr.aria-label]': 'inspectable() ? "Net worth over time" : null',
@@ -34,9 +35,11 @@ use([BarChart, LineChart, GridComponent, TooltipComponent, AriaComponent, Canvas
     '(focus)': 'showPoint()',
     '(blur)': 'hidePoint()',
   },
-  styles: ':host {display:block; height:15rem; min-width:0;}',
+  styles: ':host {display:block; height:var(--finance-chart-height,15rem); min-width:0;}',
 })
 export class FinanceChart {
+  private readonly money = injectMoney();
+  readonly onRenderFailure = input<() => void>();
   readonly points = input<HistoryPoint[]>([]);
   readonly bars = input<ComparisonLine[] | null>(null);
   readonly currency = input.required<Currency>();
@@ -54,7 +57,7 @@ export class FinanceChart {
     return (
       date +
       ' · ' +
-      (point.totals ? displayMoney(point.totals.net, this.currency()) : 'No recorded value')
+      (point.totals ? this.money(point.totals.net, this.currency()) : 'No recorded value')
     );
   }
 
@@ -92,162 +95,189 @@ export class FinanceChart {
 
   constructor() {
     afterRenderEffect(() => {
-      if (!this.chart) {
-        this.chart = init(this.element);
-        this.observer = new ResizeObserver(() => this.chart?.resize());
-        this.observer.observe(this.element);
+      try {
+        this.render();
+      } catch (error) {
+        const fallback = this.onRenderFailure();
+        if (!fallback) throw error;
+        fallback();
       }
-      const styles = getComputedStyle(this.element);
-      const muted = styles.getPropertyValue('--fish-muted').trim();
-      const divider = styles.getPropertyValue('--fish-divider').trim();
-      const field = styles.getPropertyValue('--fish-field').trim();
-      const planned = styles.getPropertyValue('--chart-planned').trim();
-      const actual = styles.getPropertyValue('--chart-actual').trim();
-      const trend = styles.getPropertyValue('--chart-trend').trim();
-      const currency = this.currency();
-      const bars = this.bars();
-      if (bars) {
-        this.chart.setOption(
-          {
-            animation: false,
-            aria: {
-              enabled: true,
-              label: {
-                description:
-                  'Planned and reported amounts in ' +
-                  currency +
-                  '. The comparison table includes all amounts.',
-              },
-            },
-            grid: { left: 4, right: 12, top: 10, bottom: 12, containLabel: true },
-            xAxis: {
-              type: 'value',
-              minInterval: 1,
-              splitNumber: 3,
-              axisLine: { lineStyle: { color: muted } },
-              splitLine: { lineStyle: { color: divider } },
-              axisLabel: {
-                hideOverlap: true,
-                color: muted,
-                formatter: (value: number) => displayMoney(Math.round(value), null),
-              },
-            },
-            yAxis: {
-              type: 'category',
-              inverse: true,
-              axisLine: { lineStyle: { color: muted } },
-              data: bars.map((row) => row.category),
-              axisLabel: { width: 95, overflow: 'truncate', interval: 0, color: muted },
-            },
-            tooltip: {
-              trigger: 'item',
-              renderMode: 'richText',
-              confine: true,
-              formatter: ({
-                dataIndex,
-                seriesIndex,
-              }: {
-                dataIndex: number;
-                seriesIndex: number;
-              }) => {
-                const row = bars[dataIndex];
-                const value = seriesIndex === 0 ? row.planned : row.actual;
-                return value === null
-                  ? ''
-                  : (seriesIndex === 0 ? 'Planned ' : 'Actual ') + displayMoney(value, currency);
-              },
-            },
-            series: [
-              {
-                name: 'Planned',
-                type: 'bar',
-                data: bars.map((row) => row.planned),
-                itemStyle: {
-                  color: planned,
-                  decal: {
-                    symbol: 'rect',
-                    dashArrayX: [1, 0],
-                    dashArrayY: [3, 3],
-                    rotation: -Math.PI / 4,
-                    color: '#ffffff80',
-                  },
-                },
-                barMaxWidth: 15,
-              },
-              {
-                name: 'Actual',
-                type: 'bar',
-                data: bars.map((row) => row.actual),
-                label: {
-                  show: true,
-                  position: 'right',
-                  color: actual,
-                  formatter: ({ dataIndex }: { dataIndex: number }) =>
-                    bars[dataIndex].actual === 0 ? '0.00' : '',
-                },
-                itemStyle: { color: actual },
-                barMaxWidth: 15,
-              },
-            ],
-          },
-          true,
-        );
-        return;
-      }
-      const points = this.points();
-      const data = points.map((point) => [
-        Date.parse(point.snapshot.date),
-        point.totals?.net ?? null,
-      ]);
-      const singleDate = data[0]?.[0] === data.at(-1)?.[0];
-      this.chart.setOption({
-        animation: false,
-        useUTC: true,
-        aria: { enabled: false },
-        grid: { left: 8, right: 14, top: 16, bottom: 12, containLabel: true },
-        tooltip: {
-          trigger: 'item',
-          renderMode: 'richText',
-          confine: true,
-          formatter: ({ dataIndex }: { dataIndex: number }) => this.pointLabel(dataIndex),
-        },
-        xAxis: {
-          type: 'time',
-          splitNumber: 4,
-          axisTick: { show: false },
-          axisLine: { onZero: false, lineStyle: { color: divider } },
-          axisLabel: { show: !singleDate, hideOverlap: true, color: muted },
-        },
-        yAxis: {
-          type: 'value',
-          scale: true,
-          minInterval: 1,
-          splitNumber: 4,
-          axisLabel: {
-            color: muted,
-            formatter: (value: number) => displayMoney(Math.round(value), null),
-          },
-          splitLine: { lineStyle: { color: divider, type: 'dashed' } },
-        },
-        series: [
-          {
-            name: `Net worth · ${currency}`,
-            type: 'line',
-            data,
-            symbol: 'circle',
-            symbolSize: 9,
-            showAllSymbol: true,
-            connectNulls: false,
-            itemStyle: { color: trend, borderWidth: 2, borderColor: field },
-            lineStyle: { width: 3, color: trend },
-            areaStyle: { opacity: 0.07, color: trend },
-          },
-        ],
-      });
     });
     inject(DestroyRef).onDestroy(() => {
       this.observer?.disconnect();
       this.chart?.dispose();
+    });
+  }
+
+  private render() {
+    if (!this.chart) {
+      this.chart = init(this.element);
+      this.observer = new ResizeObserver(() => this.chart?.resize());
+      this.observer.observe(this.element);
+    }
+    const styles = getComputedStyle(this.element);
+    const muted = styles.getPropertyValue('--fish-muted').trim();
+    const divider = styles.getPropertyValue('--fish-divider').trim();
+    const field = styles.getPropertyValue('--fish-field').trim();
+    const planned = styles.getPropertyValue('--chart-planned').trim();
+    const actual = styles.getPropertyValue('--chart-actual').trim();
+    const trend = styles.getPropertyValue('--chart-trend').trim();
+    const currency = this.currency();
+    const bars = this.bars();
+    if (bars) {
+      this.chart.setOption(
+        {
+          animation: false,
+          aria: {
+            enabled: true,
+            label: {
+              description:
+                'Planned and reported amounts in ' +
+                currency +
+                '. The comparison table includes all amounts.',
+            },
+          },
+          grid: { left: 4, right: 12, top: 6, bottom: 8, containLabel: true },
+          xAxis: {
+            type: 'value',
+            minInterval: 1,
+            splitNumber: 4,
+            axisLine: { lineStyle: { color: muted } },
+            splitLine: { lineStyle: { color: divider, type: 'dashed' } },
+            axisLabel: {
+              hideOverlap: true,
+              color: muted,
+              formatter: (value: number) => this.money(Math.round(value), null),
+            },
+          },
+          yAxis: {
+            type: 'category',
+            inverse: true,
+            axisTick: { show: false },
+            axisLine: { lineStyle: { color: muted } },
+            data: bars.map((row) => row.category),
+            axisLabel: { width: 95, fontSize: 13, overflow: 'truncate', interval: 0, color: muted },
+          },
+          tooltip: {
+            trigger: 'item',
+            renderMode: 'richText',
+            confine: true,
+            formatter: ({ dataIndex, seriesIndex }: { dataIndex: number; seriesIndex: number }) => {
+              const row = bars[dataIndex];
+              const value = seriesIndex === 0 ? row.planned : row.actual;
+              return value === null
+                ? ''
+                : (seriesIndex === 0 ? 'Planned ' : 'Actual ') + this.money(value, currency);
+            },
+          },
+          series: [
+            {
+              name: 'Planned',
+              type: 'bar',
+              data: bars.map((row) => row.planned),
+              itemStyle: {
+                color: planned,
+                decal: {
+                  symbol: 'rect',
+                  dashArrayX: [1, 0],
+                  dashArrayY: [3, 3],
+                  rotation: -Math.PI / 4,
+                  color: '#ffffff80',
+                },
+              },
+              barMaxWidth: 11,
+            },
+            {
+              name: 'Actual',
+              type: 'bar',
+              data: bars.map((row) => row.actual),
+              label: {
+                show: true,
+                position: 'right',
+                color: actual,
+                formatter: ({ dataIndex }: { dataIndex: number }) =>
+                  bars[dataIndex].actual === 0 ? '0.00' : '',
+              },
+              itemStyle: { color: actual },
+              barMaxWidth: 11,
+            },
+          ],
+        },
+        true,
+      );
+      return;
+    }
+    const points = this.points();
+    const data = points.map((point) => [
+      Date.parse(point.snapshot.date),
+      point.totals?.net ?? null,
+    ]);
+    const singleDate = data[0]?.[0] === data.at(-1)?.[0];
+    const sameYear =
+      points[0]?.snapshot.date.slice(0, 4) === points.at(-1)?.snapshot.date.slice(0, 4);
+    const dateFormat = sameYear ? 'd MMM' : 'd MMM yy';
+    this.chart.setOption({
+      animation: false,
+      useUTC: true,
+      aria: { enabled: false },
+      grid: { left: 8, right: 14, top: 16, bottom: 12, containLabel: true },
+      tooltip: {
+        trigger: 'item',
+        renderMode: 'richText',
+        confine: true,
+        formatter: ({ dataIndex }: { dataIndex: number }) => this.pointLabel(dataIndex),
+      },
+      xAxis: {
+        type: 'time',
+        splitNumber: 4,
+        axisTick: { show: false },
+        axisLine: { onZero: false, lineStyle: { color: divider } },
+        axisLabel: {
+          show: !singleDate,
+          hideOverlap: true,
+          color: muted,
+          formatter: (date: number) => formatDate(date, dateFormat, 'en', 'UTC'),
+        },
+      },
+      yAxis: {
+        type: 'value',
+        scale: true,
+        minInterval: 1,
+        splitNumber: 4,
+        axisLabel: {
+          color: muted,
+          formatter: (value: number) => this.money(Math.round(value), null),
+        },
+        splitLine: { lineStyle: { color: divider, type: 'dashed' } },
+      },
+      series: [
+        {
+          name: `Net worth · ${currency}`,
+          type: 'line',
+          data,
+          symbol: 'circle',
+          symbolSize: (_v: unknown, p: { dataIndex: number }) =>
+            p.dataIndex === data.length - 1 ? 11 : 5,
+          showAllSymbol: true,
+          connectNulls: false,
+          itemStyle: { color: trend, borderWidth: 2, borderColor: field },
+          lineStyle: { width: 3, color: trend },
+          areaStyle: {
+            opacity: 1,
+            color: {
+              type: 'linear',
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: 'rgba(90,86,175,.23)' },
+                { offset: 1, color: 'rgba(110,107,191,.01)' },
+              ],
+            },
+          },
+        },
+      ],
     });
   }
 }

@@ -1,0 +1,81 @@
+@use 'sign-in/public-matte' as *;
+
+.route-preview {
+  position: relative;
+  z-index: 1;
+}
+
+.unavailable .route-content {
+  position: absolute;
+  inset-inline: var(--space-4);
+  inset-block-start: var(--space-8);
+  @media (max-width: 43rem) {
+    inset-block-start: var(--space-4);
+  }
+  pointer-events: none;
+}
+.route-content.covered {
+  display: none;
+}
+
+.public-handoff {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 100svh;
+  position: relative;
+
+  main {
+    align-self: center;
+    text-align: center;
+  }
+
+  @media (max-width: 52rem), (max-aspect-ratio: 4/3) {
+    display: block;
+  }
+}
+
+.public-brand {
+  position: absolute;
+  inset-inline-start: 3.5vw;
+  inset-block-start: 2.25vh;
+  min-height: 4.5rem;
+  display: flex;
+  align-items: center;
+
+  @media (max-width: 52rem), (max-aspect-ratio: 4/3) {
+    inset-inline-start: var(--space-6);
+    inset-block-start: 0;
+  }
+
+  @media (max-width: 52rem) and (max-height: 44rem) {
+    inset-inline-start: var(--space-4);
+    min-height: 3rem;
+  }
+}
+
+.public-matte {
+  @include public-matte;
+}
+
+.session-actions {
+  border-top: 1px solid var(--fish-divider);
+  [role='alert'] {
+    padding: 1rem 1.25rem 0;
+  }
+  button.logout[type] {
+    display: flex;
+    width: 100%;
+    gap: 0.875rem;
+    align-items: center;
+    border: 0;
+    padding: 0.875rem 1.25rem;
+    font-weight: 600;
+    line-height: 1.25;
+    outline-offset: -4px;
+    @media (hover: hover) {
+      &:hover {
+        background: var(--fish-selection);
+      }
+    }
+  }
+}

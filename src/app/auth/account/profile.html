@@ -1,0 +1,34 @@
+@let user = account.user();
+<figure>
+  <app-portrait />
+  <figcaption>
+    <button type="button" matButton (click)="edit.emit('portrait')">
+      <app-account-icon name="camera" /> Change portrait
+    </button>
+  </figcaption>
+</figure>
+<section aria-labelledby="account-name">
+  <div class="name">
+    <h2 id="account-name">{{ account.name() }}</h2>
+    <button type="button" matButton (click)="edit.emit('name')">
+      <app-account-icon name="edit" /> Edit name
+    </button>
+  </div>
+  <div class="row">
+    <div>
+      Sign-in email<strong>{{ user?.email }}</strong>
+    </div>
+    @if (user?.email_confirmed_at) {
+      <span><app-account-icon name="check" /> Verified</span>
+    }
+  </div>
+  <div class="row">
+    <div>
+      Member since<strong>{{ user?.created_at | date: 'd MMMM y' }}</strong>
+    </div>
+  </div>
+  <div class="row">
+    <div>Password<strong aria-hidden="true" class="dots">••••••••</strong></div>
+    <button matButton type="button" (click)="edit.emit('password')">Change password</button>
+  </div>
+</section>

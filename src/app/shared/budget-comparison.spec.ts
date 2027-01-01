@@ -5,6 +5,11 @@ const lines = [
   { id: 'bus', category: 'Travel', planned: 5000, actual: null },
 ];
 
+it('uses singular coverage for one expense and counts a reported zero', () => {
+  expect(compareBudget([lines[1]]).coverage).toBe('1 category left to enter');
+  expect(compareBudget([{ ...lines[1], actual: 0 }]).coverage).toBe('1 category entered');
+});
+
 it('compares only reported rows, preserving gaps and overages', () => {
   const result = compareBudget(lines);
   expect(result).toMatchObject({

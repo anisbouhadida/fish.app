@@ -1,14 +1,40 @@
-import { Routes } from '@angular/router';
+import { loadSignIn } from './auth/load-sign-in';
+import { inject } from '@angular/core';
+import { CanDeactivateFn, CanMatchFn, Router, Routes } from '@angular/router';
+import type { Account } from './auth/account/account';
 import type { Budget } from './budget/budget';
+import type { SavingsPage } from './budget/savings-page';
 import type { Review } from './review/review';
 import { authGuard, signedOutGuard } from './auth/auth-guard';
+
+const redirectSavingsBookmarks: CanMatchFn = (_route, _segments, { queryParamMap }) => {
+  const view = queryParamMap.get('view');
+  if (view !== 'savings' && view !== 'emergency') return true;
+  return inject(Router).createUrlTree(['/savings'], {
+    queryParams: { month: queryParamMap.get('month'), view: view === 'emergency' ? view : null },
+  });
+};
+
+const canLeaveMonth: CanDeactivateFn<Budget | SavingsPage | null> = (
+  component,
+  current,
+  _state,
+  next,
+) => {
+  if (!component || next.url === '/sign-in') return true;
+  let target = next.root;
+  while (target.firstChild) target = target.firstChild;
+  return component.canLeave(
+    target.routeConfig === current.routeConfig ? target.queryParamMap : null,
+  );
+};
 
 export const routes: Routes = [
   {
     path: 'sign-in',
     title: 'Sign in · Fish.app',
     canActivate: [signedOutGuard],
-    loadComponent: () => import('./auth/sign-in/sign-in').then((module) => module.SignIn),
+    loadComponent: loadSignIn,
   },
   {
     path: '',
@@ -25,6 +51,32 @@ export const routes: Routes = [
             path: '',
             title: 'Overview · Fish.app',
             component: (await import('./dashboard/overview/overview')).Overview,
+          },
+        ],
+      },
+      {
+        path: 'profile',
+        loadChildren: async (): Promise<Routes> => [
+          {
+            path: '',
+            title: 'Profile · Fish.app',
+            component: (await import('./auth/account/account')).Account,
+            data: { view: 'profile' },
+          },
+        ],
+      },
+      {
+        path: 'settings',
+        loadChildren: async (): Promise<Routes> => [
+          {
+            path: '',
+            title: 'Settings · Fish.app',
+            component: (await import('./auth/account/account')).Account,
+            data: { view: 'settings' },
+            canDeactivate: [
+              (component: Account | null, _route, _state, next) =>
+                next.url === '/sign-in' || !component || component.canLeave(),
+            ],
           },
         ],
       },
@@ -55,33 +107,32 @@ export const routes: Routes = [
       },
       {
         path: 'budget',
+        canMatch: [redirectSavingsBookmarks],
         loadChildren: async (): Promise<Routes> => [
           {
             path: '',
-            title: (route) => {
-              switch (route.queryParamMap.get('view')) {
-                case 'actuals':
-                  return 'Actuals · Fish.app';
-                case 'savings':
-                  return 'Savings · Fish.app';
-                case 'emergency':
-                  return 'Emergency fund · Fish.app';
-                default:
-                  return 'Monthly plan · Fish.app';
-              }
-            },
+            title: (route) =>
+              route.queryParamMap.get('view') === 'actuals'
+                ? 'Actuals · Fish.app'
+                : 'Monthly plan · Fish.app',
             component: (await import('./budget/budget')).Budget,
             runGuardsAndResolvers: 'paramsOrQueryParamsChange',
-            canDeactivate: [
-              (component: Budget | null, current, _state, next) => {
-                if (!component || next.url === '/sign-in') return true;
-                let target = next.root;
-                while (target.firstChild) target = target.firstChild;
-                return component.canLeave(
-                  target.routeConfig === current.routeConfig ? target.queryParamMap : null,
-                );
-              },
-            ],
+            canDeactivate: [canLeaveMonth],
+          },
+        ],
+      },
+      {
+        path: 'savings',
+        loadChildren: async (): Promise<Routes> => [
+          {
+            path: '',
+            title: (route) =>
+              route.queryParamMap.get('view') === 'emergency'
+                ? 'Emergency fund · Fish.app'
+                : 'Savings · Fish.app',
+            component: (await import('./budget/savings-page')).SavingsPage,
+            runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+            canDeactivate: [canLeaveMonth],
           },
         ],
       },

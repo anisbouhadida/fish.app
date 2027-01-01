@@ -6,10 +6,18 @@ import { BudgetConflict, BudgetService } from './budget-service';
 describe('BudgetService', () => {
   const rpc = vi.fn();
   beforeEach(() => {
+    vi.setSystemTime(new Date(2026, 0, 15));
     rpc.mockReset();
     TestBed.configureTestingModule({
       providers: [BudgetService, { provide: SupabaseClient, useValue: { client: { rpc } } }],
     });
+  });
+  afterEach(() => vi.useRealTimers());
+  it('refuses to create plans for past months', async () => {
+    await expect(TestBed.inject(BudgetService).save(blankPlan('2025-12-01'))).rejects.toThrow(
+      'past month',
+    );
+    expect(rpc).not.toHaveBeenCalled();
   });
   it('distinguishes an empty month and a failed read', async () => {
     const service = TestBed.inject(BudgetService);

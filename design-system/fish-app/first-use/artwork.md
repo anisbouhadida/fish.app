@@ -2,7 +2,7 @@
 
 [Compare Silk in motion](index.html) · [Placement and use](DESIGN.md) · [Approved sign-in image](../../../public/waterline.jpg)
 
-The active preview uses only [Still](silk-still.webp), [Dive](silk-dive.webp) and [Turn](silk-turn.webp). Fish.app uses Silk B. Still indicates an empty state, Turn indicates a wait and Dive indicates a failed read. Rise suggested progress and added a second meaning for empty. Rise, Ink and the original sketches remain here as process documentation. The archived [Waterline board](waterline.png) shows that earlier exploration.
+Fish.app uses [Still](silk-still.webp) for an empty state and [Dive](silk-dive.webp) for a failed read. The [Turn](silk-turn.webp) loading illustration remains in the original study. The [current loading design](../../../DESIGN.md#silk-b-for-application-states) uses the page itself. Rise, Ink and the original sketches remain here as process documentation. The archived [Waterline board](waterline.png) shows that earlier exploration.
 
 The approved Waterline photograph anchors both series. The sign-in page keeps its original photograph. The study uses transparent illustrations on the existing page ground. The caption, controls, error text and loading rings are separate HTML and CSS.
 

@@ -1,0 +1,4 @@
+@use 'brand-layout';
+:host {
+  @include brand-layout.brand;
+}

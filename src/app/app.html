@@ -1,16 +1,36 @@
-@if (routeReady()) {
+@if (routeReady() && !openingWorkspace()) {
   <a class="skip-link" href="#main-content" (click)="skipToContent($event)">Skip to content</a>
-} @else {
-  <main class="app-shell startup">
-    <h1>Fish.app</h1>
-    <app-silk-state [state]="startupError() ? 'error' : 'loading'">
-      @if (startupError()) {
-        <p role="alert">Could not load your workspace.</p>
-        <button type="button" (click)="reload()">Try again</button>
-      } @else {
-        <strong role="status">Loading workspace…</strong>
-      }
-    </app-silk-state>
+} @else if (startupError()) {
+  <main class="app-shell">
+    <app-load-error subject="your workspace" (retry)="reload()" />
   </main>
 }
-<router-outlet />
+<div [hidden]="openingWorkspace()">
+  <router-outlet />
+</div>
+@if (showEntry()) {
+  <div class="entry-shell" inert aria-hidden="true">
+    <div class="app-header">
+      <div class="app-shell signed-in-header">
+        <app-brand />
+        <nav>
+          <a [class.active]="entrySection() === ''">Overview</a>
+          <a [class.active]="entrySection() === 'review'">Net worth</a>
+          <a [class.active]="entryPage().title === 'Monthly budget'">Budget</a>
+          <a [class.active]="entryPage().title === 'Savings'">Savings</a>
+        </nav>
+        <div class="sign-out"><span class="account-placeholder"></span></div>
+      </div>
+    </div>
+    <div class="app-shell entry-title">
+      <app-loading-heading [page]="entryPage()" />
+      <div class="waterline" [style.--read-age]="previewAge() + 'ms'"></div>
+      @defer (on immediate) {
+        <app-read-reservation [page]="entryPage()" [startedAt]="started()" />
+      }
+    </div>
+  </div>
+  <div role="main">
+    <span class="sr-status" role="status">Loading {{ entrySubject() }}…</span>
+  </div>
+}

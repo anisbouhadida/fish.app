@@ -131,8 +131,8 @@ begin
         or (holding.category in ('current_debt','credit','long_term_debt') and item.amount<>0)
         or exists (select 1 from finance.balance_entries e where e.holding_id=holding.id and e.effective_date>item.valuation_date)
       then raise exception 'Invalid closure'; end if;
-      if exists (select 1 from finance.savings_entries se where se.owner_id=auth.uid()
-        and se.holding_id=holding.id and se.month>=date_trunc('month',item.valuation_date::timestamp)::date)
+      if exists (select 1 from finance.active_savings se where se.owner_id=auth.uid()
+        and holding.id in (se.holding_id,se.source_id) and se.month>=date_trunc('month',item.valuation_date::timestamp)::date)
       then raise exception 'Closure conflicts with savings activity'; end if;
     elsif dated_entry.id is not null and dated_entry.amount=item.amount
       and dated_entry.due is not distinct from item.due and not coalesce(item.confirmed_unchanged,false)

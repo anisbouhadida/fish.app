@@ -1,0 +1,17 @@
+@mixin public-matte {
+  background: #d9d9fb;
+
+  @media (max-width: 52rem), (max-aspect-ratio: 4/3) {
+    height: min(39svh, 82vw);
+  }
+  @media (max-width: 52rem) and (max-height: 44rem) {
+    height: 30svh;
+  }
+  @media (max-width: 52rem) and (max-height: 32rem) {
+    height: 4.5rem;
+    background: var(--fish-selection);
+  }
+  @media (forced-colors: active) {
+    background: Canvas;
+  }
+}

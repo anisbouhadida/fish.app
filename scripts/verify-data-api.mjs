@@ -133,6 +133,8 @@ try {
     get_budget: { p_month: month },
     savings_destinations: { p_month: month },
     savings_activity: { p_month: month },
+    savings_accounts: { p_month: month, p_today: month },
+    savings_ledger: {},
     expense_history: { p_month: '2026-03-01' },
     get_emergency_fund: { p_currency: 'EUR', p_month: month },
   };
@@ -153,7 +155,15 @@ try {
       })),
     },
   };
+  const contribution = {
+    p_request_id: uuid(),
+    p_id: uuid(),
+    p_version: 0,
+    p_today: month,
+    p_entry: { month, holding_id: id, currency: 'EUR', kind: 'contribution', amount: 2500 },
+  };
   const writes = {
+    change_savings_entry: contribution,
     save_balance_group: groupArgs,
     cancel_balance_group_save: { p_request_id: groupId },
     get_balance_group: { p_group_id: groupId },
@@ -188,7 +198,7 @@ try {
     const rows = await rpc(owner, name, args);
     assert.equal(
       rows.length,
-      ['savings_destinations', 'holding_positions'].includes(name) ? 2 : 1,
+      ['savings_destinations', 'savings_accounts', 'holding_positions'].includes(name) ? 2 : 1,
       name,
     );
     const foreign = await rpc(other, name, args);
@@ -446,6 +456,35 @@ try {
     .reduce((sum, row) => sum + row.amount, 0);
   assert.equal(finalDzd, before + (group.error ? 100 : 1100));
 
+  const change = (args) => rpc(owner, 'change_savings_entry', args);
+  const snapshot = async () =>
+    (await rpc(owner, 'savings_accounts', reads.savings_accounts))
+      .filter((row) => [id, bankOutcome.holding_id].includes(row.holding_id))
+      .sort((a, b) => a.holding_id.localeCompare(b.holding_id));
+  const baseline = await snapshot();
+  const preview = await change({ ...contribution, p_preview: true });
+  assert.deepEqual(await snapshot(), baseline);
+  assert.deepEqual(await change(contribution), preview);
+  assert.deepEqual(await change(contribution), preview);
+  assert.equal(preview.budgets[0].after - preview.budgets[0].before, 2500);
+  assert.equal(preview.balances[0].after - preview.balances[0].before, 2500);
+  const transfer = {
+    ...contribution,
+    p_request_id: uuid(),
+    p_version: 1,
+    p_entry: { ...contribution.p_entry, kind: 'transfer', source_id: bankOutcome.holding_id },
+  };
+  assert.ok((await other.rpc('change_savings_entry', transfer)).error);
+  const updated = await change(transfer);
+  assert.equal(updated.budgets[0].after, preview.budgets[0].before);
+  const moved = await snapshot();
+  assert.equal(moved.length, 2);
+  for (const [index, account] of moved.entries())
+    assert.equal(account.amount - baseline[index].amount, account.holding_id === id ? 2500 : -2500);
+  assert.ok((await owner.rpc('change_savings_entry', { ...transfer, p_request_id: uuid() })).error);
+  await change({ ...transfer, p_request_id: uuid(), p_version: 2, p_entry: {} });
+  assert.deepEqual(await snapshot(), baseline);
+  assert.ok(!(await rpc(owner, 'savings_ledger')).some((row) => row.id === contribution.p_id));
   await owner.auth.signOut();
   assert.equal((await owner.rpc('review_history')).error?.code, '42501');
   console.log(
@@ -457,6 +496,7 @@ try {
     const tables = [
       'emergency_portions',
       'emergency_funds',
+      'savings_receipts',
       'savings_entries',
       'budget_lines',
       'monthly_budgets',

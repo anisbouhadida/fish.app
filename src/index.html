@@ -4,15 +4,97 @@
     <meta charset="utf-8" />
     <title>Fish.app</title>
     <base href="/" />
+    <link rel="preload" href="fish.svg" as="image" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f5f4f6" />
   </head>
   <body>
+    <!-- A short-lived, inert first paint for a reload of an unavailable page.
+         No stored markup, account details or financial values are restored. -->
+    <div id="reload-pose" hidden inert aria-hidden="true">
+      <div class="app-header">
+        <div class="app-shell signed-in-header">
+          <app-brand><span class="mark"></span>Fish.app</app-brand>
+          <nav><a>Overview</a><a>Net worth</a><a>Budget</a><a>Savings</a></nav>
+          <div class="sign-out"><span class="account-placeholder"></span></div>
+        </div>
+      </div>
+      <div class="app-shell preview-body">
+        <div class="preview-error">
+          <div class="art"><img width="660" height="440" alt="" /></div>
+          <div role="status">
+            <h1></h1>
+            <p>Try again now or come back in a few minutes.</p>
+          </div>
+          <button matButton="filled">Try again</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      (() => {
+        const pose = document.getElementById('reload-pose');
+        try {
+          const saved = sessionStorage.getItem('fish:pose');
+          sessionStorage.removeItem('fish:pose');
+          if (saved && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+            const { time, subject, age, art } = JSON.parse(saved);
+            const titles = [
+              'your overview',
+              'your net worth',
+              'your balances',
+              'your net worth history',
+              'your saved review',
+              'your budget',
+              'your actuals',
+              'your savings',
+              'your emergency fund',
+            ];
+            if (
+              Math.abs(Date.now() - time) < 3000 &&
+              titles.includes(subject) &&
+              Number.isFinite(age) &&
+              age >= 0 &&
+              age <= 3.5 &&
+              art.startsWith('data:image/png;base64,')
+            ) {
+              const active = ['/', '/review', '/budget', '/savings'].indexOf(location.pathname);
+              if (active >= 0) pose.querySelectorAll('a')[active].className = 'active';
+              pose.querySelector('h1').textContent = 'We couldn’t load ' + subject;
+              pose.querySelector('img').src = art;
+              pose.dataset.subject = subject;
+              pose.dataset.age = age;
+              pose.hidden = false;
+              // Keep a slow or interrupted bootstrap usable even if Angular never starts.
+              setTimeout(() => pose.remove(), 400);
+              return;
+            }
+          }
+        } catch {}
+        pose.remove();
+      })();
+    </script>
     <app-root>
-      <main class="app-shell startup">
-        <h1>Fish.app</h1>
-        <strong role="status">Loading workspace…</strong>
-      </main>
+      <div role="status" class="sr-status">Loading your workspace…</div>
+      <noscript>Enable JavaScript to use Fish.app.</noscript>
+      <div class="entry-shell boot-screen" aria-hidden="true" inert>
+        <div class="app-header">
+          <div class="app-shell signed-in-header">
+            <app-brand><span class="mark"></span>Fish.app</app-brand>
+            <nav><a class="active">Overview</a><a>Net worth</a><a>Budget</a><a>Savings</a></nav>
+            <div class="sign-out"><span class="account-placeholder"></span></div>
+          </div>
+        </div>
+        <div class="app-shell entry-title">
+          <h1>Overview</h1>
+          <div class="waterline"></div>
+        </div>
+      </div>
+      <script>
+        // Reuse the public chrome on a slow reload. Never restore personal data.
+        if (location.pathname === '/' && !document.getElementById('reload-pose')) {
+          document.currentScript.parentElement.classList.add('boot-overview');
+        }
+      </script>
     </app-root>
   </body>
 </html>

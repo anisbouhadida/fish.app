@@ -1,32 +1,40 @@
+import { resourcePage, type PageRead } from '../../shared/page-read';
+import { PendingAmount } from '../../shared/pending-amount';
 import { NetWorthData } from '../net-worth-data';
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, resource, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, resource, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { MonthPicker } from '../../budget/month-picker';
 import { BudgetService } from '../../budget/budget-service';
-import { SilkState } from '../../shared/silk-state';
 import { SavingsService } from '../../budget/savings-service';
-import { SavingsSnapshot, savingsForOverview } from './savings-snapshot';
-import { PlanProgress } from './plan-progress';
-import { currentMonth, previousMonth, validMonth, spendingLines } from '../../budget/budget-model';
+import { actualSavings, allSavings } from '../../shared/savings';
+
+import {
+  currentMonth,
+  plannedSavings,
+  canStartPlan,
+  validMonth,
+  spendingLines,
+} from '../../budget/budget-model';
 import { compareBudget } from '../../shared/budget-comparison';
 import { paycheck } from '../../shared/paycheck';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { displayMoney, type Currency } from '../../shared/money';
+import { injectMoney } from '../../shared/money-display';
+import { type Currency } from '../../shared/money';
 
-import { PageHeading } from '../../shared/page-heading';
+import { DataHeading } from '../../shared/data-heading';
+import { Unavailable } from '../../shared/unavailable';
 
 @Component({
   imports: [
-    PageHeading,
+    DataHeading,
+    PendingAmount,
+    Unavailable,
     RouterLink,
     MatButtonModule,
     DatePipe,
-    PlanProgress,
-    ReactiveFormsModule,
-    SilkState,
-    SavingsSnapshot,
+    MonthPicker,
   ],
   providers: [BudgetService],
   viewProviders: [NetWorthData],
@@ -36,14 +44,31 @@ import { PageHeading } from '../../shared/page-heading';
 })
 export class Overview {
   protected readonly worth = inject(NetWorthData);
+  readonly navigationCurrency = this.worth.currency;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly zero = 0n;
-  protected readonly money = displayMoney;
+  protected readonly money = injectMoney();
   private readonly budgets = inject(BudgetService);
-  protected readonly month = new FormControl(currentMonth(), { nonNullable: true });
-  protected readonly selected = signal(this.month.value);
-  protected readonly lastMonth = previousMonth(currentMonth());
+  protected readonly selected = signal(currentMonth());
+  protected readonly plannedSavings = plannedSavings;
+  protected readonly canStart = computed(() => canStartPlan(this.selected()));
+  protected readonly curve = computed(() => {
+    const values = this.worth.chartPoints().map((point) => point.totals!.net);
+    if (values.length < 2) return null;
+    const low = Math.min(...values);
+    const range = Math.max(...values) - low;
+    return values
+      .map((value, index) => {
+        const x = (index * 480) / (values.length - 1);
+        const y = range ? 61 - ((value - low) * 56) / range : 36;
+        return (index ? 'L' : 'M') + x + ' ' + y;
+      })
+      .join(' ');
+  });
+  protected progressText(actual: number, planned: number) {
+    return Math.round((100 * actual) / planned) + '% of plan';
+  }
   protected readonly budget = resource({
     params: () => this.selected(),
     loader: async ({ params }) => {
@@ -67,31 +92,73 @@ export class Overview {
   });
   private readonly savingsService = inject(SavingsService);
   protected readonly savings = resource({
-    params: () => this.selected(),
-    loader: async ({ params }) =>
-      savingsForOverview(await this.savingsService.activity(params + '-01'), params),
+    loader: async () => {
+      const entries = await this.savingsService.allActivity();
+      // Keep invalid aggregate amounts inside the retryable savings read.
+      return { entries, EUR: allSavings(entries, 'EUR'), DZD: allSavings(entries, 'DZD') };
+    },
   });
-  protected readonly illustratedSection = computed(() => {
-    const sections = [
-      ['worth', this.worth.history],
-      ['budget', this.budget],
-      ['savings', this.savings],
-    ] as const;
-    return (
-      sections.find(([, read]) => read.error())?.[0] ??
-      sections.find(([, read]) => read.isLoading())?.[0]
+  protected readonly all = computed(() =>
+    this.savings.hasValue() ? this.savings.value()[this.worth.currency()] : null,
+  );
+  protected readonly monthlyContributions = computed(() => {
+    if (!this.savings.hasValue()) return null;
+    const plan = this.budget.hasValue() ? this.budget.value()?.plan : null;
+    return actualSavings(
+      this.savings.value().entries,
+      this.selected(),
+      plan?.currency ?? this.worth.currency(),
     );
   });
+  private readonly reads = [this.worth.history, this.budget, this.savings] as const;
+  private readonly read = resourcePage(
+    () => 'your overview',
+    () => this.retry(),
+    ...this.reads,
+  );
+  // An empty response alone can't distinguish a first visit from a slow
+  // snapshot. Once open, keep the month control mounted through later reads.
+  readonly pageRead = linkedSignal({
+    source: this.read,
+    computation: (read, previous): PageRead | null => {
+      if (read || previous?.value === null) return read;
+      if (
+        this.reads.some((item) => item.isLoading()) &&
+        !this.worth.currencies().length &&
+        !(this.budget.hasValue() && this.budget.value()) &&
+        !(this.savings.hasValue() && this.savings.value().entries.length)
+      )
+        return { subject: 'your overview', phase: 'loading' };
+      return null;
+    },
+  });
+  protected readonly planState = computed(() =>
+    this.budget.hasValue() ? null : this.budget.isLoading() ? 'loading' : 'unavailable',
+  );
+  protected readonly activityState = computed(() =>
+    this.savings.hasValue() ? null : this.savings.isLoading() ? 'loading' : 'unavailable',
+  );
+  protected readonly partialFailure = computed(() => {
+    if (this.reads.some((read) => read.status() === 'reloading')) return 'retrying';
+    return this.reads.some((read) => read.error()) ? 'error' : null;
+  });
+
+  protected retry() {
+    if (this.partialFailure() !== 'error') return;
+    for (const read of this.reads) {
+      if (read.error()) read.reload();
+    }
+  }
+
   // Describe the current view only. An empty month cannot prove the account is new.
   protected readonly emptyOverview = computed(
     () =>
-      !this.illustratedSection() &&
       this.worth.history.hasValue() &&
       !this.worth.currencies().length &&
       this.budget.hasValue() &&
       !this.budget.value() &&
       this.savings.hasValue() &&
-      !this.savings.value().hasActivity,
+      !this.savings.value().entries.length,
   );
 
   constructor() {
@@ -100,7 +167,6 @@ export class Overview {
       this.worth.requestedCurrency.set(currency === 'EUR' || currency === 'DZD' ? currency : null);
       const month = params.get('month');
       this.selected.set(validMonth(month) ? month : currentMonth());
-      this.month.setValue(this.selected());
     });
   }
 
@@ -110,15 +176,5 @@ export class Overview {
       queryParams: { currency: value },
       queryParamsHandling: 'merge',
     });
-  }
-
-  protected selectMonth(value: string) {
-    this.month.setValue(this.selected());
-    if (validMonth(value))
-      void this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: { month: value },
-        queryParamsHandling: 'merge',
-      });
   }
 }

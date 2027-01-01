@@ -1,188 +1,402 @@
-<section>
-  <h2 #heading tabindex="-1">Savings · {{ month() | date: 'MMMM y' }}</h2>
-  @if (readState(); as state) {
-    <app-silk-state [state]="state" [illustrated]="illustrated()">
-      <div>
-        @if (state === 'loading') {
-          <strong role="status">Loading savings…</strong>
-        } @else {
-          <p role="alert"><strong>Could not load savings.</strong></p>
-          <button matButton="outlined" type="button" (click)="heading.focus(); reload()">
-            Retry savings
-          </button>
+@if (totals(); as t) {
+  <section class="savingsHero">
+    <div>
+      <h2 tabindex="-1">All-time net savings</h2>
+      <div class="major">
+        <span>{{ currency() }}</span> {{ t.net === null ? '—' : money(t.net, null) }}
+      </div>
+      <p>
+        Contributions minus withdrawals
+        @if (t.start) {
+          since {{ t.start | date: 'MMMM y' }}
+        }
+      </p>
+      <div class="heroActions">
+        <button
+          class="recordMain"
+          matButton="filled"
+          type="button"
+          (click)="record('hero')"
+          aria-haspopup="dialog"
+        >
+          {{ confirmation() === 'hero' ? '✓ Entry saved' : 'Record activity' }}
+        </button>
+        <span role="status" class="sr-status">
+          @if (confirmation()) {
+            Entry saved
+          }
+        </span>
+      </div>
+    </div>
+    <app-savings-history [rows]="t.rows" [unit]="currency()" />
+  </section>
+  <div class="glass">
+    <div>
+      Contributions<strong>{{
+        t.contributed === null ? '—' : money(t.contributed, currency())
+      }}</strong>
+    </div>
+    <div>
+      Withdrawals<strong>{{ money(t.withdrawal, currency()) }}</strong>
+    </div>
+    <div>
+      Interest · excluded<strong>{{ money(t.interest, currency()) }}</strong>
+    </div>
+  </div>
+  @if (t.sources.length) {
+    <section class="destinations">
+      <h2 tabindex="-1">All-time net savings by destination</h2>
+      <div class="places">
+        @for (source of t.sources; track source.id) {
+          <div>
+            <span>{{ source.label }}</span>
+            <div class="well" aria-hidden="true"><i [style.width.%]="source.width"></i></div>
+            <b>{{ money(source.net, currency()) }}</b>
+          </div>
         }
       </div>
-    </app-silk-state>
-  } @else {
-    @for (report of reports(); track report.currency) {
-      @let unit = report.currency;
-      @let totals = report.month.total;
-      <article>
-        <h3>
-          {{ unit }} · Net savings
-          {{ totals.net === null ? 'unreported' : money(totals.net, null) }}
-        </h3>
-        @if (report.planned !== null) {
-          <p>
-            Planned savings {{ money(report.planned, unit) }}
-            @if (report.difference !== null) {
-              · {{ money(report.difference, unit, true) }} vs plan
-            }
-          </p>
-        }
-        @let recorded = report.month.rows.length;
-        <dl>
-          <div>
-            <dt>Contributions</dt>
-            <dd [attr.aria-label]="recorded ? null : 'No entries this month'">
-              {{ recorded ? money(totals.contribution, unit) : '—' }}
-            </dd>
-          </div>
-          <div>
-            <dt>Withdrawals</dt>
-            <dd [attr.aria-label]="recorded ? null : 'No entries this month'">
-              {{ recorded ? money(totals.withdrawal, unit) : '—' }}
-            </dd>
-          </div>
-          <div>
-            <dt>Interest</dt>
-            <dd [attr.aria-label]="recorded ? null : 'No entries this month'">
-              {{ recorded ? money(totals.interest, unit) : '—' }}
-            </dd>
-          </div>
-        </dl>
-      </article>
-    } @empty {
-      <p>No savings activity recorded this month.</p>
-    }
-  }
-  @if (!detailed()) {
-    <a routerLink="/budget" [queryParams]="{ month: month().slice(0, 7), view: 'savings' }"
-      >View or record savings</a
-    >
-  }
-</section>
-<ng-content />
-@if (detailed() && !readState()) {
-  @for (report of reports(); track report.currency) {
-    @let unit = report.currency;
-
-    @for (period of report.periods; track period.label) {
-      @let periodLabel = period.label.length === 4 ? period.label : (period.label | date: 'MMMM y');
-      <details>
-        <summary>{{ periodLabel }} · {{ unit }} breakdown</summary>
-        @if (period.rows.length) {
-          @if (period.label.length === 4) {
-            <p>
-              Yearly net savings ·
-              {{ period.total.net === null ? 'Unreported' : money(period.total.net, unit) }}
-            </p>
-            <p>
-              Contributions {{ money(period.total.contribution, unit) }} · Withdrawals
-              {{ money(period.total.withdrawal, unit) }} · Interest
-              {{ money(period.total.interest, unit) }}
-            </p>
-          }
-          @for (
-            group of [
-              { title: 'Destination', items: period.destinations },
-              { title: 'Purpose', items: period.purposes },
-            ];
-            track group.title
-          ) {
-            <div
-              class="scroll"
-              role="region"
-              tabindex="0"
-              [attr.aria-label]="periodLabel + ' savings by ' + group.title + ' in ' + unit"
-            >
-              <table role="table">
-                <caption>
-                  {{
-                    periodLabel
-                  }}
-                  · By
-                  {{
-                    group.title.toLowerCase()
-                  }}
-                  ·
-                  {{
-                    unit
-                  }}
-                </caption>
-                <thead role="rowgroup">
-                  <tr role="row">
-                    <th scope="col" role="columnheader">{{ group.title }}</th>
-                    <th scope="col" role="columnheader">In</th>
-                    <th scope="col" role="columnheader">Out</th>
-                    <th scope="col" role="columnheader">Net</th>
-                    <th scope="col" role="columnheader">Interest</th>
-                  </tr>
-                </thead>
-                <tbody role="rowgroup">
-                  @for (item of group.items; track item.id) {
-                    <tr role="row">
-                      <th scope="row" role="rowheader">{{ item.label }}</th>
-                      <td role="cell" data-label="Contributions">
-                        {{ money(item.total.contribution, null) }}
-                      </td>
-                      <td role="cell" data-label="Withdrawals">
-                        {{ money(item.total.withdrawal, null) }}
-                      </td>
-                      <td role="cell" data-label="Net">
-                        {{ item.total.net === null ? '—' : money(item.total.net, null) }}
-                      </td>
-                      <td role="cell" data-label="Interest">
-                        {{ money(item.total.interest, null) }}
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-        } @else {
-          <p>
-            No entries in
-            {{ periodLabel }}.
-          </p>
-        }
-      </details>
-    }
-    <details>
-      <summary>{{ month().slice(0, 4) }} · {{ unit }} entries</summary>
-      <ul>
-        @for (entry of report.year.rows; track entry.id) {
-          <li class="entry">
-            <div>
-              <strong>{{ report.labels.get(entry.holding_id) }}</strong>
-              <p>{{ entry.month | date: 'MMMM y' }} · {{ entry.purpose ?? 'Unassigned' }}</p>
-              <details>
-                <summary
-                  [attr.aria-label]="
-                    'Holding reference for ' +
-                    report.labels.get(entry.holding_id) +
-                    ', entry ' +
-                    ($index + 1)
-                  "
-                >
-                  Holding reference
-                </summary>
-                <p>{{ entry.holding_id }}</p>
-              </details>
-              @if (entry.saved_at) {
-                <p>Recorded {{ entry.saved_at | date: 'd MMM y, HH:mm:ss' }}</p>
-              }
-            </div>
-            <div class="entry-amount">
-              <span>{{ kinds[entry.kind] }}</span>
-              <strong>{{
-                money(entry.kind === 'withdrawal' ? -entry.amount : entry.amount, unit, true)
-              }}</strong>
-            </div>
-          </li>
-        }
-      </ul>
-    </details>
+    </section>
   }
 }
+<section>
+  <div class="savingsMonthHeading">
+    <h2 #heading tabindex="-1">Monthly savings</h2>
+    <app-month-picker [selected]="month().slice(0, 7)" label="Savings month" />
+  </div>
+  @if (readState(); as state) {
+    @if (state === 'loading') {
+      <span class="sr-status" role="status">Loading savings…</span>
+      <app-pending-activity />
+    } @else {
+      <p role="alert"><strong>Could not load savings.</strong></p>
+      <button matButton="outlined" type="button" (click)="heading.focus(); retryActivity()">
+        Retry savings
+      </button>
+      <button
+        class="recordMain"
+        matButton="filled"
+        type="button"
+        (click)="record('hero')"
+        aria-haspopup="dialog"
+      >
+        Record activity
+      </button>
+    }
+  } @else {
+    @if (report(); as report) {
+      @let unit = report.currency;
+      @let totals = report.month.total;
+
+      @let net = totals.net;
+      @let goal = report.planned;
+      @let delta = report.difference;
+      <div class="monthDetail">
+        <div class="monthFigure">
+          <h3>Net savings · {{ month() | date: 'MMMM y' }}</h3>
+          <div class="major" aria-live="polite">
+            <span>{{ unit }}</span> {{ net === null ? '—' : money(net, null) }}
+          </div>
+          @if (goal !== null) {
+            <div class="monthlyContributions">
+              @if (report.month.contributed === null) {
+                No contributions recorded
+              } @else {
+                {{ money(report.month.contributed, unit) }} contributed
+              }
+            </div>
+            @if (goal > 0 && report.month.contributed !== null) {
+              <progress
+                aria-label="Contributions toward monthly savings plan"
+                [value]="report.month.contributed"
+                [max]="goal"
+              ></progress>
+            }
+            <div class="planNumbers">
+              <span>{{ money(goal, unit) }} planned</span>
+              @if (delta !== null) {
+                <b>
+                  @if (delta === zero) {
+                    Plan met
+                  } @else if (delta > zero) {
+                    {{ money(delta, unit) }} over plan
+                  } @else {
+                    {{ money(-delta, unit) }} below plan
+                  }
+                </b>
+              }
+            </div>
+          } @else {
+            <p>No savings target</p>
+          }
+          <button
+            class="reportLink"
+            type="button"
+            aria-haspopup="dialog"
+            (click)="openReport(fullReport)"
+          >
+            View report
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 20 20"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="1.7"
+              aria-hidden="true"
+            >
+              <path d="M3 17 17 3M5 3h12v12" />
+            </svg>
+          </button>
+        </div>
+        <div class="monthActivity">
+          <div class="activityHead">
+            <h3>Activity</h3>
+            <button
+              class="quickRecord"
+              type="button"
+              (click)="record('month')"
+              aria-haspopup="dialog"
+            >
+              <span aria-hidden="true">{{ confirmation() === 'month' ? '✓' : '+' }}</span>
+              {{ confirmation() === 'month' ? 'Entry saved' : 'Record activity' }}
+            </button>
+          </div>
+          <ul class="movements">
+            @for (entry of report.month.rows.slice(0, 4); track entry.id) {
+              <li>
+                <span
+                  class="direction"
+                  [class.out]="entry.kind === 'withdrawal'"
+                  aria-hidden="true"
+                >
+                  @if (entry.kind === 'transfer') {
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      fill="none"
+                      stroke-width="1.7"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 7h17l-4-4m5 14H4l4 4" />
+                    </svg>
+                  } @else if (entry.kind === 'interest') {
+                    %
+                  } @else {
+                    <svg
+                      viewBox="0 0 20 20"
+                      width="19"
+                      height="19"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      fill="none"
+                    >
+                      <path d="M16 4 4 16M4 5v11h11" />
+                    </svg>
+                  }
+                </span>
+                <div>
+                  <strong>{{ kinds[entry.kind] }}</strong>
+                  <small>
+                    {{ report.movement(entry) }}
+                    @if (entry.purpose) {
+                      · {{ entry.purpose }}
+                    }
+                    @if (entry.kind === 'interest') {
+                      · Excluded from net
+                    }
+                  </small>
+                </div>
+                <b [class.positive]="entry.kind === 'contribution'">{{
+                  money(
+                    entry.kind === 'withdrawal' ? -entry.amount : entry.amount,
+                    unit,
+                    entry.kind !== 'transfer'
+                  )
+                }}</b>
+                <button
+                  class="editMovement"
+                  aria-haspopup="dialog"
+                  type="button"
+                  [attr.aria-label]="
+                    'Edit ' +
+                    kinds[entry.kind] +
+                    ' · ' +
+                    report.movement(entry) +
+                    ' · ' +
+                    money(entry.amount, unit)
+                  "
+                  (click)="correction.open(entry)"
+                >
+                  Edit
+                </button>
+              </li>
+            } @empty {
+              <li class="noMovements">No entries for {{ month() | date: 'MMMM y' }}.</li>
+            }
+          </ul>
+          @if (report.month.rows.length > 4) {
+            <button
+              class="reportLink"
+              type="button"
+              aria-haspopup="dialog"
+              (click)="openReport(fullReport, 'Entries')"
+            >
+              View all {{ report.month.rows.length }} entries ↗
+            </button>
+          }
+        </div>
+      </div>
+      <dialog #fullReport class="savingsDialog fullReport" aria-labelledby="reportTitle">
+        <div class="dialogTop">
+          <h2 id="reportTitle">Savings report</h2>
+          <button
+            type="button"
+            class="dismiss"
+            aria-label="Close report"
+            (click)="fullReport.close()"
+          >
+            ×
+          </button>
+        </div>
+        <div class="reportBody">
+          <div class="correctionFeedback" role="status">{{ feedback() }}</div>
+          <div class="choiceGroup" role="group" aria-label="Report period">
+            <button type="button" [attr.aria-pressed]="!annual()" (click)="annual.set(false)">
+              {{ month() | date: 'MMMM y' }}
+            </button>
+            <button type="button" [attr.aria-pressed]="annual()" (click)="annual.set(true)">
+              {{ month() | date: 'y' }} full year
+            </button>
+          </div>
+          @let period = annual() ? report.year : report.month;
+          @let sums = period.total;
+          <div class="reportNet">
+            Net savings <strong>{{ sums.net === null ? '—' : money(sums.net, unit) }}</strong>
+          </div>
+          <dl class="reportStats">
+            <div>
+              <dt>Contributions</dt>
+              <dd>{{ period.contributed === null ? '—' : money(period.contributed, unit) }}</dd>
+            </div>
+            <div>
+              <dt>Withdrawals</dt>
+              <dd>{{ period.rows.length ? money(sums.withdrawal, unit) : '—' }}</dd>
+            </div>
+            <div>
+              <dt>Interest · excluded</dt>
+              <dd>{{ period.rows.length ? money(sums.interest, unit) : '—' }}</dd>
+            </div>
+          </dl>
+          <div class="reportMode" role="group" aria-label="Breakdown">
+            @for (mode of modes; track mode) {
+              <button
+                type="button"
+                [attr.aria-pressed]="detail() === mode"
+                (click)="detail.set(mode)"
+              >
+                {{ mode }}
+              </button>
+            }
+          </div>
+          @if (!period.rows.length) {
+            <p>No entries for this period.</p>
+          } @else if (detail() === 'Entries') {
+            <ul class="entryLog">
+              @for (item of period.rows; track item.id) {
+                <li>
+                  <div class="entryInfo">
+                    <details>
+                      <summary>
+                        <span>{{ kinds[item.kind] }} · {{ report.movement(item) }}</span
+                        ><b>{{
+                          money(
+                            item.kind === 'withdrawal' ? -item.amount : item.amount,
+                            unit,
+                            item.kind !== 'transfer'
+                          )
+                        }}</b>
+                      </summary>
+                      <p>{{ report.labels.get(item.holding_id) }}</p>
+
+                      <p>Holding reference · {{ item.holding_id }}</p>
+                      @if (item.saved_at) {
+                        <p>Recorded {{ item.saved_at | date: 'd MMM y, HH:mm:ss' }}</p>
+                      }
+                    </details>
+                    <small
+                      >{{ item.month | date: 'MMM y' }}
+                      @if (item.purpose) {
+                        · {{ item.purpose }}
+                      }
+                    </small>
+                  </div>
+                  <button
+                    class="editMovement"
+                    type="button"
+                    aria-haspopup="dialog"
+                    [attr.aria-label]="
+                      'Edit ' +
+                      kinds[item.kind] +
+                      ' · ' +
+                      report.movement(item) +
+                      ' · ' +
+                      money(item.amount, unit)
+                    "
+                    (click)="correction.open(item)"
+                  >
+                    Edit
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else if (detail() === 'Purposes' && !period.purposes.length) {
+            <p>Transfers move existing savings between accounts.</p>
+          } @else {
+            <div class="breakdownTable">
+              <div class="reportLine reportLabels">
+                <span>{{ detail() === 'Destinations' ? 'Destination' : 'Purpose' }}</span><span
+                  >In</span
+                ><span>Out</span><span>Net</span><span>Interest</span>
+              </div>
+              @for (
+                item of detail() === 'Destinations' ? period.destinations : period.purposes;
+                track item.id
+              ) {
+                <div class="reportLine">
+                  <strong
+                    >{{ item.label }}
+                    @if (item.transfer !== zero) {
+                      <small class="transferDelta"
+                        >{{ money(item.transfer, null, true) }} transferred
+                        {{ item.transfer > zero ? 'in' : 'out' }}</small
+                      >
+                    }
+                  </strong>
+                  <span><small>In</small>{{ money(item.total.contribution, null) }}</span>
+                  <span><small>Out</small>{{ money(item.total.withdrawal, null) }}</span>
+                  <b
+                    ><small>Net</small
+                    >{{ item.total.net === null ? '—' : money(item.total.net, null) }}</b
+                  >
+                  <span><small>Interest</small>{{ money(item.total.interest, null) }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </dialog>
+    }
+    @if (hidden()) {
+      <p>Some savings are hidden. <a routerLink="/settings">Manage currencies</a></p>
+    }
+  }
+</section>
+
+<app-savings-correction
+  #correction
+  [entries]="activity.hasValue() ? activity.value().entries : []"
+  (changed)="corrected($event)"
+/>
+<div class="correctionFeedback" role="status">{{ feedback() }}</div>

@@ -1,0 +1,100 @@
+<div class="monthBar" role="group" [attr.aria-label]="label()" [class.browsing]="custom()">
+  @for (m of recent; track m) {
+    <button
+      [disabled]="disabled()"
+      type="button"
+      [attr.aria-pressed]="selected() === m"
+      (click)="selectMonth(m)"
+      [attr.aria-label]="
+        $first ? 'This month, ' + (m + '-01' | date: 'MMMM y') : (m + '-01' | date: 'MMMM y')
+      "
+    >
+      @if ($first) {
+        This month
+      } @else {
+        <span class="wideMonth">{{ m + '-01' | date: 'MMMM' }}</span><span class="shortMonth">{{
+          m + '-01' | date: 'MMM'
+        }}</span>
+      }
+    </button>
+  }
+  <button
+    [disabled]="disabled()"
+    class="pickerTrigger"
+    type="button"
+    (click)="openPicker(picker)"
+    aria-haspopup="dialog"
+    [attr.aria-pressed]="custom()"
+    [attr.aria-label]="
+      custom()
+        ? (selected() + '-01' | date: 'MMM y') + ', choose another month'
+        : 'Choose another month'
+    "
+    title="Choose another month"
+  >
+    @if (custom()) {
+      {{ selected() + '-01' | date: 'MMM y' }}
+    } @else {
+      Choose
+    }
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width="19"
+      height="19"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+    >
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M7 2v6m10-6v6M3 10h18M7 14h2m2 0h2m2 0h2M7 17h2m2 0h2" />
+    </svg>
+  </button>
+</div>
+<dialog
+  #picker
+  class="monthDialog"
+  aria-labelledby="monthHeading"
+  (click)="$event.target === picker && picker.close()"
+>
+  <div class="monthPanel">
+    <div class="axis">
+      <h3 id="monthHeading">Choose a month</h3>
+      <button type="button" aria-label="Close" (click)="picker.close()">×</button>
+    </div>
+    <div class="axis yearNav">
+      <button
+        type="button"
+        aria-label="Previous year"
+        [disabled]="year() === 1"
+        (click)="year.set(year() - 1)"
+      >
+        ‹
+      </button>
+      <strong aria-live="polite">{{ year() }}</strong>
+      <button
+        type="button"
+        aria-label="Next year"
+        [disabled]="year() === 9999"
+        (click)="year.set(year() + 1)"
+      >
+        ›
+      </button>
+    </div>
+    <div class="monthGrid">
+      @for (m of months(); track m) {
+        <button
+          type="button"
+          [attr.aria-pressed]="m === selected()"
+          [attr.aria-label]="m + '-01' | date: 'MMMM y'"
+          (click)="picker.close(); selectMonth(m)"
+        >
+          {{ m + '-01' | date: 'MMM' }}
+        </button>
+      }
+    </div>
+    <button class="todayButton" type="button" (click)="picker.close(); selectMonth(todayMonth)">
+      This month · {{ todayMonth + '-01' | date: 'MMM y' }}
+    </button>
+  </div>
+</dialog>

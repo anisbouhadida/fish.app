@@ -1,0 +1,136 @@
+<dialog #dialog aria-labelledby="edit-title" (cancel)="$event.preventDefault(); close()">
+  <header>
+    <h2 id="edit-title">{{ title() }}</h2>
+    <button type="button" matButton aria-label="Close" [disabled]="saving()" (click)="close()">
+      <app-account-icon name="close" />
+    </button>
+  </header>
+  <form (ngSubmit)="submit()" [formGroup]="password" novalidate>
+    @switch (edit()) {
+      @case ('name') {
+        <label
+          >Display name
+          <input
+            id="display-name"
+            [attr.aria-invalid]="invalidField() === 'display-name' || null"
+            [attr.aria-describedby]="invalidField() === 'display-name' ? 'edit-error' : null"
+            autofocus
+            required
+            maxlength="50"
+            [formControl]="name"
+            [readOnly]="saving()"
+            autocomplete="nickname"
+          />
+        </label>
+      }
+      @case ('portrait') {
+        <div class="gallery" role="group" aria-label="Portrait choices">
+          @for (choice of portraits; track choice) {
+            <button
+              type="button"
+              [attr.aria-pressed]="portrait() === choice"
+              (click)="portrait.set(choice)"
+              [disabled]="saving()"
+            >
+              <app-portrait [preview]="choice" />
+              <span
+                >{{ choice }}
+                @if (portrait() === choice) {
+                  <app-account-icon name="check" />
+                }
+              </span>
+            </button>
+          }
+        </div>
+      }
+      @case ('password') {
+        <input
+          class="sr-status"
+          type="text"
+          aria-label="Email"
+          autocomplete="username"
+          [value]="account.user()?.email"
+          readonly
+          tabindex="-1"
+        />
+        <label
+          >Current password<input
+            autofocus
+            type="password"
+            id="current"
+            [attr.aria-invalid]="invalidField() === 'current' || null"
+            [attr.aria-describedby]="invalidField() === 'current' ? 'edit-error' : null"
+            formControlName="current"
+            required
+            autocomplete="current-password"
+            [readOnly]="saving()"
+        /></label>
+        <label
+          >New password<input
+            type="password"
+            id="next"
+            formControlName="next"
+            required
+            minlength="12"
+            [attr.aria-invalid]="invalidField() === 'next' || null"
+            [attr.aria-describedby]="invalidField() === 'next' ? 'edit-error length' : 'length'"
+            autocomplete="new-password"
+            [readOnly]="saving()"
+        /></label>
+        <p id="length">Use at least 12 characters.</p>
+        <label
+          >Confirm new password<input
+            type="password"
+            id="confirm"
+            [attr.aria-invalid]="invalidField() === 'confirm' || null"
+            [attr.aria-describedby]="invalidField() === 'confirm' ? 'edit-error' : null"
+            formControlName="confirm"
+            required
+            autocomplete="new-password"
+            [readOnly]="saving()"
+        /></label>
+      }
+      @case ('currencies') {
+        <p>
+          Your main currency stays visible. Hiding a currency keeps its balances and history intact.
+        </p>
+        <fieldset [disabled]="saving()">
+          @for (code of currencies; track code) {
+            <label class="check">
+              <input type="checkbox" [formControl]="visible.controls[code]" />
+              <strong>{{ code }}</strong> {{ currencyNames[code] }}
+              @if (code === account.main()) {
+                <small>Main</small>
+              }
+            </label>
+          }
+        </fieldset>
+      }
+      @default {
+        <p>
+          Pay and new plans will use {{ edit() }}. Existing budgets, balances and savings keep their
+          original currencies. No amounts will be converted.
+        </p>
+      }
+    }
+    @if (error()) {
+      <p id="edit-error" role="alert">{{ error() }}</p>
+    }
+    <footer>
+      <button matButton type="button" [disabled]="saving()" (click)="close()">Cancel</button>
+      <button matButton="filled" type="submit" [attr.aria-disabled]="saving() || null">
+        @if (saving()) {
+          Saving…
+        } @else if (edit() === 'password') {
+          Update password
+        } @else if (edit() === 'portrait') {
+          Use portrait
+        } @else if (edit() === 'EUR' || edit() === 'DZD') {
+          Use {{ edit() }}
+        } @else {
+          Save changes
+        }
+      </button>
+    </footer>
+  </form>
+</dialog>

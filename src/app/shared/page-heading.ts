@@ -8,9 +8,18 @@ export class PageHeading {
   constructor() {
     // Keep the first Tab on the skip link for a direct page load.
     const router = inject(Router);
-    const navigation = router.currentNavigation() ?? router.lastSuccessfulNavigation();
+    const navigating = router.currentNavigation();
+    const navigation = navigating ?? router.lastSuccessfulNavigation();
     if (navigation?.previousNavigation) {
-      afterNextRender(() => this.element.nativeElement.focus());
+      afterNextRender(() => {
+        // A read can replace the heading after the user has moved into navigation.
+        if (
+          navigating ||
+          document.activeElement === document.body ||
+          document.activeElement?.closest('[inert]')
+        )
+          this.element.nativeElement.focus();
+      });
     }
   }
 }

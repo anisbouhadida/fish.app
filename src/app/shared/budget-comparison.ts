@@ -22,6 +22,12 @@ export function compareBudget<T extends ComparisonLine>(lines: readonly T[]) {
   return {
     rows,
     reported,
+    coverage:
+      rows.length === 1
+        ? reported
+          ? '1 category entered'
+          : '1 category left to enter'
+        : reported + ' of ' + rows.length + ' categories entered',
     planned,
     actual: reported ? actual : null,
     variance: reported ? actual - planned : null,
@@ -30,8 +36,12 @@ export function compareBudget<T extends ComparisonLine>(lines: readonly T[]) {
   };
 }
 
-export function varianceLabel(variance: number | null, currency: Currency) {
+export function varianceLabel(
+  variance: number | null,
+  currency: Currency,
+  money: (amount: number, currency: Currency) => string = displayMoney,
+) {
   if (variance === null) return 'Not reported';
   if (variance === 0) return 'On plan';
-  return displayMoney(Math.abs(variance), currency) + (variance > 0 ? ' over plan' : ' under plan');
+  return money(Math.abs(variance), currency) + (variance > 0 ? ' over plan' : ' under plan');
 }

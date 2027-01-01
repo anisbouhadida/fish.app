@@ -1,3 +1,6 @@
+:host([hidden]) {
+  display: none;
+}
 :host {
   display: block;
   min-width: 0;
@@ -50,33 +53,6 @@ a {
   color: var(--mat-sys-primary);
   text-underline-offset: 0.2rem;
 }
-.scroll {
-  overflow: auto;
-  margin: 1rem 0;
-}
-table {
-  border-collapse: collapse;
-  text-align: right;
-  width: 100%;
-  white-space: nowrap;
-}
-caption,
-th:first-child {
-  text-align: left;
-}
-caption {
-  font-weight: 600;
-  padding: 0.5rem 0;
-}
-th,
-td {
-  padding: 0.65rem 0.5rem;
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
-}
-th:first-child {
-  white-space: normal;
-  min-width: 9rem;
-}
 ul {
   padding-left: 1.25rem;
 }
@@ -86,66 +62,4 @@ li {
 [role='alert'] {
   color: var(--mat-sys-error);
   margin-bottom: var(--space-3);
-}
-
-.entry {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
-  gap: var(--space-3);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--fish-divider);
-}
-.entry-amount {
-  display: grid;
-  align-content: start;
-  text-align: right;
-}
-.entry p,
-.entry-amount span {
-  font-size: var(--meta-size);
-}
-@media (max-width: 42rem) {
-  .scroll table,
-  .scroll tbody,
-  .scroll tr,
-  .scroll th {
-    display: block;
-  }
-  .scroll table {
-    white-space: normal;
-  }
-  .scroll thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .scroll th,
-  .scroll td {
-    border: 0;
-    padding: var(--space-1) 0;
-    min-width: 0;
-  }
-  .scroll tr {
-    border-top: 1px solid var(--fish-divider);
-    padding-block: var(--space-2);
-  }
-  .scroll td {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--space-2);
-    overflow-wrap: anywhere;
-  }
-  .scroll td::before {
-    content: attr(data-label);
-    text-align: left;
-    color: var(--fish-muted);
-  }
-  .entry {
-    grid-template-columns: 1fr;
-  }
-  .entry-amount {
-    text-align: left;
-  }
 }

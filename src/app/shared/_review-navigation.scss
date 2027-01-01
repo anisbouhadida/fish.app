@@ -1,0 +1,39 @@
+.view-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  margin: calc(-1 * var(--space-3)) calc(-1 * min(var(--space-3), var(--side, var(--space-4))))
+    var(--space-2);
+}
+.currency a[aria-current] {
+  background: var(--fish-selection);
+  color: var(--fish-ink);
+  box-shadow: inset 0 -3px var(--fish-ink);
+  font-weight: 650;
+  text-decoration: none;
+}
+.currency {
+  display: flex;
+  border: 1px solid var(--fish-control-border);
+  gap: 0;
+  flex-wrap: nowrap;
+}
+.currency a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height);
+  color: var(--fish-muted);
+  font-weight: 600;
+  padding: 0 var(--space-3);
+  text-decoration: none;
+}
+.currency a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 26rem) {
+  .currency a {
+    padding-inline: var(--space-2);
+  }
+}

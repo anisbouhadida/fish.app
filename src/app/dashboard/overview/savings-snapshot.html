@@ -2,25 +2,21 @@
   <header>
     <h2 id="savings-heading">
       Net savings
-      @if (!plan()) {
+      @if (!plan() && !planState()) {
         <time [attr.datetime]="month()">{{ month() + '-01' | date: 'MMMM y' }}</time>
       }
     </h2>
-    <a routerLink="/budget" [queryParams]="{ month: month(), view: 'savings' }">View savings</a>
+    <a routerLink="/savings" [queryParams]="{ month: month() }">View savings</a>
   </header>
-  @if (savings().isLoading() || savings().error()) {
-    <app-silk-state
-      [state]="savings().isLoading() ? 'loading' : 'error'"
-      [illustrated]="illustrated()"
-      size="compact"
-    >
-      @if (savings().isLoading()) {
-        <strong role="status">Loading savings…</strong>
-      } @else {
-        <p role="alert">Could not load savings.</p>
-        <button matButton="outlined" type="button" (click)="retry.emit()">Retry savings</button>
-      }
-    </app-silk-state>
+  @if (!savings()) {
+    <app-plan-progress
+      kind="savings"
+      [currency]="plan()?.currency ?? null"
+      [actual]="null"
+      [planned]="target()"
+      [actualState]="activityState()"
+      [planState]="planState()"
+    />
   } @else {
     @for (row of rows(); track row.currency) {
       <app-plan-progress
@@ -28,9 +24,14 @@
         [currency]="row.currency"
         [actual]="row.net"
         [planned]="row.planned"
+        [planState]="planState()"
       />
     } @empty {
-      <p>No savings recorded yet.</p>
+      @if (savings()?.net?.size || target() !== null) {
+        <p>Savings are hidden. <a routerLink="/settings">Manage currencies</a></p>
+      } @else {
+        <p>No savings recorded yet.</p>
+      }
     }
   }
 </section>

@@ -1,6 +1,9 @@
+import { CategoryPages, CategoryPageControls } from './category-pages';
 import { DatePipe } from '@angular/common';
 import {
+  afterNextRender,
   Component,
+  Injector,
   computed,
   DestroyRef,
   ElementRef,
@@ -15,7 +18,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { SaveFeedback } from './save-feedback';
 import { compareBudget, varianceLabel } from '../shared/budget-comparison';
-import { displayMoney, formatAmount, parseAmount } from '../shared/money';
+import { injectMoney } from '../shared/money-display';
+import { formatAmount, parseAmount } from '../shared/money';
 import { FinanceChart } from '../shared/finance-chart';
 import { SilkState } from '../shared/silk-state';
 import { MonthlyPlan, spendingLines } from './budget-model';
@@ -24,6 +28,7 @@ import { BudgetConflict, BudgetService } from './budget-service';
 @Component({
   selector: 'app-actuals',
   imports: [
+    CategoryPageControls,
     DatePipe,
     SaveFeedback,
     ReactiveFormsModule,
@@ -37,8 +42,15 @@ import { BudgetConflict, BudgetService } from './budget-service';
 })
 export class Actuals implements OnInit {
   readonly plan = input.required<MonthlyPlan>();
-  readonly illustrated = input(true);
   protected readonly lines = computed(() => spendingLines(this.plan().lines));
+  protected readonly categories = new CategoryPages(() =>
+    this.lines().map((line) => line.category),
+  );
+  protected readonly chartRows = computed(() => {
+    const rows = this.result().comparison?.rows ?? this.lines();
+    return this.categories.indices().map((index) => rows[index]);
+  });
+  private readonly injector = inject(Injector);
   private readonly service = inject(BudgetService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -49,7 +61,7 @@ export class Actuals implements OnInit {
   protected readonly fields = new FormArray<FormControl<string>>([]);
   private readonly changes = toSignal(this.fields.valueChanges);
   protected readonly variance = varianceLabel;
-  protected readonly money = displayMoney;
+  protected readonly money = injectMoney();
   protected readonly result = computed(() => {
     this.changes();
     let index = 0;
@@ -76,13 +88,14 @@ export class Actuals implements OnInit {
 
   ngOnInit() {
     this.version = this.plan().version;
-    for (const line of this.lines()) {
-      this.fields.push(
-        new FormControl(line.actual === null ? '' : formatAmount(line.actual), {
-          nonNullable: true,
-        }),
-      );
-    }
+    this.fields.push(
+      this.lines().map(
+        (line) =>
+          new FormControl(line.actual === null ? '' : formatAmount(line.actual), {
+            nonNullable: true,
+          }),
+      ),
+    );
   }
 
   dirty() {
@@ -95,9 +108,14 @@ export class Actuals implements OnInit {
     this.saved.set(false);
     const { comparison, index } = this.result();
     if (!comparison) {
-      this.host.nativeElement
-        .querySelector<HTMLInputElement>(index < 0 ? 'input' : '#actual-' + index)
-        ?.focus();
+      const invalid = Math.max(0, index);
+      this.categories.reveal(invalid);
+      afterNextRender(
+        () => {
+          this.host.nativeElement.querySelector<HTMLInputElement>('#actual-' + invalid)?.focus();
+        },
+        { injector: this.injector },
+      );
       return;
     }
     const changes = comparison.rows.flatMap((row, i) =>

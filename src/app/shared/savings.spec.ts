@@ -1,4 +1,10 @@
-import { destinationLabels, savingsSummary, SavingsEntry } from './savings';
+import {
+  actualSavings,
+  allSavings,
+  destinationLabels,
+  savingsSummary,
+  SavingsEntry,
+} from './savings';
 
 const entry: SavingsEntry = {
   id: '1',
@@ -37,8 +43,8 @@ it('reconciles destination and purpose across months, currencies and years', () 
   for (const period of [summary.month, summary.year]) {
     for (const groups of [period.destinations, period.purposes]) {
       for (const key of ['net', 'contribution', 'withdrawal', 'interest'] as const) {
-        expect(groups.reduce((sum, group) => sum + (group.total[key] ?? 0), 0)).toEqual(
-          period.total[key],
+        expect(groups.reduce((sum, group) => sum + BigInt(group.total[key] ?? 0), 0n)).toEqual(
+          BigInt(period.total[key] ?? 0),
         );
       }
     }
@@ -105,4 +111,64 @@ it('separates missing, interest only, net zero and net withdrawals', () => {
   expect(net([entry, { ...entry, id: '2', kind: 'withdrawal' }])).toBe(0);
   expect(net([entries[3]])).toBe(-1000);
   expect(() => net([entry, { ...entry, id: '2', amount: Number.MAX_SAFE_INTEGER }])).toThrow();
+});
+
+it('counts only contributions as budget actuals and separates savings from balances', () => {
+  const month = '2026-01';
+  expect(actualSavings(entries, month, 'EUR')).toBe(28000);
+  expect(actualSavings(entries, month, 'DZD')).toBe(200000);
+  expect(actualSavings([entries[3], entries[4]], month, 'EUR')).toBeNull();
+  const all = allSavings(entries, 'EUR');
+  expect(all.start).toBe('2025-12-01');
+  expect(all.net).toBe(127400);
+  expect(all.interest).toBe(500);
+});
+
+it('keeps a source-only namesake identifiable in the ledger and both report periods', () => {
+  const transfer: SavingsEntry = {
+    ...entry,
+    kind: 'transfer',
+    source_id: 'aaaaaaaa-1',
+    source_name: 'Vault',
+    holding_id: 'bbbbbbbb-2',
+  };
+  const summary = savingsSummary([transfer], '2026-01', 'EUR');
+  expect(summary.movement(transfer)).toBe('Vault · aaaaaaaa → Vault · bbbbbbbb');
+  for (const period of [summary.month, summary.year]) {
+    expect(period.destinations.map((row) => row.label)).toEqual([
+      'Vault · aaaaaaaa',
+      'Vault · bbbbbbbb · Bank account',
+    ]);
+  }
+  expect(allSavings([transfer], 'EUR').sources.map((row) => row.label)).toEqual([
+    'Vault · bbbbbbbb',
+    'Vault · aaaaaaaa',
+  ]);
+});
+
+it('moves money between destinations without counting a transfer as saving or spending', () => {
+  const transfer: SavingsEntry = {
+    ...entry,
+    id: 't',
+    kind: 'transfer',
+    source_id: 'a',
+    source_name: 'Vault',
+    holding_id: 'b',
+    name: 'Rainy day',
+    amount: 7500,
+  };
+  const rows = [entry, transfer];
+  const all = allSavings(rows, 'EUR');
+  expect(all.rows).toEqual([entry]);
+  expect(all.net).toBe(20000);
+  expect(all.sources).toEqual([
+    { id: 'a', label: 'Vault', net: 12500, width: 62.5 },
+    { id: 'b', label: 'Rainy day', net: 7500, width: 37.5 },
+  ]);
+  expect(actualSavings(rows, '2026-01', 'EUR')).toBe(20000);
+  const summary = savingsSummary([transfer], '2026-01', 'EUR');
+  expect(summary.month.total.net).toBeNull();
+  expect(summary.month.rows).toEqual([transfer]);
+  expect(summary.month.destinations.map((item) => item.transfer)).toEqual([-7500n, 7500n]);
+  expect(summary.month.purposes).toEqual([]);
 });

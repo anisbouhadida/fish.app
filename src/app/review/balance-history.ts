@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { holdingDescription } from '../shared/holding-details';
-import { displayMoney } from '../shared/money';
+import { injectMoney } from '../shared/money-display';
 import { HistoryService } from '../dashboard/history-service';
 import { BalanceGroupService } from './balance-group-service';
 import { Holding, ReviewService } from './review-service';
@@ -328,7 +328,7 @@ export class BalanceHistory {
   }
   private readonly service = inject(ReviewService);
   private readonly history = inject(HistoryService);
-  protected readonly money = displayMoney;
+  protected readonly money = injectMoney();
   protected readonly goldWeight = displayGoldWeight;
   protected readonly description = holdingDescription;
   protected readonly open = signal(false);

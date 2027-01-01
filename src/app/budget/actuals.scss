@@ -9,10 +9,6 @@ p {
   line-height: 1.5;
   color: var(--mat-sys-on-surface-variant);
 }
-.status {
-  font-weight: 600;
-  color: var(--mat-sys-on-surface);
-}
 .legend {
   display: flex;
   justify-content: center;
@@ -30,6 +26,13 @@ p {
 .legend span + span::before {
   background: var(--chart-actual);
   background-image: none;
+}
+.pageTotal {
+  margin-inline-end: auto;
+  overflow-wrap: anywhere;
+}
+.scroll input {
+  scroll-margin-block: 12px 8rem;
 }
 .scroll {
   overflow: auto;
@@ -56,11 +59,8 @@ td {
 th:first-child {
   text-align: left;
 }
-.no-spending {
-  text-align: left;
-}
-.no-spending p {
-  margin: var(--space-1) 0 var(--space-3);
+app-silk-state a {
+  margin-top: var(--space-4);
 }
 input {
   width: 12rem;
@@ -76,6 +76,10 @@ button {
   margin-left: auto;
 }
 @media (max-width: 42rem) {
+  .scroll {
+    // Leave the focus outline visible at the end of the stacked row.
+    overflow: visible;
+  }
   .scroll table,
   .scroll caption,
   .scroll tbody,
@@ -111,9 +115,6 @@ button {
     font-weight: 400;
     color: var(--mat-sys-on-surface-variant);
   }
-  .scroll .no-spending {
-    display: block;
-  }
   .scroll input {
     justify-self: end;
     max-width: 100%;
@@ -127,14 +128,4 @@ button {
   font-size: var(--meta-size);
   white-space: normal;
   overflow-wrap: anywhere;
-}
-
-.comparison-chart {
-  border-top: 1px solid var(--fish-divider);
-  margin-top: var(--space-6);
-}
-.comparison-chart summary {
-  padding-block: var(--space-3);
-  font-weight: 600;
-  cursor: pointer;
 }

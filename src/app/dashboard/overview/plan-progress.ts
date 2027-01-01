@@ -1,8 +1,14 @@
 import { Component, computed, input } from '@angular/core';
-import { type Currency, displayMoney, planProgress } from '../../shared/money';
+import { injectMoney } from '../../shared/money-display';
+import { type Currency, planProgress } from '../../shared/money';
+import { Unavailable } from '../../shared/unavailable';
+import { PendingAmount } from '../../shared/pending-amount';
+
+export type AmountState = 'loading' | 'unavailable' | null;
 
 @Component({
   selector: 'app-plan-progress',
+  imports: [Unavailable, PendingAmount],
   templateUrl: './plan-progress.html',
   styleUrl: './plan-progress.scss',
   host: {
@@ -12,11 +18,13 @@ import { type Currency, displayMoney, planProgress } from '../../shared/money';
 })
 export class PlanProgress {
   readonly kind = input.required<'spending' | 'savings'>();
-  readonly currency = input.required<Currency>();
+  readonly currency = input.required<Currency | null>();
+  readonly actualState = input<AmountState>(null);
+  readonly planState = input<AmountState>(null);
   readonly actual = input.required<number | null>();
   readonly planned = input.required<number | null>();
 
-  protected readonly money = displayMoney;
+  protected readonly money = injectMoney();
   protected readonly caption = computed(() =>
     this.kind() === 'spending' ? 'Spending budget' : 'Savings target',
   );

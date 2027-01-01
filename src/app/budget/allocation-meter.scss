@@ -1,0 +1,148 @@
+.visuallyHidden {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.allocationMeter {
+  min-width: 0;
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.meterHeading,
+.meterHeading > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.meterHeading > div {
+  justify-content: flex-start;
+  font-size: 0.9rem;
+  color: #41414e;
+  overflow-wrap: anywhere;
+}
+.meterHeading strong {
+  font-size: 1rem;
+  letter-spacing: -0.025em;
+  color: var(--fish-ink);
+}
+.meterHeading .targetKey {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+.meterHeading .targetKey strong {
+  font-weight: 500;
+  color: #454553;
+}
+.allocationMeter .segments {
+  position: relative;
+  height: 14px;
+  margin: 13px 0;
+}
+.allocationMeter .targetTick,
+.meterHeading .targetKey:before {
+  width: 2px;
+  background: #17171e;
+  box-shadow: 0 0 0 1px #fff;
+}
+.allocationMeter .targetTick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  transform: translateX(-50%);
+}
+.meterHeading .targetKey:before {
+  content: '';
+  height: 13px;
+  align-self: center;
+}
+.meterLegend {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.meterLegend > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.meterLabel,
+.meterAmounts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  color: #464657;
+  font-size: 0.86rem;
+  gap: 0 6px;
+}
+.meterLabel i {
+  height: 9px;
+  width: 9px;
+}
+.meterAmounts {
+  margin-top: 3px;
+  align-items: baseline;
+  gap: 0 4px;
+  letter-spacing: -0.015em;
+}
+.meterAmounts b {
+  color: #17171e;
+  font-size: 0.95rem;
+}
+.allocationMeter p {
+  font-size: 0.88rem;
+  margin: 10px 0 0;
+}
+.allocationMeter .targetWarning {
+  color: #813d16;
+}
+@container (max-width:455px) {
+  .meterHeading {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .meterHeading > div {
+    display: block;
+    font-size: 0.83rem;
+  }
+  .meterHeading .targetKey {
+    text-align: right;
+  }
+  .meterHeading .targetKey:before {
+    display: inline-block;
+    height: 10px;
+    margin-right: 6px;
+  }
+  .meterHeading strong {
+    display: block;
+  }
+  .meterAmounts {
+    display: block;
+  }
+  .meterAmounts .targetAmount {
+    display: block;
+    font-size: 0.8rem;
+  }
+  .meterAmounts .targetAmount [aria-hidden] {
+    display: none;
+  }
+  .meterAmounts .targetAmount:before {
+    content: 'Target ';
+    font-size: 0.76rem;
+  }
+  .meterLabel {
+    font-size: 0.8rem;
+    gap: 0 4px;
+  }
+  .meterLabel i {
+    width: 7px;
+    height: 7px;
+  }
+  .meterLegend {
+    gap: 6px;
+  }
+}

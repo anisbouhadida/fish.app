@@ -1,12 +1,14 @@
 # Fish.app · Silk
 
+This study records the original artwork comparison. Follow [Silk B for application states](../../../DESIGN.md#silk-b-for-application-states) for current behavior and new work.
+
 [Compare both versions](index.html) · [All three states](index.html#art) · [Phone comparison](silk-mobile.png) · [Motion recording](silk-retry.gif) · [Artwork sources](artwork.md) · [Screen review](../../../tasks/first-use-plan.md)
 
 ![The original and reversed assignments in two rows, first loading and then error](silk.png)
 
 ## Selected direction
 
-**Fish.app uses B, Turn to load.** On a phone the curled body still reads as a betta. A sliver of ink circles its fins and suggests work in progress. When the request fails, the fish has slipped under the surface. The still tail, the name of the missing information and the retry action belong together. The drawing alone is ambiguous, so the text always names the state.
+**The original study selected B, Turn to load.** On a phone the curled body still reads as a betta. A sliver of ink circles its fins and suggests work in progress. When the request fails, the fish has slipped under the surface. The still tail, the name of the missing information and the retry action belong together. The drawing alone is ambiguous, so the text always names the state.
 
 **A, Dive to load, is quieter.** The ripples feel like a continuation of sign-in. The turn suggests coming back for another try. At a small size the isolated tail can resemble a feather. Compare the two on [the same phone screen with Dive](loading-a-mobile.png) and [with Turn](loading-b-mobile.png).
 

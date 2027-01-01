@@ -1,0 +1,154 @@
+.plan-editor {
+  font-variant-numeric: tabular-nums;
+}
+.plan-editor .incomePanel .pay-fields label {
+  font-weight: 550;
+  font-size: 0.94rem;
+  gap: 8px;
+}
+.plan-editor .incomePanel .pay-fields input {
+  font-size: 1.12rem;
+  font-weight: 550;
+}
+.plan-editor .plan-options summary {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0;
+  gap: 8px;
+  text-decoration: none;
+  font-size: 0.94rem;
+  cursor: pointer;
+}
+.plan-editor .plan-options summary::-webkit-details-marker {
+  display: none;
+}
+.plan-editor .plan-options summary b {
+  margin-left: auto;
+  font-size: 0.9rem;
+  color: #474754;
+  font-weight: 500;
+}
+.plan-editor .plan-options summary:after {
+  content: '';
+  height: 7px;
+  width: 7px;
+  flex: none;
+  border: solid #242431;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  margin: 0 5px 0 8px;
+}
+.plan-editor .plan-options details[open] summary:after {
+  transform: translateY(2px) rotate(225deg);
+}
+.plan-editor .plan-options details[open] summary {
+  margin-bottom: 14px;
+}
+.plan-editor .plan-options details[open] p {
+  font-size: 0.93rem;
+  line-height: 1.5;
+}
+.plan-editor .allocation-section {
+  padding-top: 16px;
+}
+.starter h2 {
+  font-size: 1.38rem;
+}
+.plan-options summary:hover {
+  background: #e7e7f566;
+}
+form.plan-editor.page-summary #plan-summary {
+  background: #f8f8fbf2;
+  padding-block: 14px;
+  box-shadow: 0 -10px 24px -20px #16162b3b;
+}
+form.plan-editor.page-summary #plan-summary .summary button[matbutton='filled'] {
+  min-width: 122px;
+}
+.plan-editor.editView fieldset.editor {
+  display: block;
+}
+.plan-editor.editView .incomePanel {
+  padding: 18px 0;
+  border: 0;
+  border-bottom: 1px solid var(--fish-ink);
+}
+.plan-editor.editView .allocation-section {
+  padding: 14px 0 6px;
+}
+.plan-editor.editView .incomePanel .pay-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.plan-editor.editView .incomePanel .plan-options {
+  margin-top: 15px;
+}
+@media (max-width: 800px) {
+  .plan-editor.editView .incomePanel .pay-fields {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .plan-editor.editView .incomePanel .plan-options {
+    margin-top: 15px;
+  }
+  .plan-editor .incomePanel .pay-fields label {
+    font-size: 0.91rem;
+  }
+  .plan-editor .incomePanel .pay-fields input {
+    font-size: 1rem;
+  }
+  form.plan-editor.page-summary #plan-summary .summary button[matbutton='filled'] {
+    min-width: 0;
+  }
+  form.plan-editor.page-summary #plan-summary {
+    padding-block: 10px calc(10px + env(safe-area-inset-bottom));
+  }
+  .starter h2 {
+    font-size: 1.2rem;
+  }
+}
+@media (max-width: 370px) {
+  .plan-editor .incomePanel .pay-fields label {
+    font-size: 0.843rem;
+  }
+}
+.plan-editor .plan-options .pay-details summary b {
+  white-space: nowrap;
+}
+@media (min-width: 370px) and (max-width: 800px) {
+  form.plan-editor.editView .plan-options:not(:has(details[open])) summary {
+    gap: 4px;
+    font-size: 0.845rem;
+  }
+  form.plan-editor.editView .plan-options:not(:has(details[open])) summary b {
+    font-size: 0.8rem;
+  }
+  form.plan-editor.editView .plan-options:not(:has(details[open])) summary:after {
+    margin-right: 3px;
+    margin-left: 3px;
+  }
+}
+.planSheet .plan-editor.editView .incomePanel .plan-options.taxOption,
+.plan-editor .incomePanel .plan-options.taxOption:not(:has(details[open])) {
+  display: block;
+  margin-top: 14px;
+}
+.plan-editor .taxOption .pay-details summary {
+  font-size: 0.92rem;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.plan-editor .taxOption .pay-details summary b {
+  font-size: 0.865rem;
+}
+.plan-editor .taxOption .netPay {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.plan-editor .taxOption details[open] summary {
+  margin-bottom: 4px;
+}

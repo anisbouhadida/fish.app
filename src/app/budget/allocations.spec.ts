@@ -27,7 +27,7 @@ it('adds, edits and removes an allocation while restoring keyboard focus', async
   expect(document.activeElement).toBe(add);
 });
 
-it('keeps amounts visible, reveals details on request and preserves a reported zero lock', async () => {
+it('keeps amounts visible, reveals details on request and preserves a reported zero when the plan changes', async () => {
   const fixture = TestBed.createComponent(Allocations);
   const line = lineForm({
     id: 'row',
@@ -44,7 +44,11 @@ it('keeps amounts visible, reveals details on request and preserves a reported z
   const page: HTMLElement = fixture.nativeElement;
   const toggle = page.querySelector<HTMLButtonElement>('.details-toggle')!;
   const amount = page.querySelector<HTMLInputElement>('#planned-0')!;
-  expect(amount.readOnly).toBe(true);
+  expect(amount.readOnly).toBe(false);
+  amount.value = '250';
+  amount.dispatchEvent(new Event('input'));
+  await fixture.whenStable();
+  expect(line.getRawValue()).toMatchObject({ planned: '250', actual: 0 });
   expect(toggle.getAttribute('aria-expanded')).toBe('false');
   toggle.click();
   await fixture.whenStable();
@@ -55,4 +59,43 @@ it('keeps amounts visible, reveals details on request and preserves a reported z
   toggle.click();
   await fixture.whenStable();
   expect(page.querySelector('#planned-0')).toBe(amount);
+});
+
+it('reveals new and invalid allocations on the right page without losing earlier amounts', async () => {
+  const fixture = TestBed.createComponent(Allocations);
+  const lines = new FormArray(
+    Array.from({ length: 24 }, (_, i) =>
+      lineForm({
+        category: 'Rent ' + i,
+        category_id: String(i),
+        id: String(i),
+        kind: 'essentials',
+        planned: 20000,
+        actual: null,
+      }),
+    ),
+  );
+  fixture.componentRef.setInput('lines', lines);
+  fixture.componentRef.setInput('currency', 'EUR');
+  await fixture.whenStable();
+  const page: HTMLElement = fixture.nativeElement;
+  const filter = page.querySelector<HTMLInputElement>('[type=search]')!;
+  filter.value = 'Rent 23';
+  filter.dispatchEvent(new Event('input'));
+  await fixture.whenStable();
+  expect(page.querySelectorAll('.allocation')).toHaveLength(1);
+  const last = page.querySelector<HTMLInputElement>('#planned-23')!;
+  last.value = '60';
+  last.dispatchEvent(new Event('input'));
+  page.querySelector<HTMLButtonElement>('.add-allocation')!.click();
+  await fixture.whenStable();
+  expect(document.activeElement).toBe(page.querySelector('#category-24'));
+  expect(lines.at(23).controls.planned.value).toBe('60');
+  page.querySelector<HTMLButtonElement>('[aria-label="Remove allocation 25"]')!.click();
+  await fixture.whenStable();
+  expect(page.querySelector<HTMLInputElement>('#planned-23')?.value).toBe('60');
+  fixture.componentInstance.revealField('category-1');
+  await fixture.whenStable();
+  expect(page.querySelector('#category-1')?.closest('[hidden]')).toBeNull();
+  expect(page.querySelector('#category-1')).toBeTruthy();
 });

@@ -85,9 +85,8 @@ async function verify(engine, scenario) {
     await page.getByRole('button', { name: 'Sign in' }).click();
     await page.getByRole('link', { name: 'Net worth', exact: true }).click();
 
-    await page.getByRole('link', { name: 'Manage balances', exact: true }).click();
-
     if (sale) {
+      await page.getByRole('link', { name: 'Manage balances', exact: true }).click();
       await verifySale(page, sale, audit);
       assert.deepEqual(issues, []);
       console.log(engine, 'related balances', scenario, 'passed');
@@ -153,6 +152,8 @@ async function verify(engine, scenario) {
         await field(create, 'amount').fill('1000');
         await save(create).click();
         await create.waitFor({ state: 'detached' });
+        await page.locator('.trend .receipt-amount').filter({ hasText: '1,000.00' }).waitFor();
+        await page.getByRole('link', { name: 'Manage balances', exact: true }).click();
       }
 
       const row = page.locator('app-holding-row');
@@ -179,20 +180,23 @@ async function verify(engine, scenario) {
       await create.waitFor({ state: 'detached' });
       console.log(engine, width, 'pointer cancellation, invalid save, focus and touch passed');
     }
+    const backToWorth = page
+      .getByRole('navigation', { name: 'Net worth navigation' })
+      .getByRole('link', { name: 'Net worth', exact: true });
     async function checkViews(amount) {
+      await backToWorth.click();
       await page
-        .getByRole('navigation', { name: 'Net worth navigation' })
-        .getByRole('link', { name: 'Net worth', exact: true })
-        .click();
-      await page.locator('app-breakdown').waitFor();
-      assert.equal((await page.locator('.receipt-amount').innerText()).trim(), 'EUR ' + amount);
+        .locator('.receipt-amount')
+        .filter({ hasText: 'EUR ' + amount })
+        .waitFor();
       await page.getByRole('link', { name: 'View history', exact: true }).click();
-      await page.locator('.history tbody tr').first().waitFor();
+      await page.locator('.history tbody tr:not(.history-message)').first().waitFor();
       assert.equal(await page.locator('.history tbody tr').count(), 1);
       assert.equal(
         (await page.locator('.history tbody tr td strong').first().innerText()).trim(),
         amount,
       );
+      await backToWorth.click();
       await page.getByRole('link', { name: 'Manage balances', exact: true }).click();
       await page.locator('#asset .add').waitFor();
       assert.equal(await page.locator('.receipt-amount').count(), 0);

@@ -20,7 +20,8 @@ import {
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { displayMoney, parseAmount, type Currency } from '../shared/money';
+import { injectMoney } from '../shared/money-display';
+import { parseAmount, type Currency } from '../shared/money';
 import { netWorth, type Valuation } from '../shared/net-worth';
 import { debts } from '../shared/holding-category';
 import { holdingDescription } from '../shared/holding-details';
@@ -69,7 +70,7 @@ export class RelatedBalances {
   readonly busy = output<boolean>();
   readonly single = output<Member>();
   readonly done = output<{ receipt?: GroupReceipt; positions?: Holding[]; date?: string }>();
-  protected readonly money = displayMoney;
+  protected readonly money = injectMoney();
   protected readonly description = holdingDescription;
   protected readonly members = signal<Member[]>([]);
   protected readonly date = signal('');

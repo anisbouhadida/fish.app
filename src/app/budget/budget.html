@@ -1,430 +1,442 @@
-<header>
-  <div>
-    <h1 appPageHeading>Monthly budget</h1>
-  </div>
-  <label
-    >Month
-    <input
-      type="month"
-      name="month"
-      autocomplete="off"
-      [formControl]="month"
-      (change)="navigate(month.value, view())"
-      [readOnly]="saving()"
-      required
-    />
-  </label>
-</header>
-<nav class="views silk-rule" aria-label="Budget view">
-  <a
-    matButton
-    routerLink="/budget"
-    [queryParams]="{ month: selected().slice(0, 7), view: null }"
-    [attr.aria-current]="view() === 'plan' ? 'page' : null"
-    >Plan</a
-  >
-  <a
-    matButton
-    routerLink="/budget"
-    [queryParams]="{ month: selected().slice(0, 7), view: 'actuals' }"
-    [attr.aria-current]="view() === 'actuals' ? 'page' : null"
-    >Actuals</a
-  >
-  <a
-    matButton
-    routerLink="/budget"
-    [queryParams]="{ month: selected().slice(0, 7), view: 'savings' }"
-    [attr.aria-current]="view() === 'savings' ? 'page' : null"
-    >Savings</a
-  >
-  <a
-    matButton
-    routerLink="/budget"
-    [queryParams]="{ month: selected().slice(0, 7), view: 'emergency' }"
-    [attr.aria-current]="view() === 'emergency' ? 'page' : null"
-    >Emergency fund</a
-  >
-</nav>
-@if (loading() || loadError()) {
-  <section class="budget-state">
-    <app-silk-state [state]="loading() ? 'loading' : 'error'">
-      <div>
-        @if (loading()) {
-          <strong role="status">Loading the budget for {{ selected() | date: 'MMMM y' }}…</strong>
-        } @else {
-          <strong role="alert"
-            >Could not load the plan for {{ selected() | date: 'MMMM y' }}.</strong
-          >
-          <p><button matButton="outlined" type="button" (click)="load()">Retry</button></p>
-        }
-      </div>
-    </app-silk-state>
-  </section>
-} @else {
-  @if (view() === 'emergency') {
-    @if (snapshot(); as plan) {
-      @if (hasSpending()) {
-        @for (current of [plan]; track current.month) {
-          <app-emergency-fund [plan]="current" (allocate)="planSavings()" (reloadPlan)="load()" />
-        }
-      } @else {
-        <section class="budget-state">
-          <h2>Emergency fund</h2>
-          <app-silk-state state="empty">
-            <div>
-              <strong>No expenses planned</strong>
-              <p>
-                Add the bills you’d keep paying if your income stopped. You can check coverage
-                before reporting any spending.
-              </p>
-              <button matButton="filled" type="button" (click)="navigate(month.value, 'plan')">
-                Plan this month
-              </button>
-            </div>
-          </app-silk-state>
-        </section>
-      }
-    }
-  } @else if (view() === 'savings') {
-    @if (snapshot(); as plan) {
-      @for (entryPlan of [plan]; track entryPlan.month) {
-        <app-savings [plan]="entryPlan" />
-      }
-    }
+@if (!pageRead() || pageRead()?.phase === 'loading') {
+  <app-monthly-header
+    animate.leave="leaving-title"
+    page="Budget"
+    [month]="selected().slice(0, 7)"
+    [view]="view()"
+    [saving]="saving() || !!actuals()?.saving()"
+  />
+}
+@if (!pageRead()) {
+  @if (pastWithoutPlan()) {
+    <section class="historicalBudget page-summary">
+      <h2 aria-live="polite">No budget for {{ selected() | date: 'MMMM y' }}</h2>
+      <p>You can start a plan for the current month or a future month.</p>
+      <a matButton routerLink="/budget">This month</a>
+    </section>
   } @else if (view() === 'actuals') {
     @if (snapshot(); as plan) {
       @for (report of [plan]; track report.month) {
-        <app-actuals [plan]="report" [illustrated]="!activityReport.readState()" />
+        <app-actuals class="page-summary" [plan]="report" />
       }
-      <app-savings-report #activityReport [month]="plan.month" [plan]="plan" />
     }
   } @else {
-    <form
-      class="plan-editor"
-      [class.short-viewport]="shortViewport()"
-      autocomplete="off"
-      [formGroup]="form"
-      novalidate
-      (ngSubmit)="save()"
-      [attr.aria-busy]="saving()"
+    @let result = calculation();
+    @let currency = form.controls.currency.value;
+    @let pay = result.pay;
+    <section
+      class="budgetHero compact"
+      [class.editHero]="editing() && !inSheet()"
+      aria-label="Monthly plan"
     >
-      @let result = calculation();
-      @let invalidField = submitted() ? result.field : null;
-      @let currency = form.controls.currency.value;
-      <fieldset class="editor" [disabled]="saving()" (focusin)="keepFieldVisible()">
-        <section aria-labelledby="pay-heading">
-          <div class="starter">
-            <h2 id="pay-heading">Pay · {{ currency }}</h2>
-            @if (!version() && !form.dirty && selected() !== '0001-01-01') {
-              <button matButton="outlined" type="button" (click)="copyPrevious()">
-                Copy last month
+      <div class="budgetLead">
+        <h2>{{ balanceLabel() }}</h2>
+        <div
+          class="budgetNumber"
+          [class.overBudget]="pay && pay.remaining !== null && pay.remaining < zero"
+        >
+          @if (pay && pay.remaining !== null) {
+            <span>{{ currency }}</span>
+            {{ money(pay.remaining < zero ? -pay.remaining : pay.remaining, null) }}
+          } @else {
+            —
+          }
+        </div>
+        @if (!editing() || inSheet()) {
+          <div class="budgetActions">
+            <button matButton="filled" type="button" (click)="editPlan($event)">Edit plan</button>
+            @if (hasExpenses() && !(saved() && returnView() === 'actuals')) {
+              <a
+                matButton
+                routerLink="/budget"
+                [queryParams]="{ month: selected().slice(0, 7), view: 'actuals' }"
+                >View actuals</a
+              >
+            }
+            @if (saved()) {
+              <span role="status">Plan saved.</span>
+              @if (returnView(); as view) {
+                <a
+                  class="returnView"
+                  matButton
+                  [routerLink]="view === 'actuals' ? '/budget' : '/savings'"
+                  [queryParams]="{ month: selected().slice(0, 7), view }"
+                >
+                  {{ view === 'actuals' ? 'Return to actuals' : 'Return to emergency fund' }}
+                </a>
+              }
+            }
+          </div>
+        }
+      </div>
+      @if (!version()) {
+        <ng-container [ngTemplateOutlet]="allocationMeter" />
+      } @else {
+        <div class="splitChart">
+          <div class="budgetLine">
+            <h3>{{ selected() | date: 'MMMM' }} allocations</h3>
+            @if (pay && pay.available !== null && pay.available > 0) {
+              <strong>{{ share(pay.planned, pay.available) }}% of available pay</strong>
+            }
+          </div>
+          <div class="segments" aria-hidden="true">
+            @for (g of result.groups; track g.label) {
+              <i [style.width.%]="(g.planned * 100) / scale()"></i>
+            }
+          </div>
+          <div class="splitLabels">
+            @for (g of result.groups; track g.label; let i = $index) {
+              <div>
+                <span><i></i>{{ groupName(i) }}</span
+                ><b>{{ money(g.planned, null) }}</b>
+              </div>
+            }
+            @if (!pay) {
+              <p>Check your plan amounts.</p>
+            }
+          </div>
+        </div>
+      }
+    </section>
+    @if ((!editing() || inSheet()) && pay && result.plan) {
+      <div class="glass budgetStrip">
+        <div>
+          {{ result.plan.received_pay === null ? 'Expected' : 'Received' }} pay<strong>{{
+            pay.pay === null ? '—' : money(pay.pay, currency)
+          }}</strong>
+        </div>
+        <div>
+          Monthly tax reserve<strong>{{ money(pay.reserve, currency) }}</strong>
+        </div>
+        <div>
+          Available after reserve<strong>{{
+            pay.available === null ? '—' : money(pay.available, currency)
+          }}</strong>
+        </div>
+        <div class="actualSavings">
+          Actual savings<strong>
+            @if (contributed.hasValue() && contributed.value() !== null) {
+              {{ money(contributed.value()!, currency) }}
+            } @else {
+              @if (contributed.error()) {
+                <button matButton type="button" (click)="contributed.reload()">
+                  Retry savings
+                </button>
+              } @else {
+                {{ contributed.isLoading() ? '…' : 'Not reported' }}
+              }
+            }
+          </strong>
+        </div>
+      </div>
+      <div class="categoryList">
+        <div class="budgetLine">
+          <h2>Planned by category</h2>
+          @if (pay.planned) {
+            <span class="shareBasis">Share of allocated money</span>
+          }
+        </div>
+        <app-category-pages [pages]="categories" />
+        @for (index of categories.indices(); track index) {
+          @let line = result.plan.lines[index];
+          <div class="categoryLine">
+            <div>
+              <strong>{{ line.category }}</strong><span>{{ kindLabel(line.kind) }}</span>
+            </div>
+            <div class="budgetTrack" aria-hidden="true">
+              <i [style.width.%]="(line.planned * 100) / (pay.planned || 1)"></i>
+            </div>
+            <span class="share">
+              @if (pay.planned) {
+                {{ share(line.planned, pay.planned) }}%<span class="sr-status">
+                  of allocated money</span
+                >
+              } @else {
+                —
+              }
+            </span>
+            <b>{{ money(line.planned, currency) }}</b>
+          </div>
+        }
+      </div>
+    }
+    @if (editing()) {
+      @if (inSheet()) {
+        <dialog
+          #sheet
+          class="planSheet"
+          [class.pointer-entry]="pointerEntry()"
+          aria-labelledby="sheet-heading"
+          (cancel)="dismiss($event)"
+        >
+          <div class="sheetTop">
+            <div>
+              <h2 id="sheet-heading" tabindex="-1" autofocus>Edit plan</h2>
+              <p>{{ selected() | date: 'MMMM y' }} · {{ currency }}</p>
+            </div>
+            <button
+              type="button"
+              class="closeSheet"
+              aria-label="Close editor"
+              (click)="dismiss($event)"
+            >
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path d="M5 5L19 19M19 5L5 19" />
+              </svg>
+            </button>
+          </div>
+          <ng-container [ngTemplateOutlet]="editorContent" />
+        </dialog>
+      } @else {
+        <ng-container [ngTemplateOutlet]="editorContent" />
+      }
+    }
+    <ng-template #allocationMeter>
+      @let goal = guide();
+      <div class="allocationMeter">
+        <div class="meterHeading">
+          <div>
+            Allocated <strong>{{ pay ? money(pay.planned, currency) : '—' }}</strong>
+          </div>
+          @if (goal) {
+            <div class="targetKey">
+              Target <strong>{{ money(goal.total, currency) }}</strong>
+            </div>
+          }
+        </div>
+        <div class="segments" aria-hidden="true">
+          @for (g of result.groups; track g.label) {
+            <i [style.width.%]="(g.planned * 100) / scale()"></i>
+          }
+          @for (stop of goal?.stops; track stop) {
+            <span class="targetTick" [style.left.%]="stop"></span>
+          }
+        </div>
+        <div class="meterLegend">
+          @for (g of result.groups; track g.label; let i = $index) {
+            <div>
+              <div class="meterLabel">
+                <i aria-hidden="true" [attr.data-mark]="marks[i]"></i>{{ groupName(i) }}
+                @if (result.plan?.targets; as split) {
+                  <span>{{ split[i] }}%</span>
+                }
+              </div>
+              <div class="meterAmounts">
+                <span class="visuallyHidden">Allocated </span><b>{{ money(g.planned, null) }}</b>
+                @if (g.target !== null) {
+                  <span class="targetAmount"
+                    ><span class="visuallyHidden">Target </span><span aria-hidden="true">/ </span
+                    >{{ money(g.target, null) }}</span
+                  >
+                }
+              </div>
+            </div>
+          }
+        </div>
+        @if (!pay) {
+          <p>Check your plan amounts.</p>
+        } @else if (goal && pay.available !== null && goal.total > pay.available) {
+          <p class="targetWarning">
+            Targets exceed available pay by {{ money(goal.total - pay.available, currency) }}.
+          </p>
+        } @else if (!goal && fixedStyle()) {
+          <p>No fixed targets set for {{ currency }}.</p>
+        }
+      </div>
+    </ng-template>
+    <ng-template #editorContent>
+      <form
+        class="plan-editor page-summary"
+        [class.editView]="version() > 0"
+        [class.short-viewport]="shortViewport()"
+        autocomplete="off"
+        [formGroup]="form"
+        novalidate
+        (ngSubmit)="save()"
+        [attr.aria-busy]="saving()"
+      >
+        @let invalidField = submitted() ? result.field : null;
+
+        <fieldset class="editor" [disabled]="saving()" (focusin)="keepFieldVisible()">
+          @if (inSheet()) {
+            <div class="sheetMeter"><ng-container [ngTemplateOutlet]="allocationMeter" /></div>
+          }
+          <section class="incomePanel" aria-labelledby="pay-heading">
+            <div class="starter" [class.visuallyHidden]="version() > 0">
+              <h2 id="pay-heading">{{ version() ? 'Income' : 'Take-home pay · ' + currency }}</h2>
+              @if (!version() && !form.dirty && canCopy()) {
+                <button matButton="outlined" type="button" (click)="copyPrevious()">
+                  Copy last month
+                </button>
+              }
+              @if (!version() && copyMessage()) {
+                <span role="status">{{ copyMessage() }}</span>
+              }
+            </div>
+            @if (!version() && !copied()) {
+              <p class="first-pay">
+                Still waiting for payday? Enter an estimate. Once you’ve been paid, enter the amount
+                you received.
+              </p>
+            }
+            <div
+              class="pay-fields"
+              [class.long-pay]="
+                form.controls.expected.value.length > 10 || form.controls.received.value.length > 10
+              "
+            >
+              <div class="field">
+                <label
+                  >Expected pay
+                  <input
+                    inputmode="decimal"
+                    id="expected"
+                    name="expected"
+                    formControlName="expected"
+                    placeholder="Optional"
+                    [attr.aria-invalid]="invalidField === 'expected' ? true : null"
+                    [attr.aria-describedby]="invalidField === 'expected' ? 'expected-error' : null"
+                /></label>
+                @if (invalidField === 'expected') {
+                  <span class="field-error" role="alert" id="expected-error">{{
+                    result.error
+                  }}</span>
+                }
+              </div>
+              <div class="field">
+                <label
+                  >Received pay
+                  <input
+                    inputmode="decimal"
+                    id="received"
+                    name="received"
+                    formControlName="received"
+                    placeholder="Optional"
+                    [attr.aria-invalid]="invalidField === 'received' ? true : null"
+                    [attr.aria-describedby]="invalidField === 'received' ? 'received-error' : null"
+                /></label>
+                @if (invalidField === 'received') {
+                  <span class="field-error" role="alert" id="received-error">{{
+                    result.error
+                  }}</span>
+                }
+              </div>
+            </div>
+            <div class="plan-options taxOption">
+              <details class="pay-details" name="options">
+                <summary>
+                  <span>Annual tax reserve</span>
+                  <b>{{
+                    pay && result.plan?.annual_tax !== null
+                      ? money(pay.reserve, currency) + ' / month'
+                      : 'Optional'
+                  }}</b>
+                </summary>
+                <div class="fields">
+                  <div class="field">
+                    <label
+                      >Annual amount
+                      <input
+                        inputmode="decimal"
+                        id="annualTax"
+                        name="annualTax"
+                        formControlName="annualTax"
+                        placeholder="Optional"
+                        [attr.aria-invalid]="invalidField === 'annualTax' ? true : null"
+                        [attr.aria-describedby]="
+                          invalidField === 'annualTax' ? 'tax-help annualTax-error' : 'tax-help'
+                        "
+                    /></label>
+                    @if (invalidField === 'annualTax') {
+                      <span class="field-error" role="alert" id="annualTax-error">{{
+                        result.error
+                      }}</span>
+                    }
+                  </div>
+                </div>
+                <p id="tax-help">
+                  Enter tax paid outside payroll. One twelfth is set aside each month.
+                </p>
+                @if (pay && pay.available !== null) {
+                  <div class="netPay">
+                    <span>Available after reserve</span
+                    ><strong>{{ money(pay.available, currency) }}</strong>
+                  </div>
+                }
+              </details>
+            </div>
+          </section>
+          <section class="allocation-section">
+            <app-allocations
+              [lines]="form.controls.lines"
+              [currency]="currency"
+              [shortViewport]="shortViewport()"
+              (summaryRequested)="summary.focus()"
+              [errorField]="invalidField ?? ''"
+              [errorMessage]="result.error"
+            />
+          </section>
+        </fieldset>
+        <div class="plan-summary" id="plan-summary" #summary tabindex="-1">
+          <section class="summary" aria-label="Plan summary">
+            <div
+              class="remaining"
+              aria-live="polite"
+              aria-atomic="true"
+              [class.over]="result.pay && result.pay.remaining !== null && result.pay.remaining < 0"
+            >
+              @if (result.pay; as pay) {
+                <h2>
+                  {{
+                    pay.remaining === null
+                      ? !version() && !form.controls.lines.length
+                        ? 'Monthly plan'
+                        : 'Enter pay'
+                      : pay.remaining < 0
+                        ? 'Overallocated'
+                        : pay.remaining === zero
+                          ? 'Fully allocated'
+                          : 'Left to allocate'
+                  }}
+                </h2>
+                @if (pay.remaining !== null) {
+                  <p class="remainder">
+                    <span>{{ currency }}</span>
+                    {{ money(pay.remaining < 0 ? -pay.remaining : pay.remaining, null) }}
+                  </p>
+                }
+              } @else {
+                <h2>Plan total unavailable</h2>
+                <p
+                  [attr.role]="submitted() && !invalidField ? 'alert' : null"
+                  id="plan-error"
+                  tabindex="-1"
+                >
+                  {{ result.error }}
+                </p>
+              }
+            </div>
+            @if (version()) {
+              <button matButton type="button" [disabled]="saving()" (click)="exitEdit()">
+                Cancel
               </button>
             }
-            @if (!version() && copyMessage()) {
-              <span role="status">{{ copyMessage() }}</span>
+            <button matButton="filled" type="submit" [disabled]="saving()">
+              {{ saving() ? 'Saving…' : 'Save plan' }}
+            </button>
+            @if (saveError()) {
+              <p appSaveFeedback role="alert">{{ saveError() }}</p>
             }
-          </div>
-          <div
-            class="pay-fields"
-            [class.long-pay]="
-              form.controls.expected.value.length > 10 || form.controls.received.value.length > 10
-            "
-          >
-            <div class="field">
-              <label
-                >Expected pay
-                <input
-                  inputmode="decimal"
-                  id="expected"
-                  name="expected"
-                  formControlName="expected"
-                  placeholder="Optional"
-                  [attr.aria-invalid]="invalidField === 'expected' ? true : null"
-                  [attr.aria-describedby]="invalidField === 'expected' ? 'expected-error' : null"
-              /></label>
-              @if (invalidField === 'expected') {
-                <span class="field-error" role="alert" id="expected-error">{{ result.error }}</span>
-              }
-            </div>
-            <div class="field">
-              <label
-                >Received pay
-                <input
-                  inputmode="decimal"
-                  id="received"
-                  name="received"
-                  formControlName="received"
-                  placeholder="Optional"
-                  [attr.aria-invalid]="invalidField === 'received' ? true : null"
-                  [attr.aria-describedby]="invalidField === 'received' ? 'received-error' : null"
-              /></label>
-              @if (invalidField === 'received') {
-                <span class="field-error" role="alert" id="received-error">{{ result.error }}</span>
-              }
-            </div>
-          </div>
-          <div class="plan-options">
-            <details class="pay-details">
-              <summary>
-                Pay and tax details
-                @if (result.pay?.reserve) {
-                  · {{ money(result.pay!.reserve, currency) }}/month
-                }
-              </summary>
-              <div class="fields">
-                <label
-                  >Currency
-                  <select name="currency" formControlName="currency">
-                    <option>EUR</option>
-                    <option>DZD</option>
-                  </select>
-                </label>
-                <div class="field">
-                  <label
-                    >Annual tax reserve
-                    <input
-                      inputmode="decimal"
-                      id="annualTax"
-                      name="annualTax"
-                      formControlName="annualTax"
-                      placeholder="Optional"
-                      [attr.aria-invalid]="invalidField === 'annualTax' ? true : null"
-                      [attr.aria-describedby]="
-                        invalidField === 'annualTax' ? 'tax-help annualTax-error' : 'tax-help'
-                      "
-                  /></label>
-                  @if (invalidField === 'annualTax') {
-                    <span class="field-error" role="alert" id="annualTax-error">{{
-                      result.error
-                    }}</span>
-                  }
-                </div>
-              </div>
-              <p id="tax-help">
-                Reserve one twelfth of tax paid outside withholding. Allocate only other taxes below
-                to avoid counting the reserve twice.
-              </p>
-              @if (result.pay; as pay) {
-                <dl class="mobile-breakdown">
-                  <div>
-                    <dt>Pay used</dt>
-                    <dd>{{ pay.pay === null ? 'Enter pay' : money(pay.pay, currency) }}</dd>
-                  </div>
-                  <div>
-                    <dt>Monthly tax reserve</dt>
-                    <dd>{{ money(pay.reserve, currency) }}</dd>
-                  </div>
-                  <div>
-                    <dt>Available after reserve</dt>
-                    <dd>{{ pay.available === null ? '—' : money(pay.available, currency) }}</dd>
-                  </div>
-                  <div>
-                    <dt>Planned allocations</dt>
-                    <dd>{{ money(pay.planned, currency) }}</dd>
-                  </div>
-                </dl>
-              }
-            </details>
-            <details class="targets">
-              <summary>
-                Targets
-                @if (form.controls.targetsEnabled.value) {
-                  · {{ form.controls.needs.value }}/{{ form.controls.wants.value }}/{{
-                    form.controls.savings.value
-                  }}
-                }
-              </summary>
-              <label class="checkbox"
-                ><input type="checkbox" name="targetsEnabled" formControlName="targetsEnabled" />
-                Use percentage targets</label
-              >
-              @if (form.controls.targetsEnabled.value) {
-                @let splitError = invalidField === 'targets';
-                @if (splitError) {
-                  <p id="targets-error" role="alert">{{ result.error }}</p>
-                }
-                <div class="fields percent">
-                  <div class="field">
-                    <label
-                      >Needs (%)<input
-                        type="number"
-                        min="0"
-                        max="100"
-                        step="1"
-                        id="needs"
-                        name="needs"
-                        formControlName="needs"
-                        [attr.aria-invalid]="splitError || invalidField === 'needs' ? true : null"
-                        [attr.aria-describedby]="
-                          splitError
-                            ? 'targets-error'
-                            : invalidField === 'needs'
-                              ? 'needs-error'
-                              : null
-                        "
-                    /></label>
-                    @if (invalidField === 'needs') {
-                      <span class="field-error" role="alert" id="needs-error">{{
-                        result.error
-                      }}</span>
-                    }
-                  </div>
-                  <div class="field">
-                    <label
-                      >Wants (%)<input
-                        type="number"
-                        min="0"
-                        max="100"
-                        step="1"
-                        id="wants"
-                        name="wants"
-                        formControlName="wants"
-                        [attr.aria-invalid]="splitError || invalidField === 'wants' ? true : null"
-                        [attr.aria-describedby]="
-                          splitError
-                            ? 'targets-error'
-                            : invalidField === 'wants'
-                              ? 'wants-error'
-                              : null
-                        "
-                    /></label>
-                    @if (invalidField === 'wants') {
-                      <span class="field-error" role="alert" id="wants-error">{{
-                        result.error
-                      }}</span>
-                    }
-                  </div>
-                  <div class="field">
-                    <label
-                      >Savings and extra debt (%)<input
-                        type="number"
-                        min="0"
-                        max="100"
-                        step="1"
-                        id="savings"
-                        name="savings"
-                        formControlName="savings"
-                        [attr.aria-invalid]="splitError || invalidField === 'savings' ? true : null"
-                        [attr.aria-describedby]="
-                          splitError
-                            ? 'targets-error'
-                            : invalidField === 'savings'
-                              ? 'savings-error'
-                              : null
-                        "
-                    /></label>
-                    @if (invalidField === 'savings') {
-                      <span class="field-error" role="alert" id="savings-error">{{
-                        result.error
-                      }}</span>
-                    }
-                  </div>
-                </div>
-                <p>
-                  Targets must total 100%. Required debt and separate taxes count as needs.
-                  Occasional and asset purchases count as wants. Savings and extra debt repayment
-                  share the savings target.
-                </p>
-                @if (result.pay && result.groups[0].target !== null) {
-                  <div class="target-grid">
-                    @for (group of result.groups; track group.label) {
-                      <div>
-                        <strong>{{ group.label }}</strong>
-                        <p>
-                          Target {{ money(group.target!, currency) }} · Planned
-                          {{ money(group.planned, currency) }}
-                        </p>
-                        <p>{{ money(group.difference!, currency, true) }} vs target</p>
-                      </div>
-                    }
-                  </div>
-                }
-              }
-            </details>
-          </div>
-        </section>
-        <section class="allocation-section">
-          <app-allocations
-            [lines]="form.controls.lines"
-            [currency]="currency"
-            [shortViewport]="shortViewport()"
-            (summaryRequested)="summary.focus()"
-            [errorField]="invalidField ?? ''"
-            [errorMessage]="result.error"
-          />
-        </section>
-      </fieldset>
-      <div class="plan-summary" id="plan-summary" #summary tabindex="-1">
-        <section class="summary" aria-label="Plan summary">
-          <div
-            class="remaining"
-            aria-live="polite"
-            aria-atomic="true"
-            [class.over]="result.pay && result.pay.remaining !== null && result.pay.remaining < 0"
-          >
-            @if (result.pay; as pay) {
-              <h2>
-                {{
-                  pay.remaining === null
-                    ? 'Enter pay'
-                    : pay.remaining < 0
-                      ? 'Overallocated'
-                      : pay.remaining === zero
-                        ? 'Fully allocated'
-                        : 'Left to allocate'
-                }}
-              </h2>
-              @if (pay.remaining !== null) {
-                <p class="remainder">
-                  <span>{{ currency }}</span>
-                  {{ money(pay.remaining < 0 ? -pay.remaining : pay.remaining, null) }}
-                </p>
-              }
-            } @else {
-              <h2>Plan total unavailable</h2>
-              <p
-                [attr.role]="submitted() && !invalidField ? 'alert' : null"
-                id="plan-error"
-                tabindex="-1"
-              >
-                {{ result.error }}
-              </p>
-            }
-          </div>
-          @if (result.pay; as pay) {
-            <dl class="summary-breakdown">
-              <div>
-                <dt>{{ form.controls.received.value.trim() ? 'Received pay' : 'Expected pay' }}</dt>
-                <dd>{{ pay.pay === null ? 'Enter pay' : money(pay.pay, currency) }}</dd>
-              </div>
-              <div>
-                <dt>Monthly tax reserve</dt>
-                <dd>{{ money(pay.reserve, currency) }}</dd>
-              </div>
-              <div>
-                <dt>Available after reserve</dt>
-                <dd>{{ pay.available === null ? '—' : money(pay.available, currency) }}</dd>
-              </div>
-              <div>
-                <dt>Planned allocations</dt>
-                <dd>{{ money(pay.planned, currency) }}</dd>
-              </div>
-            </dl>
-          }
-          <button matButton="filled" type="submit" [disabled]="saving()">
-            {{ saving() ? 'Saving…' : 'Save plan' }}
-          </button>
-          @if (form.controls.currency.disabled && !copied()) {
-            <p class="locked-help">Clear reported amounts in Actuals to edit locked allocations.</p>
-          }
-          @if (saveError()) {
-            <p appSaveFeedback role="alert">{{ saveError() }}</p>
-          }
-          @if (saved()) {
-            <p appSaveFeedback class="save-status" role="status">Plan saved.</p>
-          }
-        </section>
-      </div>
-    </form>
+          </section>
+        </div>
+      </form>
+    </ng-template>
   }
 }

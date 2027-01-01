@@ -1,3 +1,4 @@
+import { pageRead } from '../shared/page-read';
 import { DatePipe } from '@angular/common';
 import {
   afterNextRender,
@@ -18,9 +19,9 @@ import { SaveFeedback } from './save-feedback';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { emergencyFund } from '../shared/emergency-fund';
-import { SilkState } from '../shared/silk-state';
 import { expenseBaseline, type BaselineMethod } from '../shared/expense-baseline';
-import { displayMoney, formatAmount, parseAmount } from '../shared/money';
+import { injectMoney } from '../shared/money-display';
+import { formatAmount, parseAmount } from '../shared/money';
 import { destinationLabels } from '../shared/savings';
 import { MonthlyPlan, spendingLines } from './budget-model';
 import { EmergencyService, FundConflict, type FundSettings } from './emergency-service';
@@ -43,7 +44,7 @@ function coverageLabel(fund: ReturnType<typeof emergencyFund>, months: number) {
 }
 
 @Component({
-  imports: [SaveFeedback, DatePipe, ReactiveFormsModule, MatButtonModule, RouterLink, SilkState],
+  imports: [SaveFeedback, DatePipe, ReactiveFormsModule, MatButtonModule, RouterLink],
   selector: 'app-emergency-fund',
   styleUrl: './emergency-fund.scss',
   templateUrl: './emergency-fund.html',
@@ -59,7 +60,11 @@ export class EmergencyFund implements OnInit {
   private readonly injector = inject(Injector);
   private pending?: { payload: string; id: string };
   protected readonly settings = signal<FundSettings | null>(null);
-  protected readonly loadError = signal(false);
+  private readonly loadError = signal(false);
+  private readonly loading = signal(true);
+  readonly pageRead = computed(() =>
+    pageRead('your emergency fund', this.loading(), this.loadError(), () => void this.load()),
+  );
   protected readonly saved = signal(false);
   protected readonly error = signal('');
   protected readonly conflict = signal(false);
@@ -67,7 +72,7 @@ export class EmergencyFund implements OnInit {
   protected readonly invalid = computed(() =>
     this.submitted() ? (this.preview()?.field ?? '') : '',
   );
-  protected readonly money = displayMoney;
+  protected readonly money = injectMoney();
   protected readonly expenses = computed(() => spendingLines(this.plan().lines));
   protected readonly labels = computed(() => destinationLabels(this.settings()?.holdings ?? []));
   protected readonly missing = computed(() => {
@@ -148,7 +153,7 @@ export class EmergencyFund implements OnInit {
     const gap =
       calculation.fund.gap === 0
         ? 'Target reached'
-        : displayMoney(calculation.fund.gap, this.plan().currency) + ' still needed';
+        : this.money(calculation.fund.gap, this.plan().currency) + ' still needed';
     const coverage = coverageLabel(fund, months);
     return { gap, coverage, status: `${gap}. ${coverage}.` };
   });
@@ -162,7 +167,7 @@ export class EmergencyFund implements OnInit {
   }
 
   protected async load() {
-    this.loadError.set(false);
+    this.loading.set(true);
     this.settings.set(null);
     try {
       const data = await this.service.load(this.plan());
@@ -198,8 +203,11 @@ export class EmergencyFund implements OnInit {
         removeMissing: false,
       });
       this.settings.set(data);
+      this.loadError.set(false);
     } catch {
       this.loadError.set(true);
+    } finally {
+      this.loading.set(false);
     }
   }
 

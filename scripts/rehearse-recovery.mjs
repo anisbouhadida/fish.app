@@ -216,6 +216,10 @@ try {
   const expectedGroup = query(groupReport);
   const cancelGroup = `select public.cancel_balance_group_save('${cancelledGroup}') is null;`;
   assert.equal(query(cancelGroup), 't');
+  query(`select public.change_savings_entry(gen_random_uuid(),gen_random_uuid(),0,
+    jsonb_build_object('month','2026-02-01','holding_id',id,'currency','EUR',
+    'kind','contribution','amount',100),'2026-02-01')
+    from finance.holdings where name='Investment account';`);
   const expected = query(reports);
   const dailyReport = "select to_jsonb(r) from public.daily_net_worth('2026-02-01') r;";
   const dailyExpected = query(dailyReport);

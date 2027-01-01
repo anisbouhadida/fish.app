@@ -50,9 +50,6 @@ set local role authenticated;
 select is(pg_temp.plan(version=>2,request=>gen_random_uuid(),received=>0),3,'edit with actual');
 select is((select lines->0->>'actual' from public.get_budget('2026-01-01')),'0','actual not overwritten');
 select throws_ok($$select pg_temp.plan(version=>3,request=>gen_random_uuid(),
-  lines=>'[{"id":"40000000-0000-4000-8000-000000000004","category":"Rent","kind":"essentials","planned":0}]')$$,
-  'P0001','Clear the reported actual before changing its planned amount');
-select throws_ok($$select pg_temp.plan(version=>3,request=>gen_random_uuid(),
   lines=>'[{"id":"40000000-0000-4000-8000-000000000004","category":"Investments","kind":"savings","planned":185000}]')$$,
   'P0001','Clear the reported actual before changing its category');
 select throws_ok($$select pg_temp.plan(version=>3,request=>gen_random_uuid(),lines=>'[]')$$,
@@ -61,6 +58,16 @@ select throws_ok($$select public.save_budget('2026-01-01',3,gen_random_uuid(),
  '{"currency":"DZD"}',
  '[{"id":"40000000-0000-4000-8000-000000000004","category":"Rent","kind":"essentials","planned":100}]')$$,
  'P0001','Currency cannot change after actuals are reported');
+select is(pg_temp.plan(version=>3,request=>gen_random_uuid(),
+  lines=>'[{"id":"40000000-0000-4000-8000-000000000004","category":"Rent","kind":"essentials","planned":0}]'),
+  4,'edit planned amount after a reported zero');
+select is((select lines->0->>'actual' from public.get_budget('2026-01-01')),'0','reported zero preserved');
+reset role;
+update finance.budget_lines set actual=50000 where id='40000000-0000-4000-8000-000000000004';
+set local role authenticated;
+select is(pg_temp.plan(version=>4,request=>gen_random_uuid()),5,'edit planned amount after spending');
+select is((select lines->0->>'actual' from public.get_budget('2026-01-01')),'50000','spending preserved');
+select is((select lines->0->>'planned' from public.get_budget('2026-01-01')),'185000','new amount persisted');
 select throws_ok('update finance.budget_lines set category_id=gen_random_uuid()','42501');
 set local request.jwt.claim.sub = '40000000-0000-4000-8000-000000000002';
 select is((select count(*) from public.get_budget('2026-01-01')),0::bigint,'other owner hidden');

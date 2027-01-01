@@ -1,23 +1,82 @@
+import { LoadingHeading } from './shared/loading-heading';
+import { loadingPage, section } from './shared/loading-page';
+import { Brand } from './shared/brand';
+import { LoadError } from './shared/load-error';
 import { DOCUMENT } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
-import { NavigationError, Router, RouterOutlet } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { SilkState } from './shared/silk-state';
+import { entryStart } from './shared/startup-read';
+import { ReadReservation } from './shared/read-reservation';
+
+// Count the time the static Overview rule was already visible on a slow reload.
+function previewStart() {
+  const navigation = performance.getEntriesByType?.('navigation')[0] as
+    PerformanceNavigationTiming | undefined;
+  return inject(DOCUMENT).querySelector('app-root.boot-overview') && navigation?.domInteractive
+    ? navigation.domInteractive
+    : performance.now();
+}
 
 @Component({
-  imports: [RouterOutlet, SilkState],
+  imports: [ReadReservation, Brand, LoadingHeading, LoadError, RouterOutlet],
   selector: 'app-root',
+  providers: [{ provide: entryStart, useFactory: () => signal(previewStart()) }],
   styleUrl: './app.scss',
   templateUrl: './app.html',
 })
 export class App {
   private readonly router = inject(Router);
+  protected readonly started = inject(entryStart);
+  protected readonly previewAge = computed(() => performance.now() - this.started());
   protected readonly routeReady = this.router.lastSuccessfulNavigation;
-  protected readonly startupError = signal(false);
+  protected readonly onSignIn = computed(() => {
+    const url = this.routeReady()?.finalUrl;
+    return !!url && section(url) === 'sign-in';
+  });
+  protected readonly openingWorkspace = computed(() => {
+    const navigation = this.router.currentNavigation();
+    return this.onSignIn() && !!navigation && section(navigation.extractedUrl) !== 'sign-in';
+  });
   private readonly document = inject(DOCUMENT);
+  private readonly initialUrl = this.router.parseUrl(
+    this.document.location.pathname + this.document.location.search,
+  );
+  protected readonly entryUrl = computed(() =>
+    this.openingWorkspace() ? this.router.currentNavigation()!.extractedUrl : this.initialUrl,
+  );
+  protected readonly entryPage = computed(() => loadingPage(this.entryUrl()));
+  protected readonly entrySection = computed(() => section(this.entryUrl()));
+  protected readonly showEntry = computed(
+    () =>
+      (!this.routeReady() || this.openingWorkspace()) &&
+      !this.startupError() &&
+      this.entrySection() !== 'sign-in',
+  );
+  protected readonly entrySubject = computed(() => {
+    const entry = this.entryPage();
+    return {
+      profile: 'your profile',
+      settings: 'your settings',
+      overview: 'your overview',
+      worth: 'your net worth',
+      balances: 'your balances',
+      history: 'your net worth history',
+      receipt: 'your saved review',
+      plan: 'your budget',
+      actuals: 'your actuals',
+      savings: 'your savings',
+      emergency: 'your emergency fund',
+    }[entry.kind];
+  });
+  protected readonly startupError = signal(false);
 
   constructor() {
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (event instanceof NavigationStart) {
+        this.startupError.set(false);
+        if (this.onSignIn()) this.started.set(performance.now());
+      }
       if (event instanceof NavigationError && !this.routeReady()) this.startupError.set(true);
     });
   }

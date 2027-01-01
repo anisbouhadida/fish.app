@@ -1,7 +1,7 @@
 import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 import { allocationKinds, AllocationKind, BudgetLine, MonthlyPlan } from './budget-model';
 import { checkedAmount, Currency, formatAmount, parseAmount } from '../shared/money';
-import { budgetTargets, TargetSplit } from '../shared/budget-targets';
+import { type TargetSplit } from '../shared/budget-targets';
 import { paycheck } from '../shared/paycheck';
 
 function text(value: string) {
@@ -31,10 +31,6 @@ export function budgetForm(plan: MonthlyPlan) {
     expected: amountText(plan.expected_pay),
     received: amountText(plan.received_pay),
     annualTax: amountText(plan.annual_tax),
-    targetsEnabled: new FormControl(plan.targets !== null, { nonNullable: true }),
-    needs: new FormControl<number | null>(plan.targets?.[0] ?? 50),
-    wants: new FormControl<number | null>(plan.targets?.[1] ?? 30),
-    savings: new FormControl<number | null>(plan.targets?.[2] ?? 20),
     lines: new FormArray(plan.lines.map((line) => lineForm(line))),
   });
 }
@@ -61,23 +57,16 @@ function readAmount(value: string, field: string, label: string) {
   }
 }
 
-export function readPlan(form: BudgetForm, month: string, version: number): MonthlyPlan {
+export function readPlan(
+  form: BudgetForm,
+  month: string,
+  version: number,
+  split: TargetSplit | null,
+): MonthlyPlan {
   const value = form.getRawValue();
   const expected_pay = readAmount(value.expected, 'expected', 'Expected pay');
   const received_pay = readAmount(value.received, 'received', 'Received pay');
   const annual_tax = readAmount(value.annualTax, 'annualTax', 'Annual tax reserve');
-  const targets = value.targetsEnabled ? [value.needs, value.wants, value.savings] : null;
-  const split = targets as TargetSplit | null;
-  try {
-    budgetTargets(null, split);
-  } catch {
-    const invalid =
-      targets?.findIndex((n) => n === null || !Number.isInteger(n) || n < 0 || n > 100) ?? -1;
-    throw new PlanInputError(
-      ['needs', 'wants', 'savings'][invalid] ?? 'targets',
-      'Enter whole target percentages totaling 100%.',
-    );
-  }
   const lines = value.lines.map((line, index) => {
     const label = 'Allocation ' + (index + 1);
     if (!line.category.trim())

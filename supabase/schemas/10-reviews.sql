@@ -79,8 +79,8 @@ begin
         raise exception 'Invalid closure';
       end if;
       -- Savings require an open destination through the end of each recorded month.
-      if exists (select 1 from finance.savings_entries s
-        where s.owner_id=auth.uid() and s.holding_id=holding.id
+      if exists (select 1 from finance.active_savings s
+        where s.owner_id=auth.uid() and holding.id in (s.holding_id,s.source_id)
           and s.month >= date_trunc('month',effective::timestamp)::date) then
         raise exception 'Closure conflicts with savings activity';
       end if;

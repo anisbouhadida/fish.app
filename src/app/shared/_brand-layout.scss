@@ -1,0 +1,21 @@
+@mixin brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 1.6875rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  img,
+  .mark {
+    width: 2.25rem;
+    height: auto;
+  }
+  @media (max-width: 43rem) {
+    font-size: 1.4375rem;
+    img,
+    .mark {
+      width: 1.75rem;
+    }
+  }
+}

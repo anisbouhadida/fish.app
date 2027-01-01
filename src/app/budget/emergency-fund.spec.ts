@@ -1,8 +1,24 @@
+import { Component, input, viewChild } from '@angular/core';
+import { PageStatus } from '../shared/page-status';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { EmergencyFund } from './emergency-fund';
 import { EmergencyService } from './emergency-service';
-import { blankPlan } from './budget-model';
+import { blankPlan, type MonthlyPlan } from './budget-model';
+
+@Component({
+  imports: [EmergencyFund, PageStatus],
+  template: `
+    <main>
+      <app-emergency-fund #view [plan]="plan()" />
+      <app-page-status [read]="view.pageRead()" />
+    </main>
+  `,
+})
+class TestPage {
+  readonly fund = viewChild.required(EmergencyFund);
+  readonly plan = input.required<MonthlyPlan>();
+}
 
 describe('Emergency fund', () => {
   const load = vi.fn(),
@@ -51,7 +67,7 @@ describe('Emergency fund', () => {
     });
   });
   async function render() {
-    const fixture = TestBed.createComponent(EmergencyFund);
+    const fixture = TestBed.createComponent(TestPage);
     fixture.componentRef.setInput('plan', plan);
     await fixture.whenStable();
     const page: HTMLElement = fixture.nativeElement;
@@ -72,7 +88,10 @@ describe('Emergency fund', () => {
   it('offers a local retry on load failure and restores the calculator', async () => {
     load.mockRejectedValueOnce(new Error('offline'));
     const { page, fixture } = await render();
-    const retry = page.querySelector<HTMLButtonElement>('app-silk-state[data-state=error] button')!;
+    const retry = page.querySelector<HTMLButtonElement>('app-load-error button')!;
+    expect(page.querySelector('h1')?.textContent).toContain('your emergency fund');
+    expect(page.querySelector('#emergency-heading')).toBeNull();
+    retry.focus();
     retry.click();
     await fixture.whenStable();
     expect(page.querySelector('app-silk-state')).toBeNull();
@@ -164,7 +183,7 @@ describe('Emergency fund', () => {
     save.mockRejectedValueOnce(new Error('lost')).mockResolvedValueOnce(2);
     const { fixture, submit, page } = await render();
     const refresh = vi.fn();
-    fixture.componentInstance.reloadPlan.subscribe(refresh);
+    fixture.componentInstance.fund().reloadPlan.subscribe(refresh);
     await submit();
     load.mockResolvedValue({ ...fund, plan_version: 2, version: 2 });
     await submit();

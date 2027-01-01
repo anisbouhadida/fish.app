@@ -43,6 +43,7 @@ create table finance.balance_entries (
   amount bigint not null check (amount between 0 and 9007199254740991),
   due bigint check (due between 0 and amount),
   weight_mg bigint check (weight_mg between 1 and 9007199254740991),
+  savings_adjustment boolean not null default false,
   foreign key (owner_id, holding_id) references finance.holdings (owner_id, id),
   unique (owner_id, holding_id, id)
 );

@@ -1,0 +1,170 @@
+.closeSheet {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  min-width: 0;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--fish-ink);
+  justify-content: center;
+}
+.closeSheet:hover {
+  background: #e7e7f566;
+}
+dialog.planSheet {
+  box-sizing: border-box;
+  height: 100dvh;
+  width: min(550px, 100vw);
+  max-height: none;
+  max-width: none;
+  inset: 0 0 0 auto;
+  margin: 0;
+  padding: 0 32px;
+  border: none;
+  color: var(--fish-ink);
+  background: radial-gradient(ellipse 130% 48% at 100% -13%, #d6d6f5, transparent), #f9f9fc;
+  box-shadow: -10px 0 36px #11112723;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.planSheet::backdrop {
+  background: #17172e3b;
+  backdrop-filter: blur(4px);
+}
+.sheetTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 0 17px;
+  border-bottom: 1px solid var(--line);
+}
+.sheetTop h2 {
+  font-size: 1.68rem;
+  letter-spacing: -0.04em;
+  outline: none;
+}
+.sheetTop p {
+  margin-top: 5px;
+  font-size: 0.96rem;
+}
+.closeSheet {
+  width: 44px;
+}
+.sheetMeter {
+  padding: 17px 0 0;
+}
+.sheetMeter .segments {
+  margin: 11px 0;
+  height: 11px;
+}
+.planSheet form.plan-editor.page-summary {
+  transition: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-height: calc(100dvh - 98px);
+}
+.planSheet form.plan-editor.page-summary fieldset.editor {
+  flex: auto;
+}
+.planSheet form.plan-editor #plan-summary .remaining {
+  display: block;
+}
+.planSheet form.plan-editor #plan-summary .remaining h2 {
+  font-size: 0.9rem;
+  margin-bottom: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .planSheet[open].pointer-entry {
+    animation: sheetEnter 0.21s cubic-bezier(0.22, 0.8, 0.22, 1);
+  }
+  @keyframes sheetEnter {
+    from {
+      transform: translateX(32px);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+}
+@media (max-width: 800px) {
+  dialog.planSheet {
+    height: 97dvh;
+    width: 100vw;
+    inset: auto 0 0;
+    padding: 0 16px;
+  }
+  .budgetHero.editHero.compact {
+    padding: 16px 0 20px;
+    gap: 15px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .budgetHero.editHero.compact .budgetLead {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .budgetHero.editHero.compact .budgetLead h2 {
+    font-size: 1.05rem;
+  }
+  .budgetHero.editHero.compact .budgetLead .budgetNumber {
+    font-size: 1.92rem;
+    margin: 0;
+  }
+  .budgetHero.editHero.compact .budgetNumber span {
+    font-size: 0.82rem;
+  }
+  .budgetHero.editHero.compact .segments {
+    height: 11px;
+    margin-block: 10px;
+  }
+}
+@media (max-width: 369px) {
+  .budgetHero.editHero.compact .budgetLead .budgetNumber {
+    font-size: 1.68rem;
+  }
+  .budgetHero.editHero.compact .budgetLead h2 {
+    font-size: 0.92rem;
+  }
+}
+
+@media (min-width: 370px) and (max-width: 760px) {
+  .budgetHero.editHero.compact {
+    gap: 12px;
+    padding-block: 12px 14px;
+  }
+}
+
+.planSheet form.plan-editor.editView .editor .incomePanel {
+  padding: 16px 0 0;
+}
+.planSheet form.plan-editor.editView .editor .allocation-section {
+  padding: 7px 0 8px;
+}
+.planSheet form.plan-editor.page-summary #plan-summary {
+  padding-block: 11px calc(11px + env(safe-area-inset-bottom));
+}
+@media (max-width: 800px) {
+  .planSheet .sheetTop {
+    padding: 14px 0 11px;
+  }
+  .planSheet form.plan-editor.page-summary {
+    min-height: calc(97dvh - 88px);
+  }
+  .planSheet .sheetMeter {
+    padding-top: 12px;
+  }
+  .planSheet form.plan-editor.editView .editor .incomePanel {
+    padding-top: 13px;
+  }
+  .planSheet form.plan-editor.editView .editor .incomePanel .plan-options.taxOption {
+    margin-top: 10px;
+  }
+}

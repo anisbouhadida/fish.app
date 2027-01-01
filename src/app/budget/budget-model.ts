@@ -14,9 +14,21 @@ export const allocationKinds = {
 
 export type AllocationKind = keyof typeof allocationKinds;
 
+export class EmergencyAllocation {
+  constructor(
+    readonly month: string,
+    readonly currency: Currency,
+  ) {}
+}
+
 export function currentMonth() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export function canStartPlan(month: string) {
+  const key = month.slice(0, 7);
+  return validMonth(key) && key >= currentMonth();
 }
 
 export function validMonth(value: string | null): value is string {
@@ -86,11 +98,11 @@ export function plannedSavings(plan: MonthlyPlan | null, currency: Currency) {
     : null;
 }
 
-export function blankPlan(month: string): MonthlyPlan {
+export function blankPlan(month: string, currency: Currency = 'EUR'): MonthlyPlan {
   return {
     month,
     version: 0,
-    currency: 'EUR',
+    currency,
     expected_pay: null,
     received_pay: null,
     annual_tax: null,

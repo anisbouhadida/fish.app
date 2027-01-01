@@ -1,6 +1,9 @@
+import { AccountPreferences } from '../auth/account/account-preferences';
+import { currencyChoices } from '../shared/money';
 import {
   afterNextRender,
   Component,
+  computed,
   ElementRef,
   inject,
   Injector,
@@ -25,6 +28,10 @@ export class NewHolding {
   readonly groupId = input<string>();
   readonly groupSubmitted = input(false);
   readonly row = input.required<HoldingRow>();
+  private readonly preferences = inject(AccountPreferences);
+  protected readonly currencies = computed(() =>
+    currencyChoices(this.preferences.visible(), this.row().form.controls.currency.value),
+  );
   readonly debt = input.required<boolean>();
   readonly date = input.required<string>();
   readonly saving = input(false);
@@ -33,7 +40,13 @@ export class NewHolding {
   readonly saveError = input('');
   readonly cancel = output<void>();
   readonly save = output<void>();
-  protected readonly assets = Object.entries(assets);
+  readonly savingsDestination = input(false);
+  protected readonly assets = computed(() =>
+    Object.entries(assets).filter(
+      ([type]) =>
+        !this.savingsDestination() || ['bank', 'investment', 'cash', 'gold'].includes(type),
+    ),
+  );
   protected readonly debts = Object.entries(debts);
   protected readonly bankTypes = Object.entries(bankAccountTypes);
   protected readonly investmentTypes = Object.entries(investmentHoldingTypes);

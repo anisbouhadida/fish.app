@@ -1,90 +1,14 @@
 :host {
   display: block;
   min-width: 0;
+  max-width: 52ch;
   text-align: start;
-  color: var(--fish-ink);
-}
-:host(.illustrated) {
-  --print-width: 11.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(var(--space-3), 2.5vw, var(--space-8));
-  margin-inline: auto;
-  width: 100%;
-  max-width: 40rem;
-  box-sizing: border-box;
-  padding-block: var(--space-3);
-}
-:host(.illustrated[data-size='compact']) {
-  --print-width: 8.25rem;
-  padding-block: var(--space-1);
-  gap: var(--space-4);
-}
-:host(.illustrated[data-size='large']) {
-  --print-width: 19.5rem;
-  padding-block: 0;
-}
-.message {
-  min-width: 0;
+  line-height: 1.5;
+  color: var(--fish-muted);
   overflow-wrap: anywhere;
 }
-.message:empty {
-  display: none;
-}
-.print {
-  position: relative;
-  width: min(37%, var(--print-width));
-  flex: none;
-  aspect-ratio: 3 / 2;
-}
-.print:has(+ .message:empty) {
-  width: min(100%, var(--print-width));
-}
-img,
-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-img {
-  z-index: 1;
-  object-fit: contain;
-}
-img:not(.shown),
-img:not(.shown) + svg {
-  visibility: hidden;
-}
-svg {
-  fill: none;
-  stroke: var(--fish-focus);
-  stroke-linecap: round;
-}
-@media (prefers-reduced-motion: no-preference) {
-  img.shown {
-    animation: surface 240ms var(--fish-ease-out) backwards;
-  }
-  img.submerge {
-    visibility: visible;
-    animation: surface 160ms ease-out reverse both;
-  }
-  img.shown + svg path {
-    animation: turn 1.5s linear 3;
-  }
-}
-@keyframes surface {
-  from {
-    opacity: 0;
-    clip-path: inset(82% 0 18%);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0);
-  }
-}
-@keyframes turn {
-  to {
-    stroke-dashoffset: -100;
-  }
+h2 {
+  color: var(--fish-ink);
+  margin: 0 0 var(--space-2);
+  text-wrap: balance;
 }

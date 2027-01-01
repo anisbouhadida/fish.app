@@ -1,30 +1,59 @@
-<div class="section-heading">
-  <h2>Allocations · {{ currency() }}</h2>
-  <button class="add-allocation" matButton type="button" (click)="add()">Add allocation</button>
+<div class="section-heading" [class.starting]="!lines().length">
+  @if (!lines().length) {
+    <app-silk-state [heading]="'Expenses · ' + currency()">
+      How much do you plan to spend on rent or groceries?
+    </app-silk-state>
+  } @else {
+    <h2>Allocations</h2>
+  }
+  <button
+    class="add-allocation"
+    [matButton]="lines().length ? 'text' : 'filled'"
+    type="button"
+    (click)="add()"
+  >
+    @if (lines().length) {
+      <span aria-hidden="true">＋</span> Add allocation
+    } @else {
+      Add an expense
+    }
+  </button>
 </div>
-<div class="column-headings" aria-hidden="true">
-  <span>Category</span><span class="type">Type</span><span>Planned amount</span><span></span>
-</div>
+<app-category-pages [pages]="categories" />
 @let repeated = duplicates();
-@for (line of lines().controls; track line; let index = $index) {
-  @let locked = line.controls.actual.value !== null;
+@if (categories.count()) {
+  <div class="allocHead" aria-hidden="true">
+    <span>Category</span><span>Spent</span><span>Planned</span><span></span>
+  </div>
+}
+@for (index of categories.indices(); track lines().at(index)) {
+  @let line = lines().at(index);
+  @let actual = line.controls.actual.value;
+  @let reported = actual !== null;
+  @let group = allocationKinds[line.controls.kind.value].group;
   @let label = line.controls.category.value.trim() || 'New allocation';
   @let open = expanded().has(line);
-  <fieldset class="allocation" [formGroup]="line" [class.locked]="locked">
+  <fieldset class="allocation" [formGroup]="line">
     <legend class="visually-hidden">Allocation {{ index + 1 }} · {{ label }}</legend>
     <div class="row" [class.long-amount]="line.controls.planned.value.length > 10">
       <div class="identity">
+        <i [attr.data-mark]="group" aria-hidden="true"></i>
         <strong>{{ repeated.has(label) ? index + 1 + ' · ' : '' }}{{ label }}</strong>
         @if (repeated.has(label)) {
-          <small class="duplicate-kind">{{
-            allocationKinds[line.controls.kind.value].label
-          }}</small>
-        }
-        @if (locked) {
-          <small [id]="'lock-' + index">Locked · Reported</small>
+          <small>{{ allocationKinds[line.controls.kind.value].label }}</small>
         }
       </div>
-      <span class="type">{{ allocationKinds[line.controls.kind.value].label }}</span>
+      <span class="spentValue" [id]="'spent-' + index">
+        <span class="visually-hidden">Spent </span>
+        @if (reported) {
+          {{ money(actual, null) }}
+        } @else {
+          <span aria-hidden="true">—</span
+          ><span class="visually-hidden">{{
+            line.controls.kind.value === 'savings' ? 'Not applicable' : 'Not reported'
+          }}</span>
+        }
+      </span>
       <div class="field">
         <input
           [id]="'planned-' + index"
@@ -33,13 +62,8 @@
           "
           [attr.aria-invalid]="errorField() === 'planned-' + index ? true : null"
           [attr.aria-describedby]="
-            errorField() === 'planned-' + index
-              ? 'planned-error-' + index
-              : locked
-                ? 'lock-' + index
-                : null
+            errorField() === 'planned-' + index ? 'planned-error-' + index : 'spent-' + index
           "
-          [readOnly]="locked"
           inputmode="decimal"
           name="planned"
           formControlName="planned"
@@ -52,8 +76,8 @@
           }}</span>
         }
       </div>
+
       <button
-        matButton
         type="button"
         class="details-toggle"
         [attr.aria-label]="'Details for ' + label + ', allocation ' + (index + 1)"
@@ -61,7 +85,17 @@
         [attr.aria-controls]="'allocation-details-' + index"
         (click)="toggle(line)"
       >
-        Details
+        <svg
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+        >
+          <path d="m4 7 6 6 6-6" />
+        </svg>
       </button>
     </div>
     <div class="details-fields" [id]="'allocation-details-' + index" [hidden]="!open">
@@ -73,7 +107,7 @@
             [attr.aria-describedby]="
               errorField() === 'category-' + index ? 'category-error-' + index : null
             "
-            [readOnly]="locked"
+            [readOnly]="reported"
             name="category"
             formControlName="category"
             placeholder="e.g. Groceries"
@@ -93,7 +127,7 @@
           }
         </select>
       </label>
-      @if (!locked) {
+      @if (!reported) {
         <button
           matButton
           type="button"
@@ -103,18 +137,14 @@
           Remove
         </button>
       } @else {
-        <small>Clear the actual in Actuals to edit this allocation.</small>
+        <small
+          >The name and type stay linked to reported spending. You can change the planned amount
+          above.</small
+        >
       }
     </div>
     <button matButton type="button" class="summary-jump" (click)="summaryRequested.emit()">
       View summary and save
     </button>
   </fieldset>
-} @empty {
-  <app-silk-state state="empty" size="compact">
-    <div>
-      <strong>No allocations yet</strong>
-      <p>Add a category to plan your pay.</p>
-    </div>
-  </app-silk-state>
 }

@@ -1,0 +1,72 @@
+@use 'error-layout';
+:host {
+  @include error-layout.error;
+}
+:host(.pending) :is(p, button) {
+  visibility: hidden;
+  opacity: 0;
+}
+:host(.recovered) {
+  position: absolute;
+  inset-inline: var(--space-4);
+  pointer-events: none;
+  opacity: 0;
+  > :not(.art) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :host {
+    transition: opacity 180ms var(--fish-ease-out) 40ms;
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  // The incoming divider lands before the canvas reflection takes over.
+  .art {
+    transition: opacity 100ms var(--fish-ease-out) 125ms;
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  :host(.recovered) {
+    transition: opacity 125ms var(--fish-ease-out);
+  }
+  :host(:not(.recovered):has(button:focus-visible)) {
+    transition: none;
+  }
+  :host(:not(.pending)) h1 > span,
+  p {
+    transition: opacity 150ms var(--fish-ease-out);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+button[matButton] {
+  &[aria-disabled='true'] {
+    cursor: progress;
+  }
+  &.busy {
+    background: #454550;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:not(.busy):hover {
+      background: #34314d;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 150ms var(--fish-ease-out),
+      transform 120ms var(--fish-ease-out),
+      background-color 140ms ease;
+    @media (hover: hover) and (pointer: fine) {
+      &:not(.busy):hover {
+        transform: translateY(-1px);
+      }
+    }
+    &:not([aria-disabled]):active {
+      transform: scale(0.97);
+    }
+  }
+}

@@ -24,8 +24,8 @@ it('distinguishes duplicate category labels and leaves savings out of spending',
   });
   await fixture.whenStable();
   const page: HTMLElement = fixture.nativeElement;
-  expect(page.textContent).toContain('0 of 2 reported');
-  expect(page.textContent).toContain('2 left to report');
+  expect(page.textContent).toContain('0 of 2 categories entered');
+  expect(page.textContent).not.toContain('Partial');
   const names = Array.from(page.querySelectorAll('input'), (input) =>
     input.getAttribute('aria-label'),
   );
@@ -82,11 +82,11 @@ it('submits only changed reports, retains edits on failure and allows an explici
   await enter('330');
   expect(amount.getAttribute('aria-invalid')).toBe('false');
   expect(page.textContent).toContain('EUR 30.00 over plan');
-  expect(page.textContent).toContain('Partial');
-  expect(page.querySelector('.status')?.textContent).toContain('Unsaved changes');
+  expect(page.textContent).toContain('1 of 2 categories entered');
+  expect(page.querySelector('.actualSave')?.textContent).toContain('Unsaved changes');
   const [chart] = await fixture.getDeferBlocks();
   await chart.render(DeferBlockState.Error);
-  expect(page.textContent).toContain('See the comparison table above.');
+  expect(page.textContent).toContain('See the category amounts below.');
   amount.blur();
   submit.click();
   await fixture.whenStable();
@@ -97,11 +97,65 @@ it('submits only changed reports, retains edits on failure and allows an explici
   await fixture.whenStable();
   expect(report).toHaveBeenLastCalledWith(plan.month, 1, [{ id: 'a', actual: 33000 }]);
   expect(submit.disabled).toBe(true);
-  expect(page.querySelector('.status')?.textContent).not.toContain('Unsaved changes');
+  expect(page.querySelector('.actualSave')?.textContent).not.toContain('Unsaved changes');
   expect(document.activeElement).toBe(page.querySelector('.save-status'));
   await enter('');
   submit.click();
   await fixture.whenStable();
   expect(report).toHaveBeenLastCalledWith(plan.month, 2, [{ id: 'a', actual: null }]);
-  expect(page.textContent).toContain('No reports');
+  expect(page.textContent).toContain('0 of 2 categories entered');
+});
+
+it('keeps all reports across pages and reveals a filtered invalid field before saving', async () => {
+  const report = vi.fn().mockResolvedValue(2);
+  TestBed.configureTestingModule({
+    deferBlockBehavior: DeferBlockBehavior.Manual,
+    providers: [{ provide: BudgetService, useValue: { report } }],
+  });
+  const fixture = TestBed.createComponent(Actuals);
+  const plan = blankPlan('2026-01-01');
+  plan.version = 1;
+  plan.lines = Array.from({ length: 1000 }, (_, i) => ({
+    id: 'row-' + i,
+    category: 'Item ' + i,
+    category_id: String(i),
+    planned: 10000,
+    kind: 'essentials',
+    actual: null,
+  }));
+  fixture.componentRef.setInput('plan', plan);
+  await fixture.whenStable();
+  const page: HTMLElement = fixture.nativeElement;
+  const field = (selector: string) => page.querySelector<HTMLInputElement>(selector)!;
+  const fill = async (selector: string, value: string) => {
+    const control = field(selector);
+    control.value = value;
+    control.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+  };
+  expect(page.querySelectorAll('tbody tr')).toHaveLength(12);
+  await fill('#actual-0', '0');
+  page.querySelector<HTMLButtonElement>('[aria-label="Next categories"]')!.click();
+  await fixture.whenStable();
+  await fill('#actual-12', '2.123');
+  await fill('[type=search]', 'ITEM 999');
+  expect(page.querySelectorAll('tbody tr')).toHaveLength(1);
+  await fill('#actual-999', '47');
+  const save = page.querySelector<HTMLButtonElement>('[type=submit]')!;
+  save.click();
+  await fixture.whenStable();
+  expect(report).not.toHaveBeenCalled();
+  expect(field('[type=search]').value).toBe('');
+  expect(document.activeElement).toBe(field('#actual-12'));
+  await fill('#actual-12', '2.12');
+  expect(page.querySelector('.actualHero')?.textContent).toContain('3 of 1000 categories entered');
+  await fill('[type=search]', 'No match');
+  expect(page.querySelector('tbody')).toBeNull();
+  save.click();
+  await fixture.whenStable();
+  expect(report).toHaveBeenCalledWith(plan.month, 1, [
+    { id: 'row-0', actual: 0 },
+    { id: 'row-12', actual: 212 },
+    { id: 'row-999', actual: 4700 },
+  ]);
 });

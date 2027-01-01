@@ -1,4 +1,8 @@
 @use '@angular/material' as mat;
+@use 'app/auth/workspace-header';
+@use 'app/shared/brand-layout';
+@use 'app/shared/error-layout';
+@use 'app/shared/page-motion';
 
 html {
   color-scheme: light;
@@ -139,24 +143,44 @@ body {
     color: var(--fish-error);
     font-weight: 600;
   }
-  app-silk-state,
-  > strong {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-block-size: 8rem;
-    padding-block: var(--space-6);
-    border-bottom: 1px solid var(--fish-divider);
+}
+.sr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.read-status p:not(.headline),
+.current :is(.valuation-date, .supporting) {
+  --pending-width: 9.5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  app-plan-progress [role='status'],
+  app-data-heading .notice[role='status'],
+  app-pending-amount {
+    animation: startup-delay 170ms var(--fish-ease-out) 100ms backwards;
+  }
+  app-read-reservation app-pending-amount,
+  .resolved app-pending-amount {
+    animation: none;
+  }
+}
+@keyframes startup-delay {
+  from {
+    opacity: 0;
   }
 }
 .app-header {
   border-bottom: 1px solid var(--fish-divider);
 }
-main.app-shell {
+main.app-shell,
+#reload-pose .preview-body {
   padding-block: var(--space-8);
 }
 @media (max-width: 43rem) {
-  main.app-shell {
+  main.app-shell,
+  #reload-pose .preview-body {
     padding-block: var(--space-4);
   }
 }
@@ -329,32 +353,6 @@ a[matButton]:focus-visible {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  // Settle into the existing rule only after the turning fish was visible.
-  .silk-rule {
-    position: relative;
-  }
-  .silk-rule::after {
-    content: '';
-    position: absolute;
-    inset: auto 0 calc(-1 * var(--space-4) - 1px);
-    height: 2px;
-    background: var(--fish-focus);
-    pointer-events: none;
-    transform-origin: left;
-    transform: scaleX(1);
-    opacity: 0;
-    transition:
-      transform 280ms var(--fish-ease-out),
-      opacity 280ms ease-out;
-  }
-  main:has(app-silk-state[data-state='loading'] .shown) .silk-rule::after {
-    transform: scaleX(0.08);
-    opacity: 0.85;
-    transition: none;
-  }
-  main:has(app-silk-state[data-state='error']) .silk-rule::after {
-    transition: none;
-  }
   :is(button, a)[matButton],
   button[aria-pressed] {
     transition:
@@ -365,4 +363,62 @@ a[matButton]:focus-visible {
   button[aria-pressed]:active {
     scale: 0.97;
   }
+}
+
+// Match the Angular brand in the static markup before bootstrap.
+.boot-screen app-brand,
+#reload-pose app-brand {
+  @include brand-layout.brand;
+  .mark {
+    aspect-ratio: 36/26;
+    background: url('/fish.svg') center / contain no-repeat;
+  }
+}
+#reload-pose {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--fish-page);
+  .preview-error {
+    @include error-layout.error;
+    button {
+      border: 0;
+      font: inherit;
+      background: var(--fish-ink);
+      color: white;
+    }
+  }
+}
+.entry-shell {
+  pointer-events: none;
+  .entry-title {
+    display: flow-root;
+    padding-block-start: var(--space-8);
+    @media (max-width: 43rem) {
+      padding-block-start: var(--space-4);
+    }
+  }
+  .page-title,
+  app-monthly-header {
+    transition: none;
+  }
+}
+body:has(app-root h1:not(app-load-error h1), app-root app-load-error .art img:not([hidden]))
+  #reload-pose {
+  display: none;
+}
+
+.boot-screen {
+  display: none;
+  h1 {
+    margin: 0;
+    padding-bottom: var(--space-4);
+    @media (max-width: 44rem) {
+      padding-bottom: calc(var(--space-1) + var(--control-height));
+    }
+  }
+}
+.boot-overview > .boot-screen {
+  display: block;
 }

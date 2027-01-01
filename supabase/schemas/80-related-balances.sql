@@ -76,8 +76,8 @@ begin
         or (holding.category in ('current_debt','credit','long_term_debt') and item.amount<>0)
         or exists (select 1 from finance.balance_entries e where e.holding_id=holding.id and e.effective_date>item.valuation_date)
       then raise exception 'Invalid closure'; end if;
-      if exists (select 1 from finance.savings_entries se where se.owner_id=auth.uid()
-        and se.holding_id=holding.id and se.month>=date_trunc('month',item.valuation_date::timestamp)::date)
+      if exists (select 1 from finance.active_savings se where se.owner_id=auth.uid()
+        and holding.id in (se.holding_id,se.source_id) and se.month>=date_trunc('month',item.valuation_date::timestamp)::date)
       then raise exception 'Closure conflicts with savings activity'; end if;
     elsif dated_entry.id is not null and dated_entry.amount=item.amount
       and dated_entry.due is not distinct from item.due and not coalesce(item.confirmed_unchanged,false)
@@ -381,6 +381,7 @@ language sql stable security invoker set search_path = '' as $$
   ), independent_entries as (
     select entry_id from finance.holding_saves where entry_id is not null
     union all select id from group_writes
+    union all select id from finance.balance_entries where savings_adjustment
   ), cutoff as (
     select h.currency, min(e.effective_date) as first_day
     from independent_entries s join finance.balance_entries e on e.id=s.entry_id
@@ -413,6 +414,9 @@ language sql stable security invoker set search_path = '' as $$
   ), independent as (
     select distinct on (currency) * from (
       select * from single_saves union all select * from grouped_saves
+      union all
+      select s.currency,s.previous_net,s.resulting_net,s.last_order,null::uuid
+      from finance.savings_receipts s where s.last_order is not null and s.as_of<=p_today
     ) saves order by currency,save_order desc
   ), legacy_entries as (
     -- An entry belongs to the first V1 receipt which references it, never a

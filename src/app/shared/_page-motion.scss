@@ -1,0 +1,224 @@
+// Page headings and the first section share the same edge, including during
+// a lazy download. A flow root keeps the last heading margin inside the route.
+.read-page {
+  position: relative;
+}
+.route-content,
+.route-content > :not(router-outlet) {
+  display: flow-root;
+}
+.route-content {
+  position: relative;
+}
+app-data-heading.page-title {
+  display: block;
+}
+.continuation .route-content {
+  :is(.page-title, app-monthly-header) {
+    transition: none;
+    animation: none;
+  }
+}
+
+.read-page .retiring {
+  position: absolute;
+  top: var(--rule-top);
+  inset-inline: var(--space-4);
+  pointer-events: none;
+}
+app-read-reservation.retiring {
+  margin-top: 1px;
+}
+.unavailable .route-content .leaving-title {
+  opacity: 0;
+}
+.waterline {
+  position: relative;
+  z-index: 1;
+  height: 2px;
+  margin-bottom: -1px;
+  overflow: hidden;
+  pointer-events: none;
+  background: #cfcfe6;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 44%;
+    background: linear-gradient(90deg, transparent, #7674a6 25%, #242235 75%, transparent);
+    transform: translateX(60%);
+  }
+  @media (forced-colors: active) {
+    background: CanvasText;
+  }
+}
+
+app-net-worth-details .chart-placeholder {
+  height: var(--finance-chart-height);
+}
+app-read-reservation .chart,
+app-net-worth-details .chart-placeholder.full {
+  position: relative;
+  display: grid;
+  place-items: center;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 10% 0 10% 5%;
+    background: linear-gradient(#dedeea 1px, transparent 1px) 0 0 / 100% 25%;
+    border-bottom: 1px solid #dedeea;
+  }
+  > span,
+  > p.pending-label {
+    margin: 0 0 0 5%;
+    padding: 5px 12px;
+    position: relative;
+    color: var(--fish-muted);
+    background: var(--fish-page);
+    font-size: var(--meta-size);
+  }
+  @media (max-width: 480px) {
+    &::before {
+      inset-inline: 0;
+    }
+    > span,
+    > p.pending-label {
+      margin: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .waterline {
+    transition: opacity 140ms var(--fish-ease-out) calc(42ms - var(--read-age, 0ms));
+    @starting-style {
+      opacity: 0;
+    }
+    &::after {
+      animation: read-sweep 1450ms cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      animation-delay: calc(0ms - var(--read-age, 0ms));
+    }
+    &.retiring::after {
+      animation-play-state: paused;
+    }
+  }
+  .unavailable .route-content .leaving-title {
+    transition: opacity 125ms var(--fish-ease-out);
+  }
+  app-read-reservation > * {
+    animation: startup-delay 170ms var(--fish-ease-out) calc(100ms - var(--read-age, 0ms)) backwards;
+    &:nth-child(2) {
+      animation-delay: calc(130ms - var(--read-age, 0ms));
+    }
+    &:nth-child(n + 3) {
+      animation-delay: calc(160ms - var(--read-age, 0ms));
+    }
+  }
+  .page-title,
+  app-monthly-header,
+  .page-summary,
+  .page-detail,
+  .read-result,
+  app-net-worth-details app-finance-chart,
+  .read-page app-monthly-header + :is(section, app-emergency-fund),
+  .read-page app-savings app-savings-report {
+    transition: opacity 200ms var(--fish-ease-out);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  .page-title,
+  app-monthly-header {
+    transition-duration: 180ms;
+    transition-delay: 24ms;
+  }
+  .page-summary,
+  .read-page app-monthly-header + :is(section, app-emergency-fund),
+  .read-page app-savings app-savings-report {
+    transition-delay: 60ms;
+  }
+  .page-detail {
+    transition-delay: 90ms;
+  }
+  .read-result {
+    transition-duration: 150ms;
+  }
+
+  // Once the structure is visible only the new values need an entrance.
+  .resolved
+    :is(
+      .plan-editor,
+      app-actuals,
+      .answers,
+      .reporting,
+      .outcomes,
+      .trend,
+      app-breakdown,
+      app-net-worth-indicators,
+      .history,
+      app-savings-report
+    ) {
+    transition: none;
+  }
+  .resolved
+    :is(
+      .plan-editor .pay-fields input,
+      .plan-editor .remaining,
+      .plan-editor dd,
+      .plan-editor app-allocations,
+      .plan-editor button,
+      .plan-editor details,
+      app-actuals .status,
+      app-actuals .scroll tbody,
+      app-actuals button,
+      .current,
+      .reporting dd,
+      .read-result,
+      .chart,
+      .split dl,
+      .indicator .caption,
+      .indicator .info,
+      .budget-summary,
+      .monthly .actions,
+      app-savings-report article,
+      app-savings-report .savings-entry,
+      .history tbody
+    ) {
+    transition: opacity 180ms var(--fish-ease-out);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  .resolved
+    :is(
+      .page-detail .subtotal,
+      .indicator .value,
+      .page-detail dl,
+      .page-detail app-plan-progress
+    ) {
+    transition: opacity 180ms var(--fish-ease-out) 30ms;
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  .read-page
+    :is(
+      .page-title,
+      .page-summary,
+      .page-detail,
+      app-monthly-header,
+      app-read-reservation > *,
+      .read-result
+    ):has(:focus-visible) {
+    transition: none;
+    animation: none;
+  }
+}
+@keyframes read-sweep {
+  from {
+    transform: translateX(-88%);
+  }
+  to {
+    transform: translateX(226%);
+  }
+}

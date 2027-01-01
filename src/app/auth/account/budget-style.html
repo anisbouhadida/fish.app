@@ -1,0 +1,117 @@
+<div class="setting">
+  <div>
+    <h3 id="methodLabel">Budgeting style</h3>
+    <p id="methodHint">Applies when you create or edit a plan.</p>
+  </div>
+  <div role="group" class="styleSwitch" aria-labelledby="methodLabel" aria-describedby="methodHint">
+    <button
+      type="button"
+      [disabled]="busy()"
+      [attr.aria-pressed]="style() === 'split'"
+      (click)="chooseDefault()"
+    >
+      50/30/20
+    </button>
+    <button
+      type="button"
+      [disabled]="busy()"
+      [attr.aria-pressed]="style() !== 'split'"
+      (click)="style() === 'split' && mode('percent')"
+    >
+      Custom
+    </button>
+  </div>
+</div>
+@if (style() === 'split') {
+  <div class="methodNote">
+    <div class="segments" aria-hidden="true">
+      <i style="width: 50%"></i><i style="width: 30%"></i><i style="width: 20%"></i>
+    </div>
+    <div class="prefLegend">
+      <span><i data-mark="needs"></i>50% needs</span>
+      <span><i data-mark="wants"></i>30% wants</span>
+      <span><i data-mark="savings"></i>20% savings &amp; extra debt</span>
+    </div>
+    <p>Targets use your available pay after the tax reserve.</p>
+  </div>
+} @else {
+  @let t = totals();
+  <form [formGroup]="current()" class="customForm" novalidate (ngSubmit)="apply()">
+    <div class="unitRow" role="group" aria-label="Target units">
+      <button
+        type="button"
+        [disabled]="busy()"
+        [attr.aria-pressed]="!isAmount()"
+        (click)="mode('percent')"
+      >
+        Percentages
+      </button>
+      <button
+        type="button"
+        [disabled]="busy()"
+        [attr.aria-pressed]="isAmount()"
+        (click)="mode('amount')"
+      >
+        Amounts
+      </button>
+    </div>
+    <p id="basis">
+      {{
+        isAmount()
+          ? 'Fixed monthly amounts in ' +
+            account.main() +
+            '. They stay the same when your pay changes.'
+          : 'Use 100% of your pay after the tax reserve.'
+      }}
+      Savings includes extra debt payments.
+    </p>
+    <div class="targetsGrid">
+      @for (label of labels; track label; let i = $index) {
+        <label>
+          <span><i [attr.data-mark]="['needs', 'wants', 'savings'][i]"></i>{{ label }}</span>
+          <span class="targetField">
+            <input
+              [formControlName]="label"
+              [attr.inputmode]="isAmount() ? 'decimal' : 'numeric'"
+              [attr.aria-label]="label + ' in ' + (isAmount() ? account.main() : 'percent')"
+              [attr.aria-invalid]="
+                t.invalid === i ||
+                (t.numbers[i] === null && current().controls[label].touched) ||
+                (t.invalid < 0 && t.missing < 0 && !!t.problem)
+              "
+              aria-describedby="basis validity"
+              [placeholder]="isAmount() ? '0.00' : '0'"
+              [readOnly]="busy()"
+              autocomplete="off"
+            />
+            <b aria-hidden="true">{{ isAmount() ? account.main() : '%' }}</b>
+          </span>
+        </label>
+      }
+    </div>
+    <div class="segments" aria-hidden="true">
+      @for (width of t.widths; track $index) {
+        <i [style.width.%]="width"></i>
+      }
+    </div>
+    <div class="totalRow">
+      <div aria-live="polite">
+        <strong>Total {{ t.description }}</strong>
+        <p id="validity" [class.issue]="t.invalid >= 0 || (t.problem && t.missing < 0)">
+          {{ t.problem || (saved() ? 'Targets saved.' : pending() ? 'Unsaved changes' : '') }}
+        </p>
+      </div>
+      <div class="buttons">
+        @if (pending()) {
+          <button matButton type="button" [disabled]="busy()" (click)="restore()">Cancel</button>
+        }
+        <button matButton="filled" type="submit" [disabled]="busy() || !!t.problem || !pending()">
+          Save targets
+        </button>
+      </div>
+    </div>
+  </form>
+}
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+}

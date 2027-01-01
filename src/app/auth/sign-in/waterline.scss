@@ -1,9 +1,11 @@
+@use 'public-matte' as *;
+
 :host {
   display: block;
   grid-area: 1 / 1;
   position: relative;
   overflow: hidden;
-  background: #d9d9fb;
+  @include public-matte;
   container-type: size;
 }
 
@@ -32,10 +34,6 @@ canvas {
 }
 
 @media (max-width: 52rem), (max-aspect-ratio: 4/3) {
-  :host {
-    height: min(39svh, 82vw);
-  }
-
   .artwork {
     width: min(100%, 46svh);
     top: 54%;
@@ -45,10 +43,6 @@ canvas {
 }
 
 @media (max-width: 52rem) and (max-height: 44rem) {
-  :host {
-    height: 30svh;
-  }
-
   .artwork {
     width: min(62%, 35svh);
     right: 0;
@@ -58,22 +52,28 @@ canvas {
 }
 
 @media (max-width: 52rem) and (max-height: 32rem) {
-  :host {
-    height: 4.5rem;
-    background: var(--fish-selection);
-  }
-
   .artwork {
     display: none;
   }
 }
 
 @media (forced-colors: active) {
-  :host {
-    background: Canvas;
-  }
-
   .artwork {
     display: none;
+  }
+}
+
+.artwork {
+  opacity: 0;
+  transition: opacity 200ms var(--fish-ease-out);
+}
+
+.artwork.ready {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .artwork {
+    transition-duration: 125ms !important;
   }
 }

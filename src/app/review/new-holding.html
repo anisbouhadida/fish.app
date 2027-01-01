@@ -16,7 +16,7 @@
     <label
       >Type
       <select name="category" formControlName="category">
-        @for (option of debt() ? debts : assets; track option[0]) {
+        @for (option of debt() ? debts : assets(); track option[0]) {
           <option [value]="option[0]">{{ option[1] }}</option>
         }
       </select>
@@ -200,8 +200,9 @@
         <label
           >Currency
           <select name="currency" formControlName="currency">
-            <option>EUR</option>
-            <option>DZD</option>
+            @for (code of currencies(); track code) {
+              <option [value]="code">{{ code }}</option>
+            }
           </select>
         </label>
         <div class="field">

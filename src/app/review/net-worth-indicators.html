@@ -9,8 +9,12 @@
   <div class="indicators">
     <div class="indicator">
       <span class="label">Solvency</span>
-      @if (values) {
-        <strong class="value" [class.unavailable]="solvency === null">{{ solvencyLabel }}</strong>
+      @if (loading()) {
+        <span class="value"><app-pending-amount /></span>
+      } @else if (values) {
+        <strong class="value read-result" [class.unavailable]="solvency === null">{{
+          solvencyLabel
+        }}</strong>
       } @else {
         <span class="value" role="img" aria-label="Unavailable">—</span>
       }
@@ -35,8 +39,12 @@
     </div>
     <div class="indicator">
       <span class="label">Liquidity</span>
-      @if (values) {
-        <strong class="value" [class.unavailable]="liquidity === null">{{ liquidityLabel }}</strong>
+      @if (loading()) {
+        <span class="value"><app-pending-amount /></span>
+      } @else if (values) {
+        <strong class="value read-result" [class.unavailable]="liquidity === null">{{
+          liquidityLabel
+        }}</strong>
       } @else {
         <span class="value" role="img" aria-label="Unavailable">—</span>
       }

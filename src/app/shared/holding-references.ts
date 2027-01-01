@@ -8,7 +8,9 @@ export interface NamedHolding {
   currency: Currency;
 }
 
-export function holdingReferences(rows: readonly NamedHolding[]) {
+export function holdingReferences(
+  rows: readonly (Omit<NamedHolding, 'category'> & { category?: Category })[],
+) {
   const references = new Map<string, string>();
   const groups = new Map<string, Set<string>>();
   for (const { holding_id, name, category, currency } of rows) {

@@ -1,5 +1,5 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, DestroyRef, ElementRef, inject, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import {
   arrivalRipple,
   Ripple,
@@ -15,7 +15,7 @@ import {
   imports: [NgOptimizedImage],
   host: { 'aria-hidden': 'true' },
   template: `
-    <div class="artwork">
+    <div class="artwork" [class.ready]="ready()">
       <img
         #art
         ngSrc="waterline.jpg"
@@ -44,7 +44,23 @@ export class Waterline {
   protected readonly width = WATERLINE_WIDTH;
   protected readonly height = WATERLINE_HEIGHT;
 
-  protected onLoad(): void {
+  protected readonly ready = signal(false);
+  private loading = false;
+  private submitted = false;
+
+  protected async onLoad(): Promise<void> {
+    if (this.loading || this.ready()) return;
+    this.loading = true;
+    const image = this.art().nativeElement;
+    let decoded = true;
+    try {
+      if (image.decode) await image.decode();
+    } catch {
+      decoded = false;
+    }
+    if (this.destroyRef.destroyed || (!decoded && !image.naturalWidth)) return;
+    this.ready.set(true);
+    if (!decoded) return;
     this.motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
     const stopOnReducedMotion = () => {
       if (this.motionPreference?.matches) this.stop();
@@ -54,10 +70,11 @@ export class Waterline {
       this.motionPreference?.removeEventListener('change', stopOnReducedMotion);
       if (this.animation !== undefined) cancelAnimationFrame(this.animation);
     });
-    this.play(arrivalRipple);
+    if (!this.submitted) this.play(arrivalRipple);
   }
 
   ripple(): void {
+    this.submitted = true;
     this.play(signInRipple);
   }
 

@@ -1,13 +1,16 @@
+import { CategoryPages, CategoryPageControls } from './category-pages';
 import {
   afterNextRender,
   Component,
   ElementRef,
   inject,
   Injector,
+  linkedSignal,
   input,
   output,
   signal,
 } from '@angular/core';
+import { injectMoney } from '../shared/money-display';
 import { FormArray, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { SilkState } from '../shared/silk-state';
@@ -16,13 +19,18 @@ import { LineForm, lineForm } from './budget-form';
 
 @Component({
   selector: 'app-allocations',
-  imports: [ReactiveFormsModule, MatButtonModule, SilkState],
+  imports: [CategoryPageControls, ReactiveFormsModule, MatButtonModule, SilkState],
   templateUrl: './allocations.html',
   host: { '[class.short-viewport]': 'shortViewport()' },
-  styleUrl: './allocations.scss',
+  styleUrls: ['./allocations.scss', './allocation-rows.scss'],
 })
 export class Allocations {
   readonly lines = input.required<FormArray<LineForm>>();
+  // Keep the current search results stable while a category is being renamed.
+  private readonly rows = linkedSignal(() => this.lines().controls.slice());
+  protected readonly categories = new CategoryPages(() =>
+    this.rows().map((line) => line.controls.category.value),
+  );
   readonly shortViewport = input(false);
   readonly currency = input.required<'EUR' | 'DZD'>();
   readonly summaryRequested = output<void>();
@@ -34,15 +42,19 @@ export class Allocations {
   protected readonly expanded = signal(new Set<LineForm>());
   protected readonly kinds = Object.entries(allocationKinds);
 
+  protected readonly money = injectMoney();
+
   protected duplicates() {
     return duplicateCategories(
       this.lines().controls.map((line) => line.controls.category.value.trim()),
     );
   }
 
-  protected add() {
+  add() {
     const line = lineForm();
     this.lines().push(line);
+    this.rows.set(this.lines().controls.slice());
+    this.categories.reveal(this.lines().length - 1);
     this.lines().markAsDirty();
     this.toggle(line);
     this.focus('#category-' + (this.lines().length - 1));
@@ -53,6 +65,8 @@ export class Allocations {
     const removed = this.lines().at(index);
     this.expanded.update((rows) => new Set([...rows].filter((row) => row !== removed)));
     this.lines().removeAt(index);
+    this.rows.set(this.lines().controls.slice());
+    if (!this.categories.enabled()) this.categories.reveal(0);
     this.lines().markAsDirty();
     this.focus('.add-allocation');
   }
@@ -66,10 +80,19 @@ export class Allocations {
     });
   }
 
-  revealCategory(field: string) {
-    const match = /^category-(\d+)$/.exec(field);
+  focusAmount(index: number) {
+    const line = this.lines().at(index);
+    if (!line) return;
+    this.categories.reveal(index);
+    this.focus('#planned-' + index);
+  }
+  revealField(field: string) {
+    const match = /^(category|planned)-(\d+)$/.exec(field);
     if (!match) return;
-    const line = this.lines().at(Number(match[1]));
+    const index = Number(match[2]);
+    this.categories.reveal(index);
+    if (match[1] !== 'category') return;
+    const line = this.lines().at(index);
     if (line && !this.expanded().has(line)) this.toggle(line);
   }
 

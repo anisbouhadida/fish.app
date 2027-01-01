@@ -1,5 +1,10 @@
 export type Currency = 'EUR' | 'DZD';
 
+// A link to an existing holding remains usable after hiding its currency.
+export function currencyChoices(visible: readonly Currency[], requested: Currency | null) {
+  return requested && !visible.includes(requested) ? [...visible, requested] : visible;
+}
+
 export function checkedAmount(value: number): number {
   if (!Number.isSafeInteger(value) || value < 0) {
     throw new RangeError('Enter an amount between 0 and 90071992547409.91.');
@@ -20,19 +25,23 @@ export function formatAmount(amount: number): string {
   return digits.slice(0, -2) + '.' + digits.slice(-2);
 }
 
-const wholeUnits = new Intl.NumberFormat('en-GB');
+const wholeUnits = {
+  'en-GB': new Intl.NumberFormat('en-GB'),
+  'fr-FR': new Intl.NumberFormat('fr-FR'),
+};
 
 export function displayMoney(
   amount: number | bigint,
   currency: Currency | null,
   signed = false,
+  format: keyof typeof wholeUnits = 'en-GB',
 ): string {
   const units = BigInt(amount);
   const magnitude = units < 0n ? -units : units;
   const sign = units < 0n ? '−' : signed && units > 0n ? '+' : '';
   const fraction = (magnitude % 100n).toString().padStart(2, '0');
   const unit = currency ? currency + ' ' : '';
-  return `${sign}${unit}${wholeUnits.format(magnitude / 100n)}.${fraction}`;
+  return `${sign}${unit}${wholeUnits[format].format(magnitude / 100n)}${format === 'fr-FR' ? ',' : '.'}${fraction}`;
 }
 
 export function sumAmounts(rows: readonly { currency: Currency; amount: number }[]): number {

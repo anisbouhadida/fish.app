@@ -3,7 +3,13 @@ import { Database, Json } from '../shared/database.types';
 import { checkedAmount } from '../shared/money';
 import { budgetTargets, TargetSplit } from '../shared/budget-targets';
 import { SupabaseClient } from '../shared/supabase-client';
-import { allocationKinds, AllocationKind, BudgetLine, MonthlyPlan } from './budget-model';
+import {
+  canStartPlan,
+  allocationKinds,
+  AllocationKind,
+  BudgetLine,
+  MonthlyPlan,
+} from './budget-model';
 
 type BudgetRow = Database['public']['Functions']['get_budget']['Returns'][number];
 
@@ -68,6 +74,7 @@ export class BudgetService {
   async save(plan: MonthlyPlan): Promise<number> {
     if (!this.client) throw new Error('Supabase is not configured.');
     const { month, version, lines, ...header } = plan;
+    if (!version && !canStartPlan(month)) throw new Error('Cannot start a plan in a past month.');
     const allocations = lines.map(({ id, category_id, category, kind, planned }) => ({
       id,
       ...(version === 0 && category_id ? { category_id } : {}),

@@ -1,28 +1,15 @@
-header,
-.views,
-.starter,
-.checkbox {
+.starter {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 1rem;
 }
-header,
-.views,
 .starter {
   flex-wrap: wrap;
-}
-header,
-.starter {
   justify-content: space-between;
 }
-header {
-  gap: 1rem;
-}
-h1,
 h2,
-p,
-dd {
+p {
   margin: 0;
 }
 p {
@@ -48,63 +35,22 @@ label {
   font-weight: 600;
   min-width: 0;
 }
-input,
-select {
+input {
   width: 100%;
   min-width: 0;
 }
-input[inputmode='decimal'],
-input[type='number'] {
+input[inputmode='decimal'] {
   text-align: right;
 }
-.checkbox,
 .starter {
   min-height: var(--control-height);
-}
-.checkbox input {
-  width: 1.25rem;
-  height: 1.25rem;
-  accent-color: var(--mat-sys-primary);
-}
-.target-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: 1rem;
-  margin-top: 1rem;
-}
-dt {
-  font-size: var(--meta-size);
-  color: var(--mat-sys-on-surface-variant);
-}
-dd {
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-.target-grid > div {
-  padding: 0.75rem;
-  border: 1px solid var(--mat-sys-outline-variant);
-  overflow-wrap: anywhere;
 }
 [role='alert'],
 .remaining.over {
   color: var(--fish-error);
 }
-.views a[aria-current='page'] {
-  background: var(--fish-selection);
-  color: var(--fish-ink);
-  box-shadow: inset 0 -3px var(--fish-ink);
-  font-weight: 650;
-}
 .starter [role='status'] {
   flex-basis: 100%;
-}
-.budget-state {
-  padding-block: var(--space-4);
-  border-top: 1px solid var(--fish-ink);
-  border-bottom: 1px solid var(--fish-divider);
-}
-.budget-state button {
-  margin-top: var(--space-3);
 }
 .field-error {
   display: block;
@@ -172,21 +118,6 @@ summary {
   font-size: 1rem;
   letter-spacing: normal;
 }
-dl {
-  margin: var(--space-4) 0;
-}
-dl > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-2);
-  align-items: baseline;
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--fish-divider);
-}
-.mobile-breakdown {
-  display: none;
-}
 .summary button {
   width: 100%;
 }
@@ -219,13 +150,6 @@ dl > div {
     font-size: 1.25rem;
     margin: 0;
   }
-  .summary-breakdown,
-  .locked-help {
-    display: none;
-  }
-  .mobile-breakdown {
-    display: block;
-  }
   .summary > p {
     grid-column: 1 / -1;
   }
@@ -235,29 +159,22 @@ dl > div {
 }
 
 @media (max-width: 43rem) {
-  .views {
-    gap: var(--space-1);
-  }
-  .views a,
-  header input {
-    padding-inline: var(--space-1);
-    font-size: var(--meta-size);
-  }
   .plan-options summary {
     font-size: var(--meta-size);
-  }
-  header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 9rem);
-    gap: var(--space-2);
-    margin-bottom: var(--space-3);
-  }
-  header h1 {
-    font-size: 1.875rem;
-    text-wrap: initial;
   }
 }
 
 .short-viewport .plan-summary {
   position: static;
+}
+
+.first-pay {
+  margin: 0 0 var(--space-4);
+  line-height: 1.5;
+}
+
+@media (width > 56rem) {
+  .remaining + button {
+    margin-top: var(--space-4);
+  }
 }

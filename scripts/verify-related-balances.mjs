@@ -42,7 +42,15 @@ export async function verifySale(page, { scenario, rpc, updateChecking, cash }, 
     await page.locator('.picker').getByRole('button', { name }).click();
     await member(name).waitFor();
   };
-  const change = (name, action) => group.getByLabel('Action for ' + name).selectOption(action);
+  const change = async (name, action) => {
+    await group.getByLabel('Action for ' + name).selectOption(action);
+    // Angular reuses the input and swaps its control on the next render.
+    if (action === 'close') await member(name).getByLabel('Final balance').waitFor();
+    if (action === 'update')
+      await member(name)
+        .getByLabel(/New balance|New amount owed/)
+        .waitFor();
+  };
   const amount = (name) => member(name).locator('input[type=text]').first();
   const confirm = group.getByLabel('Confirm the closures');
   const submit = button('Save together');

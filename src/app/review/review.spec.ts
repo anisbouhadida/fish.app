@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../app.routes';
@@ -13,18 +13,32 @@ describe('Review route', () => {
   const session = signal<object | null>(null);
   const load = vi.fn();
   const history = vi.fn();
+  const daily = vi.fn();
+  const positions = vi.fn();
   const saveHolding = vi.fn();
   const cancelHolding = vi.fn();
   beforeEach(() => {
     session.set(null);
     load.mockReset().mockResolvedValue([]);
+    daily.mockReset().mockResolvedValue([]);
+    positions.mockReset().mockResolvedValue([]);
     history.mockReset().mockResolvedValue([]);
     saveHolding.mockReset();
     cancelHolding.mockReset();
     TestBed.configureTestingModule({
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
         provideRouter(routes),
-        { provide: HistoryService, useValue: { load: history, revision: signal(0) } },
+        {
+          provide: HistoryService,
+          useValue: {
+            load: history,
+            loadReviews: history,
+            loadDaily: daily,
+            loadPositions: positions,
+            revision: signal(0),
+          },
+        },
         { provide: BalanceGroupService, useValue: { reserves: async () => new Map() } },
         { provide: Auth, useValue: { session, ready: Promise.resolve(), configured: true } },
       ],
@@ -41,76 +55,424 @@ describe('Review route', () => {
     expect(load).not.toHaveBeenCalled();
   });
 
-  it('keeps the saved heading and does not steal focus when the snapshot arrives', async () => {
+  it('shows the saved review heading while waiting without stealing focus', async () => {
     session.set({ user: { id: 'a' } });
     let finish!: (items: unknown[]) => void;
     load.mockReturnValueOnce(new Promise<unknown[]>((resolve) => (finish = resolve)));
     const harness = await RouterTestingHarness.create('/review?saved=one');
     const page = harness.routeNativeElement!;
-    const heading = page.querySelector('h1');
     expect(document.title).toBe('Saved review · Fish.app');
-    expect(heading?.textContent).toContain('Saved review');
-    expect(page.querySelector('input[type=date]')).toBeNull();
-    expect(page.querySelector('app-silk-state')?.getAttribute('data-state')).toBe('loading');
+    expect(page.querySelector('main h1')?.textContent).toContain('Saved review');
+    expect(page.querySelector('.receipt, main input')).toBeNull();
+    expect(page.querySelector('main [role=status]')?.textContent).toContain('Loading');
     const nav = page.querySelector<HTMLAnchorElement>('nav a')!;
     nav.focus();
     finish([{ name: 'Wallet', category: 'cash', currency: 'EUR', amount: 100 }]);
     await harness.fixture.whenStable();
-    expect(page.querySelector('h1')).toBe(heading);
-    expect(page.textContent).toContain('Wallet');
+    expect(page.querySelector('h1')?.textContent).toContain('Saved review');
+    await vi.waitFor(() => expect(page.textContent).toContain('Wallet'));
     expect(page.querySelector('app-silk-state')).toBeNull();
     expect(document.activeElement).toBe(nav);
   });
 
-  it('treats a missing receipt as a failed read and preserves the way back to history', async () => {
+  it('treats a missing receipt as a failed read without showing balances', async () => {
     session.set({ user: { id: 'a' } });
     const harness = await RouterTestingHarness.create('/review?saved=gone&currency=DZD');
     await harness.fixture.whenStable();
     const page = harness.routeNativeElement!;
-    expect(page.querySelector('app-silk-state')?.getAttribute('data-state')).toBe('error');
-    expect(page.querySelector('[role=alert]')?.textContent).toContain('saved review');
-    expect(page.querySelector('a[href="/review?view=history&currency=DZD"]')).not.toBeNull();
+    expect(page.querySelector('app-load-error h1')?.textContent).toContain('saved review');
+    expect(page.querySelector('main header')).toBeNull();
     expect(page.querySelector('#asset')).toBeNull();
   });
 
-  it('uses the plot for a failed read, then an empty position without implying zero', async () => {
+  it('shows one error for a failed read, then an empty position without implying zero', async () => {
     session.set({ user: { id: 'a' } });
+    daily.mockRejectedValueOnce(new Error());
+    positions.mockRejectedValueOnce(new Error());
     history.mockRejectedValueOnce(new Error());
     const harness = await RouterTestingHarness.create('/review?currency=EUR');
     await harness.fixture.whenStable();
     const page = harness.routeNativeElement!;
-    const plot = page.querySelector('.chart app-silk-state')!;
-    expect(plot.getAttribute('data-state')).toBe('error');
-    expect(page.textContent).not.toContain('No assets recorded');
-    const manage = page.querySelector('.actions a[href="/review?view=balances&currency=EUR"]');
-    expect(manage).not.toBeNull();
-    page.querySelector<HTMLButtonElement>('.load-error button')!.click();
+    expect(page.querySelectorAll('h1')).toHaveLength(1);
+    expect(page.querySelector('h1')?.textContent.trim()).toBe('We couldn’t load your net worth');
+    expect(page.querySelector('app-load-error p')?.textContent).toBe(
+      'Try again now or come back in a few minutes.',
+    );
+    expect(
+      page.querySelector('.chart, .actions, .currency, .indicator, .receipt-amount'),
+    ).toBeNull();
+    const retry = page.querySelector<HTMLButtonElement>('app-load-error button')!;
+    retry.focus();
+    retry.click();
     await harness.fixture.whenStable();
-    expect(document.activeElement).toBe(manage);
-    expect(plot.getAttribute('data-state')).toBe('empty');
-    expect(page.querySelectorAll('app-silk-state')).toHaveLength(1);
-    expect(page.querySelectorAll('.subtotal [aria-label="Unavailable"]')).toHaveLength(2);
-    expect(page.querySelectorAll('.indicator [aria-label="Unavailable"]')).toHaveLength(2);
-    expect(page.textContent).toContain('No assets recorded');
+    expect(document.activeElement).toBe(page.querySelector('h1'));
+    expect(page.querySelectorAll('.first-worth app-silk-state[data-state=empty]')).toHaveLength(2);
+    expect(page.querySelector('.subtotal, .indicator, .chart, app-silk-state img')).toBeNull();
+    expect(page.querySelector('#asset .add')?.textContent).toContain('Add an asset');
+    expect(page.querySelector('#debt .add')?.textContent).toContain('Add a debt');
+    const toggle = page.querySelector<HTMLButtonElement>('[aria-controls=empty-history]')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    await harness.fixture.whenStable();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(page.querySelector('#empty-history:not([hidden])')?.textContent).toContain(
+      'Your first balance',
+    );
     expect(page.textContent).not.toContain('0.00');
     await harness.navigateByUrl('/review?view=history&currency=EUR');
     await harness.fixture.whenStable();
-    expect(page.querySelectorAll('.history thead th')).toHaveLength(5);
+    expect(page.querySelector('.history table')).toBeNull();
+    expect(page.querySelector('.history a')?.getAttribute('href')).toBe(
+      '/review?view=balances&currency=EUR',
+    );
     expect(page.querySelector('.history app-silk-state')?.getAttribute('data-state')).toBe('empty');
   });
 
-  it('retains the history table and returns focus to it when retrying a read', async () => {
+  it('opens either editor inline and replaces the first-use choices with the saved position', async () => {
+    session.set({ user: { id: 'a' } });
+    const harness = await RouterTestingHarness.create('/review?currency=EUR');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    const click = async (selector: string) => {
+      page.querySelector<HTMLButtonElement>(selector)!.click();
+      await harness.fixture.whenStable();
+    };
+    await click('#debt .add');
+    expect(document.activeElement).toBe(page.querySelector('#debt select[name=category]'));
+    await click('#debt .actions button:first-child');
+    expect(document.activeElement).toBe(page.querySelector('#debt .add'));
+    await click('#asset .add');
+    const editor = page.querySelector('app-new-holding')!;
+    for (const [name, value] of [
+      ['name', 'Wallet'],
+      ['amount', '125'],
+    ]) {
+      const input = editor.querySelector<HTMLInputElement>(`input[name=${name}]`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    const currency = editor.querySelector<HTMLSelectElement>('select[name=currency]')!;
+    currency.value = 'DZD';
+    currency.dispatchEvent(new Event('change'));
+    saveHolding
+      .mockRejectedValueOnce(new Error('Response lost'))
+      .mockResolvedValueOnce({ holding_id: 'wallet' });
+    await click('#asset .actions button:last-child');
+    expect(page.querySelector('#new-save-error')?.textContent).toContain('Retry');
+    expect(positions).toHaveBeenCalledOnce();
+    positions.mockResolvedValue([
+      {
+        id: 'current-DZD',
+        date: '2026-04-04',
+        current: true,
+        items: [
+          {
+            holding_id: 'wallet',
+            name: 'Wallet',
+            amount: 12500,
+            currency: 'DZD',
+            category: 'cash',
+            due: null,
+          },
+        ],
+      },
+    ]);
+    await click('#asset .actions button:last-child');
+    expect(saveHolding.mock.calls[1]).toEqual(saveHolding.mock.calls[0]);
+    expect(TestBed.inject(Router).url).toBe('/review?currency=DZD');
+    expect(page.querySelector('.first-worth, app-new-holding')).toBeNull();
+    expect(page.querySelector('.trend .receipt-amount')?.textContent).toContain('125.00');
+    expect(page.querySelector('app-data-heading [role=status]')?.textContent).toContain(
+      'Wallet saved.',
+    );
+    expect(page.querySelector('.snapshot')?.textContent).toContain('Based on 1 asset');
+    expect(page.querySelector('.chart, .indicator')).toBeNull();
+    expect(page.querySelector('app-breakdown')).toBeTruthy();
+    expect(document.activeElement).toBe(page.querySelector('h1'));
+  });
+
+  it('keeps the dashboard for a recorded zero and for balances in another currency', async () => {
+    session.set({ user: { id: 'a' } });
+    positions.mockResolvedValue([
+      { id: 'current-EUR', current: true, date: '2026-01-01', items: [{ ...wallet, amount: 0 }] },
+    ]);
+    const harness = await RouterTestingHarness.create('/review?currency=EUR');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.first-worth')).toBeNull();
+    expect(page.querySelector('.trend .receipt-amount')?.textContent).toContain('0.00');
+    await harness.navigateByUrl('/review?currency=DZD');
+    await harness.fixture.whenStable();
+    expect(page.querySelector('.first-worth')).toBeNull();
+    expect(page.querySelector('.position-state')?.textContent).toContain('DZD');
+  });
+
+  it('counts distinct dates per currency and uses the final balance for each date', async () => {
+    session.set({ user: { id: 'a' } });
+    const entry = (day: string, amount: number, order = 1, currency = 'EUR') => ({
+      id: currency + day + order,
+      date: '2026-01-' + day,
+      order,
+      items: [{ ...wallet, currency, amount }],
+    });
+    history.mockResolvedValue([
+      entry('01', 9000),
+      entry('01', 12500, 2),
+      entry('02', 15000),
+      entry('02', 17500, 2),
+      entry('01', 500, 1, 'DZD'),
+      entry('01', 600, 2, 'DZD'),
+    ]);
+    const harness = await RouterTestingHarness.create('/review?currency=EUR');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.snapshot')?.textContent).toContain('+EUR 50.00 since 1 Jan 2026');
+    expect(page.querySelector('.chart, .indicator')).toBeNull();
+    await harness.navigateByUrl('/review?currency=DZD');
+    await harness.fixture.whenStable();
+    expect(page.querySelector('.current')?.textContent).toContain('DZD 6.00');
+    expect(page.querySelector('.current')?.textContent).toContain('Based on 1 asset');
+    expect(page.querySelector('.chart, .indicator')).toBeNull();
+    expect(page.querySelector('.current')?.textContent).not.toContain('since');
+  });
+
+  it('keeps the same-day change prominent and labels the prior entry comparison in history', async () => {
+    session.set({ user: { id: 'a' } });
+    const days = [
+      { id: 'first', daily: true, date: '2026-01-01', items: [wallet] },
+      {
+        id: 'second',
+        daily: true,
+        date: '2026-01-03',
+        items: [{ ...wallet, amount: 0 }],
+        lastSave: { previous: 100, resulting: 0 },
+      },
+    ];
+    daily.mockResolvedValue(days);
+    history.mockResolvedValue(days);
+    positions.mockResolvedValue([
+      { id: 'current-EUR', date: '2026-01-05', current: true, items: [wallet] },
+    ]);
+    const harness = await RouterTestingHarness.create('/review');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.valuation-date')?.textContent).toContain('3 Jan 2026');
+    expect(page.querySelector('.snapshot')?.textContent).toContain('−EUR 1.00 since last update');
+    expect(page.querySelector('.chart')).toBeNull();
+    await harness.navigateByUrl('/review?view=history');
+    await harness.fixture.whenStable();
+    expect(page.querySelector('.history thead')?.textContent).toContain('Change since prior date');
+    expect(page.querySelector('.history tbody tr')?.textContent).toContain('−1,000.00');
+  });
+
+  it('restores the chart, indicators and last save comparison on the third date', async () => {
+    session.set({ user: { id: 'a' } });
+    daily.mockResolvedValue(
+      ['01', '02', '03'].map((day) => ({
+        id: day,
+        daily: true,
+        date: '2026-01-' + day,
+        items: [wallet],
+        lastSave: { previous: 99000, resulting: wallet.amount },
+      })),
+    );
+    const harness = await RouterTestingHarness.create('/review');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.snapshot')).toBeNull();
+    expect(page.querySelector('.current')?.textContent).toContain('+EUR 10.00 since last update');
+    expect(page.querySelector('.chart .series')).toBeTruthy();
+    expect(page.querySelectorAll('.indicator')).toHaveLength(2);
+  });
+
+  it('waits for a successful retry before treating missing history as empty', async () => {
+    session.set({ user: { id: 'a' } });
+    daily.mockRejectedValueOnce(new Error('offline'));
+    const harness = await RouterTestingHarness.create('/review');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.first-worth')).toBeNull();
+    page.querySelector<HTMLButtonElement>('app-data-heading button')!.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('.first-worth')).toBeTruthy();
+    expect(positions).toHaveBeenCalledOnce();
+    expect(history).toHaveBeenCalledOnce();
+  });
+
+  it('starts the reads together and shows actions while the figures load', async () => {
+    session.set({ user: { id: 'a' } });
+    let finish!: (rows: unknown[]) => void;
+    positions.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    daily.mockRejectedValueOnce(new Error('daily'));
+    const harness = await RouterTestingHarness.create('/review');
+    const page = harness.routeNativeElement!;
+    expect(history).toHaveBeenCalledOnce();
+    expect(daily).toHaveBeenCalledOnce();
+    expect(positions).toHaveBeenCalledOnce();
+    expect(positions.mock.calls[0][0]).toBe(daily.mock.calls[0][0]);
+    expect(page.querySelector('app-data-heading h1')?.textContent).toContain('Net worth');
+    expect(page.querySelector('app-data-heading button')).toBeNull();
+    expect(page.querySelector('.actions a')).toBeTruthy();
+    expect(page.querySelector('app-load-error')).toBeNull();
+    finish([{ id: 'current-EUR', current: true, date: '2026-01-01', items: [wallet] }]);
+    await harness.fixture.whenStable();
+    expect(page.querySelector('.receipt-amount')?.textContent).toContain('1,000.00');
+    expect(page.querySelector('app-data-heading button')).toBeTruthy();
+  });
+
+  it('keeps the current amount and actions available while the history is still loading', async () => {
+    session.set({ user: { id: 'a' } });
+    positions.mockResolvedValue([
+      { id: 'current-EUR', current: true, date: '2026-01-01', items: [wallet] },
+    ]);
+    let finish!: (rows: unknown[]) => void;
+    daily.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const harness = await RouterTestingHarness.create('/review');
+    const page = harness.routeNativeElement!;
+    await vi.waitFor(() =>
+      expect(page.querySelector('.receipt-amount')?.textContent).toContain('1,000.00'),
+    );
+    expect(page.querySelector('.chart [role=status]')?.textContent).toContain('Loading history…');
+    expect(page.querySelector('.gap, app-unavailable, app-data-heading button')).toBeNull();
+    const actions = page.querySelector('.actions');
+    expect(actions).toBeTruthy();
+    finish([]);
+    await harness.fixture.whenStable();
+    expect(page.querySelector('.actions')).toBe(actions);
+    expect(page.textContent).not.toContain('Loading history…');
+  });
+
+  it('keeps verified categories while current balances are pending without marking them failed', async () => {
+    session.set({ user: { id: 'a' } });
+    history.mockResolvedValue([{ id: 'old', date: '2025-01-01', items: [wallet], order: 1 }]);
+    let finish!: (rows: unknown[]) => void;
+    positions.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const harness = await RouterTestingHarness.create('/review');
+    const page = harness.routeNativeElement!;
+    await vi.waitFor(() =>
+      expect(page.querySelector('.current')?.textContent).toContain('Loading balances…'),
+    );
+    await vi.waitFor(() =>
+      expect(page.querySelector('.split dt')?.textContent).toContain('Liquid assets'),
+    );
+    expect(page.querySelector('.split dd app-pending-amount')).toBeTruthy();
+    expect(page.querySelectorAll('.indicator app-pending-amount')).toHaveLength(2);
+    expect(page.querySelector('.split')?.textContent).not.toContain('1,000');
+    expect(page.querySelector('app-unavailable,.gap,app-data-heading button')).toBeNull();
+    finish([{ id: 'current-EUR', current: true, date: '2026-01-01', items: [wallet] }]);
+    await harness.fixture.whenStable();
+    expect(
+      page.querySelector(
+        '.current app-pending-amount, .split app-pending-amount, .indicator app-pending-amount',
+      ),
+    ).toBeNull();
+    expect(page.querySelector('.receipt-amount')?.textContent).toContain('1,000.00');
+  });
+
+  it('keeps current values when history fails and retries only the failed requests', async () => {
+    session.set({ user: { id: 'a' } });
+    positions.mockResolvedValue([
+      { id: 'current-EUR', current: true, date: '2026-01-01', items: [wallet] },
+    ]);
+    history.mockRejectedValueOnce(new Error('offline'));
+    daily.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'));
+    const harness = await RouterTestingHarness.create('/review');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    const retry = page.querySelector<HTMLButtonElement>('app-data-heading button')!;
+    expect(page.querySelectorAll('app-data-heading button')).toHaveLength(1);
+    expect(page.querySelector('app-data-heading')?.textContent).toContain(
+      'We couldn’t load everything.',
+    );
+    expect(page.querySelector('.chart .full')).toBeTruthy();
+    expect(page.querySelector('.receipt-amount')?.textContent).toContain('1,000.00');
+    expect(page.querySelector('.split dd')?.textContent).toContain('EUR 1,000.00');
+    retry.focus();
+    retry.click();
+    retry.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('app-data-heading button')).toBe(retry);
+    expect(document.activeElement).toBe(retry);
+    expect(history).toHaveBeenCalledTimes(2);
+    expect(daily).toHaveBeenCalledTimes(2);
+    retry.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('app-data-heading button,.gap')).toBeNull();
+    expect(document.activeElement).toBe(page.querySelector('h1'));
+    expect(daily).toHaveBeenCalledTimes(3);
+    expect(history).toHaveBeenCalledTimes(2);
+    expect(positions).toHaveBeenCalledOnce();
+  });
+
+  it('keeps dated categories but never promotes a dated balance to current on failure', async () => {
+    session.set({ user: { id: 'a' } });
+    history.mockResolvedValue([{ id: 'old', date: '2025-01-01', items: [wallet], order: 1 }]);
+    positions.mockRejectedValueOnce(new Error('positions'));
+    daily.mockRejectedValueOnce(new Error('daily'));
+    const harness = await RouterTestingHarness.create('/review');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.receipt-amount app-unavailable')).toBeTruthy();
+    await vi.waitFor(() =>
+      expect(page.querySelector('.split dt')?.textContent).toContain('Liquid assets'),
+    );
+    expect(page.querySelector('.split dd app-unavailable')).toBeTruthy();
+    expect(page.querySelector('.chart .gap[aria-label="Recent history unavailable"]')).toBeTruthy();
+    expect(page.querySelectorAll('.indicator [aria-label=Unavailable]')).toHaveLength(2);
+    expect(page.querySelector('.current')?.textContent).not.toMatch(/1,000|No balances/);
+    expect(page.querySelector('.split')?.textContent).not.toMatch(/1,000|No liabilities/);
+    expect(page.querySelector('app-silk-state,app-load-error')).toBeNull();
+  });
+
+  it('uses the verified daily valuation after cutover and preserves the active currency on retry', async () => {
+    session.set({ user: { id: 'a' } });
+    const dinar = { ...wallet, currency: 'DZD', amount: 32500 };
+    positions.mockResolvedValue([
+      {
+        id: 'current-DZD',
+        current: true,
+        date: '2026-01-01',
+        items: [{ ...dinar, amount: 12500 }],
+      },
+    ]);
+    daily.mockResolvedValue([
+      {
+        id: 'daily-DZD',
+        daily: true,
+        date: '2025-02-01',
+        items: [dinar],
+        lastSave: { previous: 30000, resulting: 32500 },
+      },
+    ]);
+    history.mockRejectedValueOnce(new Error('reviews'));
+    const harness = await RouterTestingHarness.create('/review?currency=DZD');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.current')?.textContent).toContain('DZD 325.00');
+    expect(page.querySelector('.current')?.textContent).toContain('+DZD 25.00');
+    expect(
+      page.querySelector('.chart .gap[aria-label="Earlier history unavailable"]'),
+    ).toBeTruthy();
+    page.querySelector<HTMLButtonElement>('app-data-heading button')!.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('.gap,app-data-heading button')).toBeNull();
+    expect(page.querySelector('.currency [aria-current=true]')?.textContent).toContain('DZD');
+    expect(positions).toHaveBeenCalledOnce();
+    expect(daily).toHaveBeenCalledOnce();
+  });
+
+  it('restores the history table after a successful retry', async () => {
     session.set({ user: { id: 'a' } });
     history.mockRejectedValueOnce(new Error());
     const harness = await RouterTestingHarness.create('/review?view=history');
     await harness.fixture.whenStable();
     const page = harness.routeNativeElement!;
-    const table = page.querySelector('.history table');
-    expect(page.querySelector('.history app-silk-state')?.getAttribute('data-state')).toBe('error');
-    page.querySelector<HTMLButtonElement>('.history button')!.click();
+    expect(page.querySelector('app-load-error h1')?.textContent).toContain(
+      'your net worth history',
+    );
+    expect(page.querySelector('.history table')).toBeNull();
+    page.querySelector<HTMLButtonElement>('app-load-error button')!.click();
     await harness.fixture.whenStable();
-    expect(document.activeElement).toBe(page.querySelector('.history'));
-    expect(page.querySelector('.history table')).toBe(table);
     expect(page.querySelector('.history app-silk-state')?.getAttribute('data-state')).toBe('empty');
   });
 
@@ -136,18 +498,22 @@ describe('Review route', () => {
     const harness = await RouterTestingHarness.create('/review?view=balances');
     await harness.fixture.whenStable();
     const page = harness.routeNativeElement!;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      expect(page.querySelectorAll('app-silk-state')).toHaveLength(1);
-      expect(page.querySelector('app-silk-state')?.getAttribute('data-state')).toBe('error');
-      const retry = page.querySelector<HTMLButtonElement>('main button')!;
-      retry.focus();
-      retry.click();
-      await harness.fixture.whenStable();
-      expect(document.activeElement).toBe(page.querySelector('h1'));
-    }
+    const retry = page.querySelector<HTMLButtonElement>('app-load-error button')!;
+    retry.focus();
+    retry.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('h1')?.textContent).toContain('your balances');
+    expect(document.activeElement).toBe(retry);
+    expect(retry.textContent.trim()).toBe('Try again');
+    expect(page.querySelector('app-load-error p')?.textContent).toBe(
+      'Try again now or come back in a few minutes.',
+    );
+    retry.click();
+    await harness.fixture.whenStable();
+    expect(document.activeElement).toBe(page.querySelector('h1'));
     expect(page.textContent).toContain('Add asset');
-    expect(page.querySelectorAll('app-silk-state')).toHaveLength(1);
-    expect(page.querySelector('app-silk-state')?.getAttribute('data-state')).toBe('empty');
+    expect(page.querySelectorAll('.first-balance app-silk-state')).toHaveLength(2);
+    expect(page.querySelector('.archive, .ledger-head, app-silk-state img')).toBeNull();
   });
 
   it('filters balances by currency and defaults a new holding to the selected currency', async () => {
@@ -278,6 +644,7 @@ describe('Review route', () => {
     button.click();
     await harness.fixture.whenStable();
     expect(page.querySelector('#new-save-error')?.textContent).toContain('Retry');
+    expect(page.querySelector('.first-total')).toBeNull();
     load.mockResolvedValue([
       {
         holding_id: 'wallet',
@@ -302,6 +669,8 @@ describe('Review route', () => {
     expect(page.querySelector('app-new-holding')).toBeNull();
     expect(page.querySelector('app-holding-row')?.textContent).toContain('Wallet');
     expect(page.querySelector('app-holding-row .amount')?.textContent).toContain('EUR 0.00');
+    expect(page.querySelector('.first-total')?.textContent).toContain('EUR 0.00');
+    expect(page.querySelector('.first-total a')?.getAttribute('href')).toBe('/?currency=EUR');
     expect(TestBed.inject(Router).url).toBe('/review?view=balances');
   });
 
