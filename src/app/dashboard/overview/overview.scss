@@ -19,19 +19,7 @@
   background: var(--mat-sys-surface-container-high);
 }
 
-.pair > section:has(.empty-action) {
-  display: flex;
-  flex-direction: column;
-
-  .axis {
-    min-height: 40px;
-    margin-bottom: 10px;
-  }
-}
 .empty-action {
   margin-top: auto;
   padding-top: var(--space-4);
-}
-section {
-  overflow-wrap: anywhere;
 }

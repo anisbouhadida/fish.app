@@ -6,13 +6,8 @@
   color: var(--fish-ink);
 }
 h2,
-h3,
-dl,
-dd {
+h3 {
   margin: 0;
-}
-dt {
-  color: var(--fish-muted);
 }
 .bar {
   display: inline-block;
@@ -40,7 +35,6 @@ dt {
     width: min(90%, 4.3em);
   }
 }
-.heading,
 .actions,
 .split section {
   display: flex;
@@ -52,12 +46,8 @@ dt {
 .actions {
   justify-content: start;
 }
-.answers,
-.outcomes,
 .split,
-.indicators,
-.reporting dl,
-.pay-fields {
+.indicators {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

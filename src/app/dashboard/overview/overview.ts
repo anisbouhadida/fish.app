@@ -14,7 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MonthPicker } from '../../budget/month-picker';
+import { OverviewLayout } from './overview-layout';
 import { BudgetService } from '../../budget/budget-service';
 import { SavingsService } from '../../budget/savings-service';
 import { SavingsEntryDialog } from '../../budget/savings-entry-dialog';
@@ -45,7 +45,7 @@ import { Unavailable } from '../../shared/unavailable';
     RouterLink,
     MatButtonModule,
     DatePipe,
-    MonthPicker,
+    OverviewLayout,
     SavingsEntryDialog,
   ],
   providers: [BudgetService],
@@ -120,10 +120,10 @@ export class Overview {
     afterNextRender(() => this.entry()?.open(), { injector: this.injector });
   }
 
-  protected activitySaved(heading: HTMLElement) {
+  protected activitySaved(layout: OverviewLayout) {
     this.recording.set(false);
     // A first contribution replaces the button that opened the dialog.
-    heading.focus({ preventScroll: true });
+    layout.focusSavings();
     this.refreshBalances();
   }
 

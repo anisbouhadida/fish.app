@@ -9,60 +9,7 @@
 </ng-template>
 @switch (target.kind) {
   @case ('overview') {
-    <div class="answers">
-      <section>
-        <div class="heading">
-          <h2>Net worth</h2>
-        </div>
-        <ng-container [ngTemplateOutlet]="amount" />
-        <div class="actions">
-          <a matButton="filled" routerLink="/review" [queryParams]="{ currency: target.currency }"
-            >View breakdown</a
-          >
-        </div>
-      </section>
-      <section>
-        <div class="heading">
-          <h2>Monthly budget</h2>
-          <label
-            >Budget month
-            <input
-              #picker
-              type="month"
-              name="budget-month"
-              [value]="target.month"
-              (change)="selectMonth(picker.value)"
-            />
-          </label>
-        </div>
-        <ng-container [ngTemplateOutlet]="amount" />
-      </section>
-    </div>
-    <div class="reporting">
-      <h2>{{ month }}</h2>
-      <dl>
-        @for (label of ['Received pay', 'Available after reserve']; track label) {
-          <div>
-            <dt>{{ label }}</dt>
-            <dd><span class="bar text"></span></dd>
-          </div>
-        }
-      </dl>
-    </div>
-    <div class="outcomes">
-      @for (label of ['Spent', 'Net savings']; track label) {
-        <section>
-          <div class="heading">
-            <h2>{{ label }}</h2>
-            @if ($last) {
-              <a routerLink="/savings" [queryParams]="{ month: target.month }">View savings</a>
-            }
-          </div>
-          <div class="comparison"><span class="bar"></span></div>
-          <span class="bar text"></span>
-        </section>
-      }
-    </div>
+    <app-overview-layout [month]="target.month" />
   }
   @case ('worth') {
     <section class="trend">

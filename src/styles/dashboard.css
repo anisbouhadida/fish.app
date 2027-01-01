@@ -108,7 +108,7 @@ body .major {
   font-weight: 600;
   letter-spacing: 0;
 }
-body app-overview .axis,
+body app-overview-layout .axis,
 body .periods {
   display: flex;
   align-items: center;
@@ -116,12 +116,14 @@ body .periods {
   gap: 8px;
   flex-wrap: wrap;
 }
-body app-overview .pair {
+body app-overview-layout .pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border-top: 1px solid var(--line);
-  margin-top: 22px;
   position: relative;
+}
+/* The moving divider occupies this border while Overview loads. */
+body app-overview .pair {
+  border-top: 1px solid var(--line);
 }
 body :is(.pair, .trend, .savingsHero, .budgetHero):after {
   position: absolute;
@@ -155,14 +157,14 @@ body .pair > section + section {
   border-left: 1px solid var(--line);
   padding: 28px 0 32px 44px;
 }
-body app-overview :is(h3, h2, p) {
+body app-overview-layout :is(h3, h2, p) {
   margin: 0;
 }
-body app-overview :is(p, .dates, .receipts span) {
+body app-overview-layout :is(p, .dates, .receipts span) {
   font-size: 0.925rem;
   color: #4c4e5e;
 }
-app-overview .axis a {
+app-overview-layout .axis a {
   display: inline-flex;
   gap: 10px;
   align-items: center;
@@ -171,27 +173,27 @@ app-overview .axis a {
   min-height: 40px;
   text-decoration: none;
 }
-app-overview .axis a:after {
+app-overview-layout .axis a:after {
   content: '';
   width: 15px;
   height: 15px;
   background: center/contain no-repeat
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2316181A' stroke-width='1.7'%3E%3Cpath d='M3 17 17 3M5 3h12v12'/%3E%3C/svg%3E");
 }
-body app-overview .axis a:hover {
+body app-overview-layout .axis a:hover {
   text-decoration: underline;
 }
-body app-overview .major {
+body app-overview-layout .major {
   margin: 12px 0;
 }
-app-overview .mini {
+app-overview-layout .mini {
   display: block;
   width: 100%;
   height: 68px;
   margin: 25px 0 6px;
   overflow: visible;
 }
-body app-overview .dates {
+body app-overview-layout .dates {
   font-size: 0.8125rem;
 }
 .places {
@@ -549,7 +551,7 @@ body .savings-entry {
     gap: 8px;
     margin-bottom: 16px;
   }
-  body app-overview .pair,
+  body app-overview-layout .pair,
   body .planrow,
   body .glass {
     display: block;
@@ -579,9 +581,8 @@ body .savings-entry {
     height: 44px;
     margin-top: 14px;
   }
-  body app-overview .pair {
+  body app-overview-layout .pair {
     --major-size: clamp(2rem, 9.8vw, 3.25rem);
-    margin-top: 14px;
   }
   body .places {
     margin: 16px 0 8px;
@@ -841,11 +842,11 @@ body app-allocations fieldset.locked .field input {
   }
 }
 
-body app-overview .places {
+body app-overview-layout .places {
   gap: 12px;
   margin-top: 20px;
 }
-body app-overview .places h3 {
+body app-overview-layout .places h3 {
   font-size: 0.9rem;
   font-weight: 550;
   color: #414255;
@@ -995,7 +996,7 @@ body app-month-picker .monthBar button:focus-visible {
     padding-inline: 8px;
     gap: 6px;
   }
-  body app-overview .places {
+  body app-overview-layout .places {
     margin: 12px 0 6px;
     gap: 8px;
   }
@@ -1097,19 +1098,19 @@ body app-savings-history .monthLabel {
   width: max-content;
 }
 
-body app-overview .planrow > .planleft {
+body app-overview-layout .planrow > .planleft {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   min-height: 18.25rem;
 }
-body app-overview .planleft a {
+body app-overview-layout .planleft a {
   margin-top: auto;
 }
-body app-overview .planleft p {
+body app-overview-layout .planleft p {
   margin-bottom: 1rem;
 }
-body app-overview .monthMessage strong {
+body app-overview-layout .monthMessage strong {
   display: block;
   font-size: clamp(1.62rem, 2.55vw, 2.65rem);
   font-weight: 550;
@@ -1117,22 +1118,22 @@ body app-overview .monthMessage strong {
   letter-spacing: -0.035em;
   margin-block: 12px;
 }
-body app-overview .planrow > .actual {
+body app-overview-layout .planrow > .actual {
   min-height: 18.25rem;
 }
-body app-overview .actual .axis {
+body app-overview-layout .actual .axis {
   min-height: 40px;
 }
-body app-overview .actual .savedmonth {
+body app-overview-layout .actual .savedmonth {
   min-height: 51px;
 }
-body app-overview .coverageSlot {
+body app-overview-layout .coverageSlot {
   min-height: 2.4rem;
 }
-body app-overview .coverageSlot progress {
+body app-overview-layout .coverageSlot progress {
   margin-bottom: 0;
 }
-body app-overview .actual .savedmonth {
+body app-overview-layout .actual .savedmonth {
   margin-top: 8px;
 }
 body .historicalBudget {
@@ -1144,64 +1145,64 @@ body .historicalBudget a {
   margin-top: 22px;
 }
 @media (max-width: 760px) {
-  body app-overview .planrow > .planleft {
+  body app-overview-layout .planrow > .planleft {
     min-height: 13.5rem;
   }
-  body app-overview .planrow > .actual {
+  body app-overview-layout .planrow > .actual {
     min-height: 16rem;
   }
-  body app-overview .planrow > .planleft a {
+  body app-overview-layout .planrow > .planleft a {
     width: 100%;
   }
-  body app-overview .planleft .monthMessage strong {
+  body app-overview-layout .planleft .monthMessage strong {
     font-size: 2rem;
   }
 }
 @media (max-width: 370px) {
-  body app-overview .planrow .actual > .axis {
+  body app-overview-layout .planrow .actual > .axis {
     min-height: 5rem;
     align-content: start;
     gap: 0 8px;
   }
-  body app-overview .planrow > .actual {
+  body app-overview-layout .planrow > .actual {
     min-height: 21.5rem;
   }
 }
 
-body app-overview .planrow > section,
+body app-overview-layout .planrow > section,
 body .historicalBudget {
   box-sizing: border-box;
 }
-body app-overview .coverageSlot {
+body app-overview-layout .coverageSlot {
   min-height: 2.55rem;
 }
-body app-overview .planrow > .planleft,
-body app-overview .planrow > .actual {
+body app-overview-layout .planrow > .planleft,
+body app-overview-layout .planrow > .actual {
   min-height: 19rem;
 }
-body app-overview .actual .savedmonth {
+body app-overview-layout .actual .savedmonth {
   box-sizing: border-box;
 }
 @media (min-width: 897px) and (max-width: 1140px) {
-  body app-overview .planrow > .actual {
+  body app-overview-layout .planrow > .actual {
     min-height: 21rem;
   }
-  body app-overview .planrow > .actual > .axis:first-child {
+  body app-overview-layout .planrow > .actual > .axis:first-child {
     min-height: 4.55rem;
     align-content: start;
     gap: 0 8px;
   }
 }
 @media (max-width: 760px) {
-  body app-overview .planrow > .planleft {
+  body app-overview-layout .planrow > .planleft {
     min-height: 14.25rem;
   }
-  body app-overview .planrow > .actual {
+  body app-overview-layout .planrow > .actual {
     min-height: 17rem;
   }
 }
 @media (max-width: 370px) {
-  body app-overview .planrow > .actual {
+  body app-overview-layout .planrow > .actual {
     min-height: 21.5rem;
   }
 }

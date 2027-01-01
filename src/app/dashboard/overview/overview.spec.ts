@@ -454,11 +454,14 @@ describe('Overview', () => {
         'Loading your overview',
       ),
     );
-    expect(page.querySelector('.answers')).toBeTruthy();
-    expect(page.querySelector('.welcome, app-unavailable')).toBeNull();
+    const headings = () => Array.from(page.querySelectorAll('.answers h2'), (h) => h.textContent);
+    const pendingHeadings = headings();
+    expect(pendingHeadings).toEqual(['Net worth', 'Savings', 'Monthly budget']);
+    expect(page.querySelector('.welcome, .pair a, app-unavailable')).toBeNull();
     finish(null);
     await harness.fixture.whenStable();
     expect(page.querySelector('.welcome')).toBeTruthy();
+    expect(headings()).toEqual(pendingHeadings);
   });
 
   it('keeps known savings and marks pending pay and targets separately from a failed read', async () => {

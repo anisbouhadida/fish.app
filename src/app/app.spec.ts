@@ -61,7 +61,9 @@ describe('App shell', () => {
     expect(
       fixture.nativeElement.querySelector('.entry-shell app-read-reservation .answers'),
     ).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('[role=status]')?.textContent).toContain('Loading');
+    expect(fixture.nativeElement.querySelector('[role=status] h1')?.textContent).toContain(
+      'Loading your overview',
+    );
   });
 
   it('uses the navigation placeholders for a direct URL through the first read', async () => {
@@ -70,12 +72,23 @@ describe('App shell', () => {
     const root: HTMLElement = fixture.nativeElement;
     firstRead.set({ phase: 'loading', subject: 'your overview' });
     await fixture.whenStable();
-    expect(root.querySelector('.entry-shell .answers')).toBeTruthy();
+    const expectOverviewLayout = () => {
+      const preview = root.querySelector('app-read-reservation')!;
+      expect(Array.from(preview.querySelectorAll('h2'), (h) => h.textContent)).toEqual([
+        'Net worth',
+        'Savings',
+        'Monthly budget',
+      ]);
+      expect(preview.querySelector('.monthly app-month-picker')).toBeTruthy();
+      expect(preview.querySelectorAll('.planrow > section')).toHaveLength(3);
+      expect(preview.querySelector('input[type=month], .outcomes')).toBeNull();
+    };
+    expectOverviewLayout();
     await router.navigateByUrl('/');
     await fixture.whenStable();
     expect(root.querySelector('.entry-shell')).toBeNull();
     expect(root.querySelectorAll('.waterline')).toHaveLength(1);
-    expect(root.querySelector('main app-read-reservation .answers')).toBeTruthy();
+    expectOverviewLayout();
     expect(root.querySelector('[role=status]')?.textContent).toContain('Loading your overview');
     firstRead.set(null);
     await fixture.whenStable();

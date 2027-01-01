@@ -145,13 +145,13 @@ app-net-worth-details .chart-placeholder.full {
   }
 
   // Once the structure is visible only the new values need an entrance.
+  app-read-reservation app-overview-layout :is(.pair, .monthly),
   .resolved
     :is(
       .plan-editor,
       app-actuals,
-      .answers,
-      .reporting,
-      .outcomes,
+      app-overview-layout .pair,
+      app-overview-layout .monthly,
       .trend,
       app-breakdown,
       app-net-worth-indicators,
@@ -172,7 +172,7 @@ app-net-worth-details .chart-placeholder.full {
       app-actuals .scroll tbody,
       app-actuals button,
       .current,
-      .reporting dd,
+      app-overview-layout .reporting b,
       .read-result,
       .chart,
       .split dl,

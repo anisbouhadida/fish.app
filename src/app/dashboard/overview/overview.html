@@ -19,340 +19,320 @@
   </app-data-heading>
   @if (!pageRead()) {
     @let welcome = emptyOverview();
-    <div [class.welcome]="welcome" class="answers">
-      <div class="pair page-summary">
-        <section>
-          <div class="axis links">
-            <h2>Net worth</h2>
-            @if (!welcome) {
-              <a routerLink="/review" [queryParams]="{ currency: unit }">View breakdown</a>
-            }
+    <app-overview-layout
+      #layout
+      [month]="selected()"
+      [linkCurrency]="welcome ? undefined : unit"
+      [class.welcome]="welcome"
+      [budgetPending]="budget.isLoading()"
+    >
+      <ng-container netWorth>
+        @if (worth.history.isLoading()) {
+          <div class="read-status">
+            <p><app-pending-amount /></p>
+            <p class="headline"><app-pending-amount /></p>
+            <p>
+              <app-pending-amount /><span role="status" class="sr-status">Loading net worth…</span>
+            </p>
           </div>
-          @if (worth.history.isLoading()) {
-            <div class="read-status">
-              <p><app-pending-amount /></p>
-              <p class="headline"><app-pending-amount /></p>
-              <p>
-                <app-pending-amount /><span role="status" class="sr-status"
-                  >Loading net worth…</span
-                >
-              </p>
-            </div>
-          } @else if (!worth.history.hasValue()) {
-            <div>
-              <p class="answer-label">Current net worth</p>
-              <strong class="headline"><app-unavailable /></strong>
-              <p class="change">Change <app-unavailable /></p>
-            </div>
-          } @else if (position?.totals; as totals) {
-            <div class="major">
-              <span>{{ unit }}</span> {{ money(totals.net, null) }}
-            </div>
-            @if (worth.lastUpdate() !== null) {
-              <p>
-                <strong>{{ money(worth.lastUpdate()!, unit, true) }}</strong> since last update
-              </p>
-            } @else if (!position!.snapshot.lastSave && position!.change; as change) {
-              <p>
-                <strong>{{ money(change.net, unit, true) }}</strong> since
-                {{ change.from | date: 'd MMM y' }}
-              </p>
-            } @else if (worth.currentDiffers()) {
-              <p>Current balances include changes since the saved positions.</p>
-            } @else {
-              <p>No earlier comparison</p>
-            }
-            @if (curve(); as path) {
-              <svg class="mini" viewBox="0 0 480 72" preserveAspectRatio="none" aria-hidden="true">
-                <defs>
-                  <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="#5652b5" stop-opacity=".24" />
-                    <stop offset="1" stop-color="#5652b5" stop-opacity=".01" />
-                  </linearGradient>
-                </defs>
-                <path [attr.d]="path + ' L480 72 L0 72 Z'" fill="url(#fade)" />
-                <path
-                  [attr.d]="path"
-                  stroke="#191921"
-                  stroke-width="2.3"
-                  vector-effect="non-scaling-stroke"
-                  fill="none"
-                />
-              </svg>
-              @let start = worth.chartPoints().at(0)?.snapshot?.date;
-              @let end = worth.chartPoints().at(-1)?.snapshot?.date;
-              @let format = start?.slice(0, 7) === end?.slice(0, 7) ? 'd MMM y' : 'MMM y';
-              <div class="axis dates">
-                <span>{{ start | date: format }}</span>
-                <span>{{ end | date: format }}</span>
-              </div>
-            }
-          } @else {
-            @if (welcome) {
-              <p>Add one account or debt to see your first total. You can add the rest later.</p>
-            } @else {
-              <p>No balances in {{ unit }}</p>
-            }
-            <div class="links empty-action">
-              <a
-                matButton="filled"
-                routerLink="/review"
-                [queryParams]="{ view: welcome ? null : 'balances', currency: unit }"
-                >Add a balance</a
-              >
-            </div>
-          }
-        </section>
-        <section>
-          <div class="axis">
-            <h2 #savingsHeading tabindex="-1">Savings</h2>
-            @if (!welcome) {
-              <a routerLink="/savings" [queryParams]="{ currency: unit }">View savings</a>
-            }
+        } @else if (!worth.history.hasValue()) {
+          <div>
+            <p class="answer-label">Current net worth</p>
+            <strong class="headline"><app-unavailable /></strong>
+            <p class="change">Change <app-unavailable /></p>
           </div>
-          @if (activityState() === 'loading') {
-            <div class="major"><app-pending-amount /></div>
-          } @else if (!saved) {
-            <div class="major"><app-unavailable /></div>
-          } @else if (!saved.rows.length && !saved.sources.length) {
-            <p>No savings recorded yet.</p>
-            <div class="empty-action">
-              <button
-                matButton="filled"
-                type="button"
-                aria-haspopup="dialog"
-                (click)="recordActivity()"
-              >
-                Record activity
-              </button>
-            </div>
+        } @else if (position?.totals; as totals) {
+          <div class="major">
+            <span>{{ unit }}</span> {{ money(totals.net, null) }}
+          </div>
+          @if (worth.lastUpdate() !== null) {
+            <p>
+              <strong>{{ money(worth.lastUpdate()!, unit, true) }}</strong> since last update
+            </p>
+          } @else if (!position!.snapshot.lastSave && position!.change; as change) {
+            <p>
+              <strong>{{ money(change.net, unit, true) }}</strong> since
+              {{ change.from | date: 'd MMM y' }}
+            </p>
+          } @else if (worth.currentDiffers()) {
+            <p>Current balances include changes since the saved positions.</p>
           } @else {
-            <div class="major">
-              <span>{{ unit }}</span> {{ saved.net === null ? '—' : money(saved.net, null) }}
+            <p>No earlier comparison</p>
+          }
+          @if (curve(); as path) {
+            <svg class="mini" viewBox="0 0 480 72" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#5652b5" stop-opacity=".24" />
+                  <stop offset="1" stop-color="#5652b5" stop-opacity=".01" />
+                </linearGradient>
+              </defs>
+              <path [attr.d]="path + ' L480 72 L0 72 Z'" fill="url(#fade)" />
+              <path
+                [attr.d]="path"
+                stroke="#191921"
+                stroke-width="2.3"
+                vector-effect="non-scaling-stroke"
+                fill="none"
+              />
+            </svg>
+            @let start = worth.chartPoints().at(0)?.snapshot?.date;
+            @let end = worth.chartPoints().at(-1)?.snapshot?.date;
+            @let format = start?.slice(0, 7) === end?.slice(0, 7) ? 'd MMM y' : 'MMM y';
+            <div class="axis dates">
+              <span>{{ start | date: format }}</span>
+              <span>{{ end | date: format }}</span>
             </div>
-            <p><strong>All-time net savings</strong> · Contributions minus withdrawals</p>
-            @if (saved.sources.length) {
-              <div class="places">
-                <h3>
-                  @if (saved.sources.length > 2) {
-                    Top 2 of {{ saved.sources.length }} destinations
-                  } @else {
-                    By destination
-                  }
-                </h3>
-                @for (source of saved.sources.slice(0, 2); track source.id) {
-                  <div>
-                    <span>{{ source.label }}</span>
-                    <div class="well" aria-hidden="true">
-                      <i [style.width.%]="source.width"></i>
-                    </div>
-                    <b>{{ money(source.net, null) }}</b>
-                  </div>
-                }
-              </div>
-            }
           }
-        </section>
-      </div>
-      @if (recording()) {
-        <app-savings-entry-dialog
-          [unit]="unit"
-          [month]="selected() + '-01'"
-          [plan]="budget.hasValue() ? (budget.value()?.plan ?? null) : undefined"
-          (cancelled)="recording.set(false)"
-          (entrySaved)="activitySaved(savingsHeading)"
-          (refresh)="refreshBalances()"
-        />
-      }
-      <section class="thisMonth monthly page-detail">
-        <div class="axis budgettitle">
-          <h2>Monthly budget</h2>
-          <app-month-picker [selected]="selected()" label="Budget month" />
-        </div>
-        @let b = budget.hasValue() ? budget.value() : null;
-        @let pay = b?.pay;
-        @let code = b?.plan?.currency ?? unit;
-        @let comp = b?.comparison;
-        @let target = b ? plannedSavings(b.plan, code) : null;
-        @let contributed = monthlyContributions();
-        @let monthLabel = selected() + '-01' | date: 'MMMM y';
-        <div role="status" class="sr-status">
-          @if (!budget.isLoading() && !budget.error()) {
-            @if (b) {
-              Budget for {{ monthLabel }}
-            } @else {
-              No budget for {{ monthLabel }}
-            }
+        } @else {
+          @if (welcome) {
+            <p>Add one account or debt to see your first total. You can add the rest later.</p>
+          } @else {
+            <p>No balances in {{ unit }}</p>
           }
-        </div>
-        <div class="planrow" [attr.aria-busy]="budget.isLoading()">
-          <section class="planleft budget-summary">
-            @if (b && pay) {
+          <div class="links empty-action">
+            <a
+              matButton="filled"
+              routerLink="/review"
+              [queryParams]="{ view: welcome ? null : 'balances', currency: unit }"
+              >Add a balance</a
+            >
+          </div>
+        }
+      </ng-container>
+      <ng-container savings>
+        @if (activityState() === 'loading') {
+          <div class="major"><app-pending-amount /></div>
+        } @else if (!saved) {
+          <div class="major"><app-unavailable /></div>
+        } @else if (!saved.rows.length && !saved.sources.length) {
+          <p>No savings recorded yet.</p>
+          <div class="empty-action">
+            <button
+              matButton="filled"
+              type="button"
+              aria-haspopup="dialog"
+              (click)="recordActivity()"
+            >
+              Record activity
+            </button>
+          </div>
+        } @else {
+          <div class="major">
+            <span>{{ unit }}</span> {{ saved.net === null ? '—' : money(saved.net, null) }}
+          </div>
+          <p><strong>All-time net savings</strong> · Contributions minus withdrawals</p>
+          @if (saved.sources.length) {
+            <div class="places">
               <h3>
-                {{
-                  pay.remaining === null
-                    ? 'Pay not entered'
-                    : pay.remaining < 0
-                      ? 'Overallocated'
-                      : pay.remaining === zero
-                        ? 'Fully allocated'
-                        : 'Left to allocate'
-                }}
+                @if (saved.sources.length > 2) {
+                  Top 2 of {{ saved.sources.length }} destinations
+                } @else {
+                  By destination
+                }
               </h3>
-              <div class="major">
-                <span>{{ code }}</span>
-                {{
-                  pay.remaining === null
-                    ? '—'
-                    : money(pay.remaining < 0 ? -pay.remaining : pay.remaining, null)
-                }}
-              </div>
-              @if (pay.available && pay.available > 0) {
-                <progress
-                  aria-label="Allocated pay"
-                  [value]="pay.planned"
-                  [max]="pay.available"
-                ></progress>
+              @for (source of saved.sources.slice(0, 2); track source.id) {
+                <div>
+                  <span>{{ source.label }}</span>
+                  <div class="well" aria-hidden="true">
+                    <i [style.width.%]="source.width"></i>
+                  </div>
+                  <b>{{ money(source.net, null) }}</b>
+                </div>
               }
-              <p>{{ money(pay.planned, code) }} allocated</p>
-              <a
-                matButton="filled"
-                routerLink="/budget"
-                [queryParams]="{ month: selected() }"
-                info="edit-budget"
-                >Edit plan</a
-              >
-            } @else if (budget.isLoading()) {
-              <h3>Loading {{ selected() + '-01' | date: 'MMMM' }}…</h3>
+            </div>
+          }
+        }
+      </ng-container>
+      @let b = budget.hasValue() ? budget.value() : null;
+      @let pay = b?.pay;
+      @let code = b?.plan?.currency ?? unit;
+      @let comp = b?.comparison;
+      @let target = b ? plannedSavings(b.plan, code) : null;
+      @let contributed = monthlyContributions();
+      @let monthLabel = selected() + '-01' | date: 'MMMM y';
+      <div role="status" class="sr-status">
+        @if (!budget.isLoading() && !budget.error()) {
+          @if (b) {
+            Budget for {{ monthLabel }}
+          } @else {
+            No budget for {{ monthLabel }}
+          }
+        }
+      </div>
+      <ng-container summary>
+        @if (b && pay) {
+          <h3>
+            {{
+              pay.remaining === null
+                ? 'Pay not entered'
+                : pay.remaining < 0
+                  ? 'Overallocated'
+                  : pay.remaining === zero
+                    ? 'Fully allocated'
+                    : 'Left to allocate'
+            }}
+          </h3>
+          <div class="major">
+            <span>{{ code }}</span>
+            {{
+              pay.remaining === null
+                ? '—'
+                : money(pay.remaining < 0 ? -pay.remaining : pay.remaining, null)
+            }}
+          </div>
+          @if (pay.available && pay.available > 0) {
+            <progress
+              aria-label="Allocated pay"
+              [value]="pay.planned"
+              [max]="pay.available"
+            ></progress>
+          }
+          <p>{{ money(pay.planned, code) }} allocated</p>
+          <a
+            matButton="filled"
+            routerLink="/budget"
+            [queryParams]="{ month: selected() }"
+            info="edit-budget"
+            >Edit plan</a
+          >
+        } @else if (budget.isLoading()) {
+          <h3>Loading {{ selected() + '-01' | date: 'MMMM' }}…</h3>
+          <app-pending-amount />
+        } @else if (budget.error()) {
+          <h3>Budget unavailable</h3>
+          <a matButton routerLink="/budget" [queryParams]="{ month: selected() }">Open plan</a>
+        } @else {
+          <h3 class="monthMessage">
+            No budget for <strong>{{ monthLabel }}</strong>
+          </h3>
+          @if (canStart()) {
+            <a matButton="filled" routerLink="/budget" [queryParams]="{ month: selected() }">{{
+              welcome ? 'Plan ' + (selected() + '-01' | date: 'MMMM') : 'Start plan'
+            }}</a>
+          }
+        }
+      </ng-container>
+      <ng-container allocations>
+        <div class="axis">
+          <span>{{
+            b && b.plan.received_pay === null ? 'Expected pay' : b ? 'Received pay' : 'Pay'
+          }}</span><b>
+            @if (planState() === 'loading') {
               <app-pending-amount />
-            } @else if (budget.error()) {
-              <h3>Budget unavailable</h3>
-              <a matButton routerLink="/budget" [queryParams]="{ month: selected() }">Open plan</a>
+            } @else if (planState()) {
+              <app-unavailable />
             } @else {
-              <h3 class="monthMessage">
-                No budget for <strong>{{ monthLabel }}</strong>
-              </h3>
-              @if (canStart()) {
-                <a matButton="filled" routerLink="/budget" [queryParams]="{ month: selected() }">{{
-                  welcome ? 'Plan ' + (selected() + '-01' | date: 'MMMM') : 'Start plan'
-                }}</a>
-              }
+              {{ pay?.pay == null ? '—' : money(pay!.pay!, code) }}
             }
-          </section>
-          <section class="receipts reporting">
-            <time class="sr-status" [attr.datetime]="selected()">{{ monthLabel }}</time>
-            <h3>Pay and allocations</h3>
-            <div class="axis">
-              <span>{{
-                b && b.plan.received_pay === null ? 'Expected pay' : b ? 'Received pay' : 'Pay'
-              }}</span><b>
-                @if (planState() === 'loading') {
-                  <app-pending-amount />
-                } @else if (planState()) {
-                  <app-unavailable />
-                } @else {
-                  {{ pay?.pay == null ? '—' : money(pay!.pay!, code) }}
-                }
-              </b>
-            </div>
-            <div class="axis">
-              <span>Tax reserve</span
-              ><b>
-                @if (planState() === 'loading') {
-                  <app-pending-amount />
-                } @else if (planState()) {
-                  <app-unavailable />
-                } @else {
-                  {{ pay ? money(pay.reserve, code) : '—' }}
-                }
-              </b>
-            </div>
-            <div class="axis">
-              <span>Available</span
-              ><b>
-                @if (planState() === 'loading') {
-                  <app-pending-amount />
-                } @else if (planState()) {
-                  <app-unavailable />
-                } @else {
-                  {{ pay?.available == null ? '—' : money(pay!.available!, code) }}
-                }
-              </b>
-            </div>
-            <div class="axis">
-              <span>Planned savings</span
-              ><b>
-                @if (planState() === 'loading') {
-                  <app-pending-amount />
-                } @else if (planState()) {
-                  <app-unavailable />
-                } @else {
-                  {{ target === null ? '—' : money(target, code) }}
-                }
-              </b>
-            </div>
-          </section>
-          <section class="actual">
-            <div class="axis">
-              <h3>Recorded spending</h3>
-              @if (b) {
-                <a routerLink="/budget" [queryParams]="{ view: 'actuals', month: selected() }"
-                  >Edit actuals</a
-                >
-              }
-            </div>
-            <strong class="sum">
-              @if (planState() === 'loading') {
-                <app-pending-amount />
-              } @else if (planState()) {
-                <app-unavailable />
-              } @else {
-                {{ !comp ? '—' : comp.actual === null ? 'Not reported' : money(comp.actual, code) }}
-              }
-            </strong>
-            <div class="coverageSlot">
-              @if (comp) {
-                <p class="coverage">
-                  {{ comp.coverage }}
-                </p>
-                @if (comp.status === 'Complete' && b?.spendingBudget && comp.actual !== null) {
-                  <progress
-                    [value]="comp.actual"
-                    [max]="b!.spendingBudget"
-                    aria-label="Reported spending"
-                    [attr.aria-valuetext]="progressText(comp.actual, b!.spendingBudget!)"
-                  ></progress>
-                }
-              }
-            </div>
-            <div class="axis savedmonth">
-              <h3>Contributed in {{ selected() + '-01' | date: 'MMMM' }}</h3>
-              @if (b || contributed != null) {
-                <a routerLink="/savings" [queryParams]="{ month: selected(), currency: code }"
-                  >Activity</a
-                >
-              }
-            </div>
-            <strong class="sum">
-              @if (activityState() === 'loading') {
-                <app-pending-amount />
-              } @else if (activityState()) {
-                <app-unavailable />
-              } @else {
-                {{ contributed == null ? (b ? 'Not reported' : '—') : money(contributed, code) }}
-              }
-            </strong>
-            @if (target && target > 0 && contributed != null && contributed >= 0) {
+          </b>
+        </div>
+        <div class="axis">
+          <span>Tax reserve</span
+          ><b>
+            @if (planState() === 'loading') {
+              <app-pending-amount />
+            } @else if (planState()) {
+              <app-unavailable />
+            } @else {
+              {{ pay ? money(pay.reserve, code) : '—' }}
+            }
+          </b>
+        </div>
+        <div class="axis">
+          <span>Available</span
+          ><b>
+            @if (planState() === 'loading') {
+              <app-pending-amount />
+            } @else if (planState()) {
+              <app-unavailable />
+            } @else {
+              {{ pay?.available == null ? '—' : money(pay!.available!, code) }}
+            }
+          </b>
+        </div>
+        <div class="axis">
+          <span>Planned savings</span
+          ><b>
+            @if (planState() === 'loading') {
+              <app-pending-amount />
+            } @else if (planState()) {
+              <app-unavailable />
+            } @else {
+              {{ target === null ? '—' : money(target, code) }}
+            }
+          </b>
+        </div>
+      </ng-container>
+      <ng-container actuals>
+        <div class="axis">
+          <h3>Recorded spending</h3>
+          @if (b) {
+            <a routerLink="/budget" [queryParams]="{ view: 'actuals', month: selected() }"
+              >Edit actuals</a
+            >
+          }
+        </div>
+        <strong class="sum">
+          @if (planState() === 'loading') {
+            <app-pending-amount />
+          } @else if (planState()) {
+            <app-unavailable />
+          } @else {
+            {{ !comp ? '—' : comp.actual === null ? 'Not reported' : money(comp.actual, code) }}
+          }
+        </strong>
+        <div class="coverageSlot">
+          @if (comp) {
+            <p class="coverage">
+              {{ comp.coverage }}
+            </p>
+            @if (comp.status === 'Complete' && b?.spendingBudget && comp.actual !== null) {
               <progress
-                [value]="contributed"
-                [max]="target"
-                aria-label="Monthly savings progress"
-                [attr.aria-valuetext]="progressText(contributed, target)"
+                [value]="comp.actual"
+                [max]="b!.spendingBudget"
+                aria-label="Reported spending"
+                [attr.aria-valuetext]="progressText(comp.actual, b!.spendingBudget!)"
               ></progress>
             }
-          </section>
+          }
         </div>
-      </section>
-    </div>
+        <div class="axis savedmonth">
+          <h3>Contributed in {{ selected() + '-01' | date: 'MMMM' }}</h3>
+          @if (b || contributed != null) {
+            <a routerLink="/savings" [queryParams]="{ month: selected(), currency: code }"
+              >Activity</a
+            >
+          }
+        </div>
+        <strong class="sum">
+          @if (activityState() === 'loading') {
+            <app-pending-amount />
+          } @else if (activityState()) {
+            <app-unavailable />
+          } @else {
+            {{ contributed == null ? (b ? 'Not reported' : '—') : money(contributed, code) }}
+          }
+        </strong>
+        @if (target && target > 0 && contributed != null && contributed >= 0) {
+          <progress
+            [value]="contributed"
+            [max]="target"
+            aria-label="Monthly savings progress"
+            [attr.aria-valuetext]="progressText(contributed, target)"
+          ></progress>
+        }
+      </ng-container>
+    </app-overview-layout>
+    @if (recording()) {
+      <app-savings-entry-dialog
+        [unit]="unit"
+        [month]="selected() + '-01'"
+        [plan]="budget.hasValue() ? (budget.value()?.plan ?? null) : undefined"
+        (cancelled)="recording.set(false)"
+        (entrySaved)="activitySaved(layout)"
+        (refresh)="refreshBalances()"
+      />
+    }
   }
 }

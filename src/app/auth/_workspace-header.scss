@@ -82,7 +82,8 @@
       column-gap: var(--space-2);
     }
     app-brand {
-      min-height: var(--control-height);
+      // Match the mobile account trigger before the signed-in header mounts.
+      min-height: 3rem;
     }
     nav {
       order: 1;
