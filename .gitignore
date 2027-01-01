@@ -57,6 +57,11 @@ supabase/.branches/
 # Generated Angular public configuration
 /src/environments/environment.generated.ts
 
-# Local Impeccable preview sessions
+# Local browser checks and design reviews
+/output/fish-audit/
+/output/fish-polish/
+/output/fish-verified/
+/output/playwright/
+.impeccable/critique/
 .impeccable/questions/
 .impeccable/mocks/decision/
