@@ -146,9 +146,11 @@
         [queryParams]="{ view: 'balances', currency: unit }"
         >Manage balances</a
       >
-      <a matButton routerLink="/review" [queryParams]="{ view: 'history', currency: unit }"
-        >View history</a
-      >
+      @if (points.length || worth.previousReceipts().length) {
+        <a matButton routerLink="/review" [queryParams]="{ view: 'history', currency: unit }"
+          >View history</a
+        >
+      }
     </nav>
   </section>
   @if (!summary || summary.indicators) {

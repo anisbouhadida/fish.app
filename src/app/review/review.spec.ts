@@ -106,18 +106,12 @@ describe('Review route', () => {
     retry.click();
     await harness.fixture.whenStable();
     expect(document.activeElement).toBe(page.querySelector('h1'));
-    expect(page.querySelectorAll('.first-worth app-silk-state[data-state=empty]')).toHaveLength(2);
+    expect(
+      page.querySelector('.first-worth app-silk-state[data-state=empty]')?.textContent,
+    ).toContain('Choose an asset or debt below. Save its value to see your net worth.');
     expect(page.querySelector('.subtotal, .indicator, .chart, app-silk-state img')).toBeNull();
-    expect(page.querySelector('#asset .add')?.textContent).toContain('Add an asset');
-    expect(page.querySelector('#debt .add')?.textContent).toContain('Add a debt');
-    const toggle = page.querySelector<HTMLButtonElement>('[aria-controls=empty-history]')!;
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    toggle.click();
-    await harness.fixture.whenStable();
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(page.querySelector('#empty-history:not([hidden])')?.textContent).toContain(
-      'Your first balance',
-    );
+    expect(page.querySelectorAll('.first-worth button')).toHaveLength(9);
+    expect(page.textContent).not.toContain('View history');
     expect(page.textContent).not.toContain('0.00');
     await harness.navigateByUrl('/review?view=history&currency=EUR');
     await harness.fixture.whenStable();
@@ -128,7 +122,44 @@ describe('Review route', () => {
     expect(page.querySelector('.history app-silk-state')?.getAttribute('data-state')).toBe('empty');
   });
 
-  it('opens either editor inline and replaces the first-use choices with the saved position', async () => {
+  it('opens each first balance in the selected currency and returns focus to the original choice', async () => {
+    session.set({ user: { id: 'a' } });
+    const harness = await RouterTestingHarness.create('/review?currency=DZD');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    for (const [category, label] of [
+      ['bank', 'Bank account'],
+      ['cash', 'Cash'],
+      ['investment', 'Investment'],
+      ['gold', 'Gold'],
+      ['property', 'Property'],
+      ['other', 'Other asset'],
+      ['credit', 'Credit card balance'],
+      ['long_term_debt', 'Loan or mortgage'],
+      ['current_debt', 'Other short-term debt'],
+    ]) {
+      const selector = '#pick-' + category;
+      const choice = page.querySelector<HTMLButtonElement>(selector)!;
+      expect(choice.textContent).toContain(label);
+      choice.click();
+      await harness.fixture.whenStable();
+      expect(page.querySelector('app-first-balance-choices')).toBeNull();
+      const editor = page.querySelector('app-new-holding')!;
+      expect(document.activeElement).toBe(editor.querySelector('input[name=name]'));
+      expect(editor.querySelector<HTMLSelectElement>('[name=currency]')?.value).toBe('DZD');
+      const type = editor.querySelector<HTMLSelectElement>('[name=category]')!;
+      expect(type.value).toBe(category);
+      type.selectedIndex = (type.selectedIndex + 1) % type.options.length;
+      type.dispatchEvent(new Event('change'));
+      await harness.fixture.whenStable();
+      editor.querySelector<HTMLButtonElement>('.actions button:first-child')!.click();
+      await harness.fixture.whenStable();
+      expect(document.activeElement).toBe(page.querySelector(selector));
+    }
+    expect(saveHolding).not.toHaveBeenCalled();
+  });
+
+  it('replaces the first-use choices with the saved position and history after a retry', async () => {
     session.set({ user: { id: 'a' } });
     const harness = await RouterTestingHarness.create('/review?currency=EUR');
     await harness.fixture.whenStable();
@@ -137,11 +168,7 @@ describe('Review route', () => {
       page.querySelector<HTMLButtonElement>(selector)!.click();
       await harness.fixture.whenStable();
     };
-    await click('#debt .add');
-    expect(document.activeElement).toBe(page.querySelector('#debt select[name=category]'));
-    await click('#debt .actions button:first-child');
-    expect(document.activeElement).toBe(page.querySelector('#debt .add'));
-    await click('#asset .add');
+    await click('#pick-cash');
     const editor = page.querySelector('app-new-holding')!;
     for (const [name, value] of [
       ['name', 'Wallet'],
@@ -157,30 +184,20 @@ describe('Review route', () => {
     saveHolding
       .mockRejectedValueOnce(new Error('Response lost'))
       .mockResolvedValueOnce({ holding_id: 'wallet' });
-    await click('#asset .actions button:last-child');
+    await click('app-new-holding .actions button:last-child');
     expect(page.querySelector('#new-save-error')?.textContent).toContain('Retry');
     expect(positions).toHaveBeenCalledOnce();
-    positions.mockResolvedValue([
-      {
-        id: 'current-DZD',
-        date: '2026-04-04',
-        current: true,
-        items: [
-          {
-            holding_id: 'wallet',
-            name: 'Wallet',
-            amount: 12500,
-            currency: 'DZD',
-            category: 'cash',
-            due: null,
-          },
-        ],
-      },
-    ]);
-    await click('#asset .actions button:last-child');
+    const saved = {
+      date: '2026-04-04',
+      items: [{ ...wallet, amount: 12500, currency: 'DZD' }],
+    };
+    positions.mockResolvedValue([{ ...saved, id: 'current-DZD', current: true }]);
+    daily.mockResolvedValue([{ ...saved, id: 'daily-DZD', daily: true }]);
+    await click('app-new-holding .actions button:last-child');
     expect(saveHolding.mock.calls[1]).toEqual(saveHolding.mock.calls[0]);
     expect(TestBed.inject(Router).url).toBe('/review?currency=DZD');
     expect(page.querySelector('.first-worth, app-new-holding')).toBeNull();
+    expect(page.querySelector('a[href="/review?view=history&currency=DZD"]')).toBeTruthy();
     expect(page.querySelector('.trend .receipt-amount')?.textContent).toContain('125.00');
     expect(page.querySelector('app-data-heading [role=status]')?.textContent).toContain(
       'Wallet saved.',
@@ -193,18 +210,38 @@ describe('Review route', () => {
 
   it('keeps the dashboard for a recorded zero and for balances in another currency', async () => {
     session.set({ user: { id: 'a' } });
-    positions.mockResolvedValue([
-      { id: 'current-EUR', current: true, date: '2026-01-01', items: [{ ...wallet, amount: 0 }] },
-    ]);
+    const zero = { date: '2026-01-01', items: [{ ...wallet, amount: 0 }] };
+    positions.mockResolvedValue([{ ...zero, id: 'current-EUR', current: true }]);
+    daily.mockResolvedValue([{ ...zero, id: 'daily-EUR', daily: true }]);
     const harness = await RouterTestingHarness.create('/review?currency=EUR');
     await harness.fixture.whenStable();
     const page = harness.routeNativeElement!;
     expect(page.querySelector('.first-worth')).toBeNull();
     expect(page.querySelector('.trend .receipt-amount')?.textContent).toContain('0.00');
+    expect(
+      page.querySelector('a[href="/review?view=history&currency=EUR"]')?.textContent,
+    ).toContain('View history');
     await harness.navigateByUrl('/review?currency=DZD');
     await harness.fixture.whenStable();
     expect(page.querySelector('.first-worth')).toBeNull();
     expect(page.querySelector('.position-state')?.textContent).toContain('DZD');
+    expect(page.textContent).not.toContain('View history');
+  });
+
+  it('keeps a saved receipt accessible only in its currency when it falls outside the chart', async () => {
+    session.set({ user: { id: 'a' } });
+    history.mockResolvedValue([{ id: 'receipt', date: '2026-02-01', items: [wallet] }]);
+    positions.mockResolvedValue([
+      { id: 'current-EUR', current: true, date: '2026-01-01', items: [] },
+    ]);
+    const harness = await RouterTestingHarness.create('/review?currency=EUR');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('.chart')).toBeNull();
+    expect(page.textContent).toContain('View history');
+    await harness.navigateByUrl('/review?currency=DZD');
+    await harness.fixture.whenStable();
+    expect(page.textContent).not.toContain('View history');
   });
 
   it('counts distinct dates per currency and uses the final balance for each date', async () => {
@@ -336,9 +373,11 @@ describe('Review route', () => {
     expect(page.querySelector('.gap, app-unavailable, app-data-heading button')).toBeNull();
     const actions = page.querySelector('.actions');
     expect(actions).toBeTruthy();
+    expect(page.textContent).not.toContain('View history');
     finish([]);
     await harness.fixture.whenStable();
     expect(page.querySelector('.actions')).toBe(actions);
+    expect(page.textContent).not.toContain('View history');
     expect(page.textContent).not.toContain('Loading history…');
   });
 

@@ -191,6 +191,15 @@ section h2 small,
   }
 }
 
+.first-worth {
+  border-top: 1px solid var(--fish-ink);
+  padding-bottom: clamp(1.5rem, 3vw, 2.5rem);
+}
+.first-worth app-new-holding {
+  display: block;
+  padding-top: clamp(1.5rem, 3vw, 2.5rem);
+}
+
 .first-balance {
   margin: 0;
   padding-block: 1.75rem;
@@ -201,15 +210,11 @@ section h2 small,
 .first-balance#debt {
   border-color: var(--fish-divider);
   border-bottom: 1px solid var(--fish-divider);
-  margin-bottom: var(--space-3);
 }
 @media (width > 43rem) {
   .first-balance .add {
     min-width: 10rem;
   }
-}
-.first-worth > button {
-  margin-left: calc(-1 * var(--space-3));
 }
 @media (max-width: 43rem) {
   .first-balance {

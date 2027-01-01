@@ -113,50 +113,14 @@
     @let currentView = view();
     @if (firstWorth()) {
       <div class="first-worth page-summary" (animate.leave)="dismissFirstEditor($event)">
-        @for (debt of [false, true]; track debt) {
-          <section class="first-balance" [id]="debt ? 'debt' : 'asset'">
-            <div class="section-heading">
-              <app-silk-state [heading]="debt ? 'What you owe' : 'What you own'">
-                {{
-                  debt
-                    ? 'A credit card balance, a loan or a mortgage.'
-                    : 'A bank account, cash or an investment.'
-                }}
-              </app-silk-state>
-              @if (draft()?.debt !== debt) {
-                <button
-                  type="button"
-                  class="add"
-                  [matButton]="debt ? 'outlined' : 'filled'"
-                  [disabled]="!!draft()"
-                  (click)="add(debt)"
-                >
-                  {{ debt ? 'Add a debt' : 'Add an asset' }}
-                </button>
-              }
-            </div>
-            @if (draft(); as pending) {
-              @if (pending.debt === debt) {
-                <ng-container
-                  [ngTemplateOutlet]="newEditor"
-                  [ngTemplateOutletContext]="{ $implicit: pending }"
-                />
-              }
-            }
-          </section>
+        @if (draft(); as pending) {
+          <ng-container
+            [ngTemplateOutlet]="newEditor"
+            [ngTemplateOutletContext]="{ $implicit: pending }"
+          />
+        } @else {
+          <app-first-balance-choices (choose)="add($event)" />
         }
-        <button
-          matButton
-          type="button"
-          aria-controls="empty-history"
-          [attr.aria-expanded]="historyOpen()"
-          (click)="historyOpen.set(!historyOpen())"
-        >
-          {{ historyOpen() ? 'Hide history' : 'View history' }}
-        </button>
-        <p id="empty-history" [hidden]="!historyOpen()">
-          Your first balance will appear here when you save it.
-        </p>
       </div>
     } @else if (!reviewId() && currentView !== 'balances') {
       <app-net-worth-details [view]="currentView" />
@@ -283,7 +247,7 @@
                 type="button"
                 [disabled]="!!draft() || saving()"
                 [hidden]="draft()?.debt === section.debt && !draft()?.row?.source"
-                (click)="add(section.debt)"
+                (click)="add(section.debt ? 'long_term_debt' : 'cash')"
               >
                 <span aria-hidden="true">+</span> {{ section.action }}
               </button>

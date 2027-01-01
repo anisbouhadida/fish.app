@@ -23,13 +23,14 @@ import { formatAmount, type Currency } from '../shared/money';
 import { amountDue, netWorth, Valuation } from '../shared/net-worth';
 import { HistoryService } from '../dashboard/history-service';
 import { createHolding, HoldingRow, rebuildHolding, reviewItem, today } from './holding-form';
+import { FirstBalanceChoices } from './first-balance-choices';
 import { NewHolding } from './new-holding';
 import { UpdateHolding } from './update-holding';
 import { HoldingRowComponent } from './holding-row';
 import { BalanceHistory } from './balance-history';
 import { holdingReferences } from '../shared/holding-references';
 import { holdingDescription } from '../shared/holding-details';
-import { debts } from '../shared/holding-category';
+import { debts, type Category } from '../shared/holding-category';
 import { Holding, ReviewItem, ReviewService, ReviewValidationError } from './review-service';
 import { NetWorthData } from '../dashboard/net-worth-data';
 import { NetWorthDetails } from './net-worth-details';
@@ -52,6 +53,7 @@ interface Draft {
   row: HoldingRow;
   debt: boolean;
   id: string;
+  firstCategory?: Category;
   savingsMonth?: string;
   trigger?: 'update' | 'correct' | 'close';
 }
@@ -61,6 +63,7 @@ interface Draft {
     DataHeading,
     PageHeading,
     SilkState,
+    FirstBalanceChoices,
     NetWorthDetails,
     DatePipe,
     NgTemplateOutlet,
@@ -201,7 +204,6 @@ export class Review {
       ? saved.message
       : null;
   });
-  protected readonly historyOpen = signal(false);
   protected readonly firstWorth = computed(
     () => this.worth.breakdownReady() && !this.worth.currencies().length,
   );
@@ -314,7 +316,6 @@ export class Review {
         if (!id && view === 'breakdown' && (changed || !this.initialized)) prepareChart();
         if (changed || currencyChanged) {
           if (changed || currency !== this.firstSave()?.currency) this.firstSave.set(null);
-          this.historyOpen.set(false);
           this.clearDraft();
           this.savedRow.set(null);
           this.status.set('');
@@ -379,7 +380,7 @@ export class Review {
       this.view() === 'balances' &&
       source instanceof SavingsDestinationRequest
     ) {
-      await this.add(false, source);
+      await this.add('cash', source);
     }
   }
 
@@ -456,18 +457,21 @@ export class Review {
     return row;
   }
 
-  protected async add(debt: boolean, destination?: SavingsDestinationRequest) {
+  protected async add(category: Category, destination?: SavingsDestinationRequest) {
     if (this.draft() || this.saving()) return;
-    if (this.firstWorth()) this.reviewDate.set(today());
+    const first = this.firstWorth();
+    if (first) this.reviewDate.set(today());
     else if (this.loading() || (this.reviewDate() !== today() && !(await this.refreshDay())))
       return;
-    const row = createHolding(debt ? 'long_term_debt' : 'cash', this.reviewDate());
+    const row = createHolding(category, this.reviewDate());
     row.form.controls.currency.setValue(this.currency());
     if (destination && destination.monthEnd < this.reviewDate()) {
       row.form.controls.valuationDate.setValue(destination.monthEnd);
     }
-    this.open(row, debt, undefined, destination?.monthEnd.slice(0, 7));
-    this.focusAfterRender('app-new-holding select[name=category]');
+    this.open(row, category in debts, undefined, destination?.monthEnd.slice(0, 7));
+    this.focusAfterRender(
+      first ? 'app-new-holding input[name=name]' : 'app-new-holding select[name=category]',
+    );
   }
 
   protected async edit(item: Holding, closing = false, trigger: Draft['trigger'] = 'update') {
@@ -506,7 +510,8 @@ export class Review {
     this.conflict.set(false);
     this.cancelPending.set(false);
     this.pendingSave.set(null);
-    this.draft.set({ row, debt, id: crypto.randomUUID(), trigger, savingsMonth });
+    const firstCategory = this.firstWorth() ? row.form.controls.category.value : undefined;
+    this.draft.set({ row, debt, id: crypto.randomUUID(), trigger, savingsMonth, firstCategory });
   }
 
   private clearDraft() {
@@ -774,6 +779,10 @@ export class Review {
   }
 
   private restoreFocus(draft: Draft, id = draft.row.source?.holding_id, closed = false) {
+    if (draft.firstCategory) {
+      this.focusAfterRender('#pick-' + draft.firstCategory);
+      return;
+    }
     const fallback = '#' + (draft.debt ? 'debt' : 'asset') + ' .add';
     afterNextRender(
       () => {

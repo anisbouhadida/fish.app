@@ -93,7 +93,7 @@ async function verify(engine, scenario) {
       return;
     }
 
-    const add = page.locator('#asset .add');
+    const add = page.locator('#pick-cash, #asset .add');
     const create = page.locator('app-new-holding');
     const update = page.locator('app-update-holding');
     const field = (editor, name) => editor.locator('[name=' + name + ']');

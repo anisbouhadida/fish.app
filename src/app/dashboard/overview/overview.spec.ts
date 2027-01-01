@@ -605,7 +605,7 @@ describe('Overview', () => {
     page.querySelector<HTMLButtonElement>('app-load-error button')!.click();
     await harness.fixture.whenStable();
     expect(page.querySelector('app-load-error')).toBeNull();
-    expect(page.querySelector('#asset .add')?.textContent).toContain('Add an asset');
+    expect(page.querySelector('#pick-bank')?.textContent).toContain('Bank account');
     expect(budget).toHaveBeenCalledOnce();
     expect(activity).toHaveBeenCalledOnce();
     expect(history).toHaveBeenCalledTimes(3);

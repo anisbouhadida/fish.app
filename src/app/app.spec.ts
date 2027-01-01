@@ -213,6 +213,7 @@ describe('App shell', () => {
     expect(page.querySelector('.app-header .active')?.textContent).toBe('Net worth');
     expect(page.querySelector('.route-preview .currency')).toBeTruthy();
     expect(page.querySelector('.trend .actions a')?.textContent).toContain('Manage balances');
+    expect(page.querySelector('.trend .actions')?.textContent).not.toContain('View history');
     expect(page.querySelectorAll('.waterline')).toHaveLength(1);
     expect(page.querySelector('.chart')).toBeTruthy();
     expect(page.querySelector('.app-header [aria-current=page]')?.textContent).toBe('Overview');
