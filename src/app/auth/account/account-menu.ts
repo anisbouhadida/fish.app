@@ -19,7 +19,7 @@ import { Portrait } from './portrait';
       type="button"
       class="trigger"
       [class.active]="active()"
-      [attr.aria-label]="'Account menu for ' + account.name()"
+      [attr.aria-label]="accountMenuForLabel(account.name())"
       aria-controls="account-links"
       [attr.aria-expanded]="open()"
       (click)="open.set(!open())"
@@ -38,7 +38,7 @@ import { Portrait } from './portrait';
         ariaCurrentWhenActive="page"
         (click)="close()"
       >
-        <app-account-icon name="profile" /> Profile
+        <app-account-icon name="profile" /> <ng-container i18n>Profile</ng-container>
       </a>
       <a
         routerLink="/settings"
@@ -46,7 +46,7 @@ import { Portrait } from './portrait';
         ariaCurrentWhenActive="page"
         (click)="close()"
       >
-        <app-account-icon name="settings" /> Settings
+        <app-account-icon name="settings" /> <ng-container i18n>Settings</ng-container>
       </a>
       <ng-content />
     </div>
@@ -68,5 +68,9 @@ export class AccountMenu {
   protected close() {
     this.open.set(false);
     this.trigger().nativeElement.focus();
+  }
+
+  protected accountMenuForLabel(name: string) {
+    return $localize`Account menu for ${name}:name:`;
   }
 }

@@ -97,7 +97,8 @@ export class SavingsService {
   }
 
   correct(requestId: string, original: SavingsEntry, draft: SavingsDraft | null, preview: boolean) {
-    if (!original.version) throw new SavingsError('Reload the activity before editing this entry.');
+    if (!original.version)
+      throw new SavingsError($localize`Reload the activity before editing this entry.`);
     return this.change(requestId, original.id, original.version, draft, preview);
   }
 
@@ -129,24 +130,26 @@ export class SavingsService {
     });
     switch (error?.message) {
       case 'Invalid savings destination':
-        throw new SavingsError('Choose an account open for the selected month.');
+        throw new SavingsError($localize`Choose an account open for the selected month.`);
       case 'Choose two different accounts':
-        throw new SavingsError('Choose two different accounts.');
+        throw new SavingsError($localize`Choose two different accounts.`);
       case 'Insufficient balance':
-        throw new SavingsError('The account balance is too low for this change.');
+        throw new SavingsError($localize`The account balance is too low for this change.`);
       case 'Invalid savings entry':
-        throw new SavingsError('Check the month, account and amount.');
+        throw new SavingsError($localize`Check the month, account and amount.`);
       case 'Total exceeds the supported amount':
-        throw new SavingsError('This entry exceeds the supported total. Check the amount.');
+        throw new SavingsError(
+          $localize`This entry exceeds the supported total. Check the amount.`,
+        );
       case 'Savings entry changed':
         throw new SavingsError(
-          'This entry has changed. Reload the activity before editing it.',
+          $localize`This entry has changed. Reload the activity before editing it.`,
           true,
         );
       case 'Savings request already used':
       case 'Savings entry already used':
         throw new SavingsError(
-          'The earlier change was saved. Check the recorded activity before making another change.',
+          $localize`The earlier change was saved. Check the recorded activity before making another change.`,
           true,
         );
     }

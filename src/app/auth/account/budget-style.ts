@@ -23,9 +23,20 @@ function fields() {
   styleUrl: './budget-style.scss',
 })
 export class BudgetStyle {
+  protected readonly text = {
+    percent: $localize`percent`,
+    targetsSaved: $localize`Targets saved.`,
+    unsavedChanges: $localize`Unsaved changes`,
+  };
+
   protected readonly account = inject(AccountPreferences);
   protected readonly money = injectMoney();
   protected readonly labels = labels;
+  protected readonly names = {
+    Needs: $localize`Needs`,
+    Wants: $localize`Wants`,
+    Savings: $localize`Savings`,
+  };
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly saved = signal(false);
@@ -59,21 +70,21 @@ export class BudgetStyle {
     const problem =
       invalid >= 0
         ? fixed
-          ? 'Use positive amounts or zero, with up to two decimal places.'
-          : 'Use whole percentages from 0 to 100.'
+          ? $localize`Use positive amounts or zero, with up to two decimal places.`
+          : $localize`Use whole percentages from 0 to 100.`
         : !Number.isSafeInteger(total)
-          ? 'The total is too large.'
+          ? $localize`The total is too large.`
           : missing >= 0
-            ? 'Enter all three targets. Zero is allowed.'
+            ? $localize`Enter all three targets. Zero is allowed.`
             : fixed
               ? total === 0
-                ? 'Enter at least one amount above zero.'
+                ? $localize`Enter at least one amount above zero.`
                 : ''
               : total === 100
                 ? ''
                 : total < 100
-                  ? 100 - total + '% left to assign.'
-                  : total - 100 + '% over 100%.';
+                  ? $localize`${100 - total}:percent:% left to assign.`
+                  : $localize`${total - 100}:percent:% over 100%.`;
     const widths = numbers.map(
       (n) => (Math.max(0, n ?? 0) * 100) / (fixed ? Math.max(1, total) : Math.max(100, total)),
     );
@@ -108,7 +119,8 @@ export class BudgetStyle {
   }
   canLeave() {
     return (
-      !this.busy() && (!this.pending() || window.confirm('Discard your unsaved budget targets?'))
+      !this.busy() &&
+      (!this.pending() || window.confirm($localize`Discard your unsaved budget targets?`))
     );
   }
   constructor() {
@@ -147,7 +159,7 @@ export class BudgetStyle {
       await this.account.save({ fish_budget_style: 'split' });
       this.restore();
     } catch {
-      this.error.set('Couldn’t save. Please try again.');
+      this.error.set($localize`Couldn’t save. Please try again.`);
     } finally {
       this.busy.set(false);
     }
@@ -171,9 +183,13 @@ export class BudgetStyle {
       );
       this.saved.set(true);
     } catch {
-      this.error.set('Couldn’t save. Please try again.');
+      this.error.set($localize`Couldn’t save. Please try again.`);
     } finally {
       this.busy.set(false);
     }
+  }
+
+  protected targetLabel(name: string, unit: string) {
+    return $localize`${name}:name: in ${unit}:unit:`;
   }
 }

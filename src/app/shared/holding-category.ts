@@ -1,15 +1,15 @@
 export const assets = {
-  bank: 'Bank account',
-  cash: 'Cash',
-  investment: 'Investment',
-  gold: 'Gold',
-  property: 'Property',
-  other: 'Other asset',
+  bank: $localize`Bank account`,
+  cash: $localize`Cash`,
+  investment: $localize`Investment`,
+  gold: $localize`Gold`,
+  property: $localize`Property`,
+  other: $localize`Other asset`,
 };
 export const debts = {
-  current_debt: 'Current liability',
-  credit: 'Open credit',
-  long_term_debt: 'Long-term debt',
+  current_debt: $localize`Current liability`,
+  credit: $localize`Open credit`,
+  long_term_debt: $localize`Long-term debt`,
 };
 export const categories = { ...assets, ...debts };
 export type Category = keyof typeof categories;

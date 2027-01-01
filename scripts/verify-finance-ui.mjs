@@ -247,6 +247,25 @@ try {
     await page.goto(origin + '/settings');
     await check('main', 'Monthly budget');
     await audit('settings');
+    const language = page.locator('#language');
+    const numberFormat = await page.locator('#number-format').inputValue();
+    assert.equal(await language.inputValue(), 'en');
+    await language.selectOption('fr');
+    await page.locator('html[lang="fr"] #language').waitFor();
+    assert.equal(await page.title(), 'Paramètres · Fish.app');
+    assert.equal(await page.locator('#number-format').inputValue(), numberFormat);
+    await audit('settings-fr');
+    const { data, error } = await owner.auth.getUser();
+    if (error) throw error;
+    assert.equal(data.user.user_metadata.fish_language, 'fr');
+    // Verify the saved account preference without the current tab's language hint.
+    await page.evaluate(() => sessionStorage.removeItem('fish:language'));
+    await page.reload();
+    await page.locator('html[lang="fr"] #language').waitFor();
+    assert.equal(await language.inputValue(), 'fr');
+    await language.selectOption('en');
+    await page.locator('html[lang="en"] #language').waitFor();
+    assert.equal(await page.title(), 'Settings · Fish.app');
   } catch (e) {
     console.log((await page.locator('main').innerText()).slice(-530));
     throw e;

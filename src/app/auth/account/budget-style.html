@@ -1,7 +1,7 @@
 <div class="setting">
   <div>
-    <h3 id="methodLabel">Budgeting style</h3>
-    <p id="methodHint">Applies when you create or edit a plan.</p>
+    <h3 i18n id="methodLabel">Budgeting style</h3>
+    <p i18n id="methodHint">Applies when you create or edit a plan.</p>
   </div>
   <div role="group" class="styleSwitch" aria-labelledby="methodLabel" aria-describedby="methodHint">
     <button
@@ -13,6 +13,7 @@
       50/30/20
     </button>
     <button
+      i18n
       type="button"
       [disabled]="busy()"
       [attr.aria-pressed]="style() !== 'split'"
@@ -28,17 +29,21 @@
       <i style="width: 50%"></i><i style="width: 30%"></i><i style="width: 20%"></i>
     </div>
     <div class="prefLegend">
-      <span><i data-mark="needs"></i>50% needs</span>
-      <span><i data-mark="wants"></i>30% wants</span>
-      <span><i data-mark="savings"></i>20% savings &amp; extra debt</span>
+      <span><i data-mark="needs"></i><ng-container i18n>50% needs</ng-container></span>
+      <span><i data-mark="wants"></i><ng-container i18n>30% wants</ng-container></span>
+      <span
+        ><i data-mark="savings"></i
+        ><ng-container i18n>20% savings &amp; extra debt</ng-container></span
+      >
     </div>
-    <p>Targets use your available pay after the tax reserve.</p>
+    <p i18n>Targets use your available pay after the tax reserve.</p>
   </div>
 } @else {
   @let t = totals();
   <form [formGroup]="current()" class="customForm" novalidate (ngSubmit)="apply()">
-    <div class="unitRow" role="group" aria-label="Target units">
+    <div class="unitRow" role="group" i18n-aria-label aria-label="Target units">
       <button
+        i18n
         type="button"
         [disabled]="busy()"
         [attr.aria-pressed]="!isAmount()"
@@ -47,6 +52,7 @@
         Percentages
       </button>
       <button
+        i18n
         type="button"
         [disabled]="busy()"
         [attr.aria-pressed]="isAmount()"
@@ -56,24 +62,27 @@
       </button>
     </div>
     <p id="basis">
-      {{
-        isAmount()
-          ? 'Fixed monthly amounts in ' +
-            account.main() +
-            '. They stay the same when your pay changes.'
-          : 'Use 100% of your pay after the tax reserve.'
-      }}
-      Savings includes extra debt payments.
+      @if (isAmount()) {
+        <ng-container i18n
+          >Fixed monthly amounts in {{ account.main() }}. They stay the same when your pay
+          changes.</ng-container
+        >
+      } @else {
+        <ng-container i18n>Use 100% of your pay after the tax reserve.</ng-container>
+      }
+      &ngsp;<ng-container i18n>Savings includes extra debt payments.</ng-container>
     </p>
     <div class="targetsGrid">
       @for (label of labels; track label; let i = $index) {
         <label>
-          <span><i [attr.data-mark]="['needs', 'wants', 'savings'][i]"></i>{{ label }}</span>
+          <span><i [attr.data-mark]="['needs', 'wants', 'savings'][i]"></i>{{ names[label] }}</span>
           <span class="targetField">
             <input
               [formControlName]="label"
               [attr.inputmode]="isAmount() ? 'decimal' : 'numeric'"
-              [attr.aria-label]="label + ' in ' + (isAmount() ? account.main() : 'percent')"
+              [attr.aria-label]="
+                targetLabel(names[label], isAmount() ? account.main() : text.percent)
+              "
               [attr.aria-invalid]="
                 t.invalid === i ||
                 (t.numbers[i] === null && current().controls[label].touched) ||
@@ -96,16 +105,23 @@
     </div>
     <div class="totalRow">
       <div aria-live="polite">
-        <strong>Total {{ t.description }}</strong>
+        <strong i18n>Total {{ t.description }}</strong>
         <p id="validity" [class.issue]="t.invalid >= 0 || (t.problem && t.missing < 0)">
-          {{ t.problem || (saved() ? 'Targets saved.' : pending() ? 'Unsaved changes' : '') }}
+          {{ t.problem || (saved() ? text.targetsSaved : pending() ? text.unsavedChanges : '') }}
         </p>
       </div>
       <div class="buttons">
         @if (pending()) {
-          <button matButton type="button" [disabled]="busy()" (click)="restore()">Cancel</button>
+          <button i18n matButton type="button" [disabled]="busy()" (click)="restore()">
+            Cancel
+          </button>
         }
-        <button matButton="filled" type="submit" [disabled]="busy() || !!t.problem || !pending()">
+        <button
+          i18n
+          matButton="filled"
+          type="submit"
+          [disabled]="busy() || !!t.problem || !pending()"
+        >
           Save targets
         </button>
       </div>

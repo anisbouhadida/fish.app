@@ -48,6 +48,18 @@ import { currentMonth, validMonth } from './budget-model';
   ],
 })
 export class SavingsCorrection {
+  protected readonly text = {
+    deleteEntry: $localize`Delete entry?`,
+    editEntry: $localize`Edit entry`,
+    to: $localize`To`,
+    destination: $localize`Destination`,
+    chooseAnotherAccount: $localize`Choose another account`,
+    chooseADestination: $localize`Choose a destination`,
+    noteOptional: $localize`Note (optional)`,
+    purposeOptional: $localize`Purpose (optional)`,
+    notReported: $localize`Not reported`,
+  };
+
   private readonly ledger = inject(SavingsService);
   private readonly destroyRef = inject(DestroyRef);
   private requestId = '';
@@ -112,21 +124,21 @@ export class SavingsCorrection {
     if (this.deleting()) return { old, draft: null };
     this.values();
     const value = this.form.getRawValue();
-    if (!validMonth(value.month)) return { error: 'Choose a valid month.' };
+    if (!validMonth(value.month)) return { error: $localize`Choose a valid month.` };
     if (!this.destinations.hasValue()) return;
     const available = (id: string) => this.options().some((option) => option.id === id);
     if (value.kind === 'transfer' && !available(value.source))
-      return { error: 'Choose the account to transfer from.' };
-    if (!available(value.destination)) return { error: 'Choose a destination.' };
+      return { error: $localize`Choose the account to transfer from.` };
+    if (!available(value.destination)) return { error: $localize`Choose a destination.` };
     if (value.kind === 'transfer' && value.source === value.destination)
-      return { error: 'Choose two different accounts.' };
+      return { error: $localize`Choose two different accounts.` };
     let amount;
     try {
       amount = parseAmount(value.amount);
     } catch {
-      return { error: 'Enter a positive amount with up to two decimal places.' };
+      return { error: $localize`Enter a positive amount with up to two decimal places.` };
     }
-    if (!amount) return { error: 'Enter an amount greater than zero.' };
+    if (!amount) return { error: $localize`Enter an amount greater than zero.` };
     const draft: SavingsDraft = {
       id: old.id,
       month: value.month + '-01',
@@ -223,7 +235,7 @@ export class SavingsCorrection {
       this.message.set(
         error instanceof SavingsError
           ? error.message
-          : 'Could not confirm the change. Retry to check or complete it.',
+          : $localize`Could not confirm the change. Retry to check or complete it.`,
       );
     } finally {
       this.saving.set(false);

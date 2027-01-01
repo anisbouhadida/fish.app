@@ -1,18 +1,18 @@
 import { categories, type Category } from './holding-category';
 
 export const bankAccountTypes = {
-  checking: 'Checking account (current account)',
-  savings: 'Savings account',
-  regulated_savings: 'Regulated savings account',
-  money_market_deposit: 'Money market deposit account',
-  investment_account: 'Investment account',
-  other: 'Other bank account',
+  checking: $localize`Checking account (current account)`,
+  savings: $localize`Savings account`,
+  regulated_savings: $localize`Regulated savings account`,
+  money_market_deposit: $localize`Money market deposit account`,
+  investment_account: $localize`Investment account`,
+  other: $localize`Other bank account`,
 } as const;
 
 export const investmentHoldingTypes = {
-  account: 'Investment account',
-  business: 'Direct stake in a business',
-  other: 'Other direct investment',
+  account: $localize`Investment account`,
+  business: $localize`Direct stake in a business`,
+  other: $localize`Other direct investment`,
 } as const;
 
 export interface HoldingDetails {
@@ -31,14 +31,26 @@ function holdingType(item: HoldingDetails & { category: Category }): string {
   ) {
     return investmentHoldingTypes[investment as keyof typeof investmentHoldingTypes];
   }
-  if (item.category === 'bank' && item.bank_account_type && item.account_type) {
-    return item.bank_account_type === 'other' ? bankAccountTypes.other : item.account_type;
+  if (item.category === 'bank' && item.bank_account_type) {
+    if (Object.hasOwn(bankAccountTypes, item.bank_account_type)) {
+      return bankAccountTypes[item.bank_account_type as keyof typeof bankAccountTypes];
+    }
+    return item.account_type ?? categories.bank;
   }
   return categories[item.category];
 }
 
+// Preserve free text. The database also returns the English display name
+// alongside a structured account type, which we already render above.
+function customType(item: HoldingDetails) {
+  const type = item.bank_account_type;
+  return type && type !== 'other' && Object.hasOwn(bankAccountTypes, type)
+    ? null
+    : item.account_type;
+}
+
 export function holdingDescription(item: HoldingDetails & { category: Category }): string {
-  return joinHoldingLabels(holdingType(item), item.account_type, item.institution);
+  return joinHoldingLabels(holdingType(item), customType(item), item.institution);
 }
 
 export function holdingLabel(
@@ -49,7 +61,7 @@ export function holdingLabel(
     item.name,
     reference,
     holdingType(item),
-    item.account_type,
+    customType(item),
     item.institution,
   );
 }

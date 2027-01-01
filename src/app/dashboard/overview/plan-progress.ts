@@ -17,6 +17,10 @@ export type AmountState = 'loading' | 'unavailable' | null;
   },
 })
 export class PlanProgress {
+  protected readonly text = {
+    ofPlan: $localize` of plan`,
+  };
+
   readonly kind = input.required<'spending' | 'savings'>();
   readonly currency = input.required<Currency | null>();
   readonly actualState = input<AmountState>(null);
@@ -26,7 +30,7 @@ export class PlanProgress {
 
   protected readonly money = injectMoney();
   protected readonly caption = computed(() =>
-    this.kind() === 'spending' ? 'Spending budget' : 'Savings target',
+    this.kind() === 'spending' ? $localize`Spending budget` : $localize`Savings target`,
   );
   protected readonly progress = computed(() => planProgress(this.actual(), this.planned()));
   protected readonly overBudget = computed(() => {

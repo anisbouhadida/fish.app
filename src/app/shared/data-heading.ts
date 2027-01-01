@@ -20,9 +20,9 @@ import { delayedRetry } from './page-read';
       @if (showFailure()) {
         <div class="notice" animate.leave="dismiss">
           <span role="status" aria-atomic="true">
-            We couldn’t load everything.
+            <ng-container i18n>We couldn’t load everything.</ng-container>
             @if (failure() === 'retrying') {
-              <span class="sr-status">Retrying…</span>
+              <span i18n class="sr-status">Retrying…</span>
             }
           </span>
           <button
@@ -42,7 +42,7 @@ import { delayedRetry } from './page-read';
             >
               <path d="M3 8a7.15 7.15 0 1 1 .7 5.5M2.7 3.5V8h4.5" />
             </svg>
-            {{ showRetryProgress() ? 'Retrying…' : 'Try again' }}
+            {{ showRetryProgress() ? text.retrying : text.tryAgain }}
           </button>
         </div>
       } @else if (pending()) {
@@ -53,6 +53,11 @@ import { delayedRetry } from './page-read';
   `,
 })
 export class DataHeading {
+  protected readonly text = {
+    retrying: $localize`Retrying…`,
+    tryAgain: $localize`Try again`,
+  };
+
   readonly heading = input.required<string>();
   readonly pending = input<string | null>(null);
   readonly failure = input<'error' | 'retrying' | null>(null);

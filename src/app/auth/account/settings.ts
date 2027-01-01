@@ -2,6 +2,7 @@ import { BudgetStyle } from './budget-style';
 import { Component, DestroyRef, effect, inject, output, signal, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Language } from '../../language';
 import { AccountIcon } from './account-icon';
 import type { Edit } from './account-editor';
 import {
@@ -21,6 +22,7 @@ import {
 export class Settings {
   readonly targets = viewChild.required(BudgetStyle);
   private readonly destroy = inject(DestroyRef);
+  private readonly appLanguage = inject(Language);
   protected readonly saving = signal(false);
   protected readonly error = signal(false);
   readonly status = output<string>();
@@ -29,6 +31,11 @@ export class Settings {
   protected readonly currencies = currencies;
   protected readonly currencyNames = currencyNames;
   protected readonly themes = themes;
+  protected readonly themeNames = {
+    Light: $localize`Light`,
+    Dark: $localize`Dark`,
+    System: $localize`System`,
+  };
   protected readonly main = new FormControl(this.account.main(), { nonNullable: true });
   protected readonly language = new FormControl(this.account.values().fish_language, {
     nonNullable: true,
@@ -42,9 +49,14 @@ export class Settings {
       this.main.setValue(this.account.main(), { emitEvent: false });
       if (currency !== this.account.main() && this.targets().canLeave()) this.open(currency);
     });
-    this.language.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe((fish_language) => this.save({ fish_language }));
+    this.language.valueChanges.pipe(takeUntilDestroyed()).subscribe((fish_language) => {
+      if (this.targets().hasPendingEdits()) {
+        this.restore();
+        this.status.emit($localize`Save or cancel your budget changes before switching languages.`);
+        return;
+      }
+      void this.save({ fish_language });
+    });
     this.format.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe((fish_number_format) => this.save({ fish_number_format }));
@@ -67,12 +79,14 @@ export class Settings {
     if (this.saving()) return;
     this.saving.set(true);
     this.error.set(false);
-    this.status.emit('Saving…');
+    this.status.emit($localize`Saving…`);
     const controls = [this.main, this.language, this.format];
     for (const control of controls) control.disable({ emitEvent: false });
     try {
       await this.account.save(changes);
-      if (!this.destroy.destroyed) this.status.emit('Preference saved.');
+      if (this.destroy.destroyed) return;
+      if (changes.fish_language) this.appLanguage.apply(changes.fish_language);
+      this.status.emit($localize`Preference saved.`);
     } catch {
       if (this.destroy.destroyed) return;
       this.restore();

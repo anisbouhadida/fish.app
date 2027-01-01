@@ -23,6 +23,15 @@ import { Waterline } from './waterline';
   templateUrl: './sign-in.html',
 })
 export class SignIn {
+  protected readonly text = {
+    hidePassword: $localize`Hide password`,
+    showPassword: $localize`Show password`,
+    hide: $localize`Hide`,
+    show: $localize`Show`,
+    signingIn: $localize`Signing in…`,
+    signIn: $localize`Sign in`,
+  };
+
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly router = inject(Router);
@@ -57,7 +66,7 @@ export class SignIn {
       await this.auth.signIn(email.trim(), password);
       await this.router.navigateByUrl('/');
     } catch {
-      this.error.set('Could not sign in. Check your email, password, and connection.');
+      this.error.set($localize`Could not sign in. Check your email, password, and connection.`);
       afterNextRender(
         () => {
           if (document.activeElement === document.body) {

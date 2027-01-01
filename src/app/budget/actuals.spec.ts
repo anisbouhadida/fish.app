@@ -4,7 +4,10 @@ import { blankPlan } from './budget-model';
 import { BudgetService } from './budget-service';
 
 it('distinguishes duplicate category labels and leaves savings out of spending', async () => {
-  TestBed.configureTestingModule({ providers: [{ provide: BudgetService, useValue: {} }] });
+  TestBed.configureTestingModule({
+    deferBlockBehavior: DeferBlockBehavior.Manual,
+    providers: [{ provide: BudgetService, useValue: {} }],
+  });
   const fixture = TestBed.createComponent(Actuals);
   const line = {
     id: 'a',

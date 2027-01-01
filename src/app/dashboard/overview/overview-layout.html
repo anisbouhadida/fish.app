@@ -2,9 +2,9 @@
 <div class="pair page-summary">
   <section>
     <div class="axis links">
-      <h2>Net worth</h2>
+      <h2 i18n>Net worth</h2>
       @if (linkCurrency(); as unit) {
-        <a routerLink="/review" [queryParams]="{ currency: unit }">View breakdown</a>
+        <a i18n routerLink="/review" [queryParams]="{ currency: unit }">View breakdown</a>
       }
     </div>
     <ng-content select="[netWorth]">
@@ -13,9 +13,9 @@
   </section>
   <section>
     <div class="axis">
-      <h2 #savingsHeading tabindex="-1">Savings</h2>
+      <h2 i18n #savingsHeading tabindex="-1">Savings</h2>
       @if (linkCurrency(); as unit) {
-        <a routerLink="/savings" [queryParams]="{ currency: unit }">View savings</a>
+        <a i18n routerLink="/savings" [queryParams]="{ currency: unit }">View savings</a>
       }
     </div>
     <ng-content select="[savings]">
@@ -25,8 +25,8 @@
 </div>
 <section class="thisMonth monthly page-detail">
   <div class="axis budgettitle">
-    <h2>Monthly budget</h2>
-    <app-month-picker [selected]="month()" label="Budget month" />
+    <h2 i18n>Monthly budget</h2>
+    <app-month-picker [selected]="month()" i18n-label label="Budget month" />
   </div>
   <ng-content select="[role=status]" />
   <div class="planrow" [attr.aria-busy]="budgetPending()">
@@ -40,7 +40,7 @@
       <time class="sr-status" [attr.datetime]="month()">{{
         month() + '-01' | date: 'MMMM y'
       }}</time>
-      <h3>Pay and allocations</h3>
+      <h3 i18n>Pay and allocations</h3>
       <ng-content select="[allocations]">
         @for (row of [1, 2, 3, 4]; track row) {
           <div class="axis"><app-pending-amount /><app-pending-amount /></div>
@@ -49,11 +49,11 @@
     </section>
     <section class="actual">
       <ng-content select="[actuals]">
-        <div class="axis"><h3>Recorded spending</h3></div>
+        <div class="axis"><h3 i18n>Recorded spending</h3></div>
         <strong class="sum"><app-pending-amount /></strong>
         <div class="coverageSlot"></div>
         <div class="axis savedmonth">
-          <h3>Contributed in {{ month() + '-01' | date: 'MMMM' }}</h3>
+          <h3 i18n>Contributed in {{ month() + '-01' | date: 'MMMM' }}</h3>
         </div>
         <strong class="sum"><app-pending-amount /></strong>
       </ng-content>

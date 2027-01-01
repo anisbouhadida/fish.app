@@ -1,14 +1,14 @@
 @if (totals(); as t) {
   <section class="savingsHero">
     <div>
-      <h2 tabindex="-1">All-time net savings</h2>
+      <h2 i18n tabindex="-1">All-time net savings</h2>
       <div class="major">
         <span>{{ currency() }}</span> {{ t.net === null ? '—' : money(t.net, null) }}
       </div>
       <p>
-        Contributions minus withdrawals
+        <ng-container i18n>Contributions minus withdrawals</ng-container>
         @if (t.start) {
-          since {{ t.start | date: 'MMMM y' }}
+          &ngsp;<ng-container i18n>since {{ t.start | date: 'MMMM y' }}</ng-container>
         }
       </p>
       <div class="heroActions">
@@ -19,11 +19,11 @@
           (click)="record('hero')"
           aria-haspopup="dialog"
         >
-          {{ confirmation() === 'hero' ? '✓ Entry saved' : 'Record activity' }}
+          {{ confirmation() === 'hero' ? text.entrySaved : text.recordActivity }}
         </button>
         <span role="status" class="sr-status">
           @if (confirmation()) {
-            Entry saved
+            <ng-container i18n>Entry saved</ng-container>
           }
         </span>
       </div>
@@ -32,20 +32,21 @@
   </section>
   <div class="glass">
     <div>
-      Contributions<strong>{{
-        t.contributed === null ? '—' : money(t.contributed, currency())
-      }}</strong>
+      <ng-container i18n>Contributions</ng-container
+      ><strong>{{ t.contributed === null ? '—' : money(t.contributed, currency()) }}</strong>
     </div>
     <div>
-      Withdrawals<strong>{{ money(t.withdrawal, currency()) }}</strong>
+      <ng-container i18n>Withdrawals</ng-container
+      ><strong>{{ money(t.withdrawal, currency()) }}</strong>
     </div>
     <div>
-      Interest · excluded<strong>{{ money(t.interest, currency()) }}</strong>
+      <ng-container i18n>Interest · excluded</ng-container
+      ><strong>{{ money(t.interest, currency()) }}</strong>
     </div>
   </div>
   @if (t.sources.length) {
     <section class="destinations">
-      <h2 tabindex="-1">All-time net savings by destination</h2>
+      <h2 i18n tabindex="-1">All-time net savings by destination</h2>
       <div class="places">
         @for (source of t.sources; track source.id) {
           <div>
@@ -60,19 +61,20 @@
 }
 <section>
   <div class="savingsMonthHeading">
-    <h2 #heading tabindex="-1">Monthly savings</h2>
-    <app-month-picker [selected]="month().slice(0, 7)" label="Savings month" />
+    <h2 i18n #heading tabindex="-1">Monthly savings</h2>
+    <app-month-picker [selected]="month().slice(0, 7)" i18n-label label="Savings month" />
   </div>
   @if (readState(); as state) {
     @if (state === 'loading') {
-      <span class="sr-status" role="status">Loading savings…</span>
+      <span i18n class="sr-status" role="status">Loading savings…</span>
       <app-pending-activity />
     } @else {
-      <p role="alert"><strong>Could not load savings.</strong></p>
-      <button matButton="outlined" type="button" (click)="heading.focus(); retryActivity()">
+      <p role="alert"><strong i18n>Could not load savings.</strong></p>
+      <button i18n matButton="outlined" type="button" (click)="heading.focus(); retryActivity()">
         Retry savings
       </button>
       <button
+        i18n
         class="recordMain"
         matButton="filled"
         type="button"
@@ -92,41 +94,44 @@
       @let delta = report.difference;
       <div class="monthDetail">
         <div class="monthFigure">
-          <h3>Net savings · {{ month() | date: 'MMMM y' }}</h3>
+          <h3 i18n>Net savings · {{ month() | date: 'MMMM y' }}</h3>
           <div class="major" aria-live="polite">
             <span>{{ unit }}</span> {{ net === null ? '—' : money(net, null) }}
           </div>
           @if (goal !== null) {
             <div class="monthlyContributions">
               @if (report.month.contributed === null) {
-                No contributions recorded
+                <ng-container i18n>No contributions recorded</ng-container>
               } @else {
-                {{ money(report.month.contributed, unit) }} contributed
+                <ng-container i18n
+                  >{{ money(report.month.contributed, unit) }} contributed</ng-container
+                >
               }
             </div>
             @if (goal > 0 && report.month.contributed !== null) {
               <progress
+                i18n-aria-label
                 aria-label="Contributions toward monthly savings plan"
                 [value]="report.month.contributed"
                 [max]="goal"
               ></progress>
             }
             <div class="planNumbers">
-              <span>{{ money(goal, unit) }} planned</span>
+              <span i18n>{{ money(goal, unit) }} planned</span>
               @if (delta !== null) {
                 <b>
                   @if (delta === zero) {
-                    Plan met
+                    <ng-container i18n>Plan met</ng-container>
                   } @else if (delta > zero) {
-                    {{ money(delta, unit) }} over plan
+                    <ng-container i18n>{{ money(delta, unit) }} over plan</ng-container>
                   } @else {
-                    {{ money(-delta, unit) }} below plan
+                    <ng-container i18n>{{ money(-delta, unit) }} below plan</ng-container>
                   }
                 </b>
               }
             </div>
           } @else {
-            <p>No savings target</p>
+            <p i18n>No savings target</p>
           }
           <button
             class="reportLink"
@@ -134,7 +139,7 @@
             aria-haspopup="dialog"
             (click)="openReport(fullReport)"
           >
-            View report
+            <ng-container i18n>View report</ng-container>
             <svg
               width="16"
               height="16"
@@ -150,7 +155,7 @@
         </div>
         <div class="monthActivity">
           <div class="activityHead">
-            <h3>Activity</h3>
+            <h3 i18n>Activity</h3>
             <button
               class="quickRecord"
               type="button"
@@ -158,7 +163,7 @@
               aria-haspopup="dialog"
             >
               <span aria-hidden="true">{{ confirmation() === 'month' ? '✓' : '+' }}</span>
-              {{ confirmation() === 'month' ? 'Entry saved' : 'Record activity' }}
+              {{ confirmation() === 'month' ? text.entrySavedLabel : text.recordActivity }}
             </button>
           </div>
           <ul class="movements">
@@ -204,7 +209,7 @@
                       · {{ entry.purpose }}
                     }
                     @if (entry.kind === 'interest') {
-                      · Excluded from net
+                      &ngsp;<ng-container i18n>· Excluded from net</ng-container>
                     }
                   </small>
                 </div>
@@ -216,11 +221,12 @@
                   )
                 }}</b>
                 <button
+                  i18n
                   class="editMovement"
                   aria-haspopup="dialog"
                   type="button"
                   [attr.aria-label]="
-                    'Edit ' +
+                    text.edit +
                     kinds[entry.kind] +
                     ' · ' +
                     report.movement(entry) +
@@ -233,11 +239,12 @@
                 </button>
               </li>
             } @empty {
-              <li class="noMovements">No entries for {{ month() | date: 'MMMM y' }}.</li>
+              <li i18n class="noMovements">No entries for {{ month() | date: 'MMMM y' }}.</li>
             }
           </ul>
           @if (report.month.rows.length > 4) {
             <button
+              i18n
               class="reportLink"
               type="button"
               aria-haspopup="dialog"
@@ -250,10 +257,11 @@
       </div>
       <dialog #fullReport class="savingsDialog fullReport" aria-labelledby="reportTitle">
         <div class="dialogTop">
-          <h2 id="reportTitle">Savings report</h2>
+          <h2 i18n id="reportTitle">Savings report</h2>
           <button
             type="button"
             class="dismiss"
+            i18n-aria-label
             aria-label="Close report"
             (click)="fullReport.close()"
           >
@@ -262,46 +270,47 @@
         </div>
         <div class="reportBody">
           <div class="correctionFeedback" role="status">{{ feedback() }}</div>
-          <div class="choiceGroup" role="group" aria-label="Report period">
+          <div class="choiceGroup" role="group" i18n-aria-label aria-label="Report period">
             <button type="button" [attr.aria-pressed]="!annual()" (click)="annual.set(false)">
               {{ month() | date: 'MMMM y' }}
             </button>
-            <button type="button" [attr.aria-pressed]="annual()" (click)="annual.set(true)">
+            <button i18n type="button" [attr.aria-pressed]="annual()" (click)="annual.set(true)">
               {{ month() | date: 'y' }} full year
             </button>
           </div>
           @let period = annual() ? report.year : report.month;
           @let sums = period.total;
           <div class="reportNet">
-            Net savings <strong>{{ sums.net === null ? '—' : money(sums.net, unit) }}</strong>
+            <ng-container i18n>Net savings</ng-container>
+            <strong>{{ sums.net === null ? '—' : money(sums.net, unit) }}</strong>
           </div>
           <dl class="reportStats">
             <div>
-              <dt>Contributions</dt>
+              <dt i18n>Contributions</dt>
               <dd>{{ period.contributed === null ? '—' : money(period.contributed, unit) }}</dd>
             </div>
             <div>
-              <dt>Withdrawals</dt>
+              <dt i18n>Withdrawals</dt>
               <dd>{{ period.rows.length ? money(sums.withdrawal, unit) : '—' }}</dd>
             </div>
             <div>
-              <dt>Interest · excluded</dt>
+              <dt i18n>Interest · excluded</dt>
               <dd>{{ period.rows.length ? money(sums.interest, unit) : '—' }}</dd>
             </div>
           </dl>
-          <div class="reportMode" role="group" aria-label="Breakdown">
+          <div class="reportMode" role="group" i18n-aria-label aria-label="Breakdown">
             @for (mode of modes; track mode) {
               <button
                 type="button"
                 [attr.aria-pressed]="detail() === mode"
                 (click)="detail.set(mode)"
               >
-                {{ mode }}
+                {{ modeNames[mode] }}
               </button>
             }
           </div>
           @if (!period.rows.length) {
-            <p>No entries for this period.</p>
+            <p i18n>No entries for this period.</p>
           } @else if (detail() === 'Entries') {
             <ul class="entryLog">
               @for (item of period.rows; track item.id) {
@@ -320,9 +329,9 @@
                       </summary>
                       <p>{{ report.labels.get(item.holding_id) }}</p>
 
-                      <p>Holding reference · {{ item.holding_id }}</p>
+                      <p i18n>Holding reference · {{ item.holding_id }}</p>
                       @if (item.saved_at) {
-                        <p>Recorded {{ item.saved_at | date: 'd MMM y, HH:mm:ss' }}</p>
+                        <p i18n>Recorded {{ item.saved_at | date: 'd MMM y, HH:mm:ss' }}</p>
                       }
                     </details>
                     <small
@@ -333,11 +342,12 @@
                     </small>
                   </div>
                   <button
+                    i18n
                     class="editMovement"
                     type="button"
                     aria-haspopup="dialog"
                     [attr.aria-label]="
-                      'Edit ' +
+                      text.edit +
                       kinds[item.kind] +
                       ' · ' +
                       report.movement(item) +
@@ -352,13 +362,14 @@
               }
             </ul>
           } @else if (detail() === 'Purposes' && !period.purposes.length) {
-            <p>Transfers move existing savings between accounts.</p>
+            <p i18n>Transfers move existing savings between accounts.</p>
           } @else {
             <div class="breakdownTable">
               <div class="reportLine reportLabels">
-                <span>{{ detail() === 'Destinations' ? 'Destination' : 'Purpose' }}</span><span
-                  >In</span
-                ><span>Out</span><span>Net</span><span>Interest</span>
+                <span>{{
+                  detail() === 'Destinations' ? text.destination : text.purpose
+                }}</span><span i18n>In</span><span i18n>Out</span><span i18n>Net</span
+                ><span i18n>Interest</span>
               </div>
               @for (
                 item of detail() === 'Destinations' ? period.destinations : period.purposes;
@@ -369,18 +380,18 @@
                     >{{ item.label }}
                     @if (item.transfer !== zero) {
                       <small class="transferDelta"
-                        >{{ money(item.transfer, null, true) }} transferred
-                        {{ item.transfer > zero ? 'in' : 'out' }}</small
+                        >{{ money(item.transfer, null, true) }}
+                        {{ item.transfer > zero ? text.transferredIn : text.transferredOut }}</small
                       >
                     }
                   </strong>
-                  <span><small>In</small>{{ money(item.total.contribution, null) }}</span>
-                  <span><small>Out</small>{{ money(item.total.withdrawal, null) }}</span>
+                  <span><small i18n>In</small>{{ money(item.total.contribution, null) }}</span>
+                  <span><small i18n>Out</small>{{ money(item.total.withdrawal, null) }}</span>
                   <b
-                    ><small>Net</small
+                    ><small i18n>Net</small
                     >{{ item.total.net === null ? '—' : money(item.total.net, null) }}</b
                   >
-                  <span><small>Interest</small>{{ money(item.total.interest, null) }}</span>
+                  <span><small i18n>Interest</small>{{ money(item.total.interest, null) }}</span>
                 </div>
               }
             </div>
@@ -389,7 +400,10 @@
       </dialog>
     }
     @if (hidden()) {
-      <p>Some savings are hidden. <a routerLink="/settings">Manage currencies</a></p>
+      <p>
+        <ng-container i18n>Some savings are hidden.</ng-container>
+        &ngsp;<a i18n routerLink="/settings">Manage currencies</a>
+      </p>
     }
   }
 </section>

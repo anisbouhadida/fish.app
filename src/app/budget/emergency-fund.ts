@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import {
   afterNextRender,
   Injector,
+  LOCALE_ID,
   Component,
   computed,
   DestroyRef,
@@ -26,21 +27,20 @@ import { destinationLabels } from '../shared/savings';
 import { MonthlyPlan, spendingLines } from './budget-model';
 import { EmergencyService, FundConflict, type FundSettings } from './emergency-service';
 
-const monthsFormat = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
-
-function coverageLabel(fund: ReturnType<typeof emergencyFund>, months: number) {
+function coverageLabel(fund: ReturnType<typeof emergencyFund>, months: number, locale: string) {
+  const monthsFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   if (fund.monthsCovered === null || fund.target === null) return '';
   const covered = monthsFormat.format(fund.monthsCovered);
   const target = monthsFormat.format(months);
-  const unit = months === 1 ? 'month' : 'months';
+  const unit = months === 1 ? $localize`month` : $localize`months`;
   // Rounding a ratio must never imply that the exact monetary target has been met.
   if (covered === target && fund.reserve !== fund.target) {
-    const qualifier = fund.reserve < fund.target ? 'Just under' : 'Just over';
-    return `${qualifier} ${target} ${unit} covered`;
+    const qualifier = fund.reserve < fund.target ? $localize`Just under` : $localize`Just over`;
+    return $localize`${qualifier}:qualifier: ${target}:target: ${unit}:unit: covered`;
   }
-  if (fund.reserve > fund.target) return `${covered} months covered`;
-  if (fund.reserve > 0 && covered === '0') return 'Less than 0.01 months covered';
-  return `${covered} of ${target} ${unit} covered`;
+  if (fund.reserve > fund.target) return $localize`${covered}:covered: months covered`;
+  if (fund.reserve > 0 && covered === '0') return $localize`Less than 0.01 months covered`;
+  return $localize`${covered}:covered: of ${target}:target: ${unit}:unit: covered`;
 }
 
 @Component({
@@ -50,10 +50,23 @@ function coverageLabel(fund: ReturnType<typeof emergencyFund>, months: number) {
   templateUrl: './emergency-fund.html',
 })
 export class EmergencyFund implements OnInit {
+  protected readonly text = {
+    unavailable: $localize`Unavailable`,
+    portion: $localize`portion`,
+    portions: $localize`portions`,
+    expenseIs: $localize`expense is`,
+    expensesAre: $localize`expenses are`,
+    clearThisClosedHolding: $localize`Clear this closed holding.`,
+    amountExceedsTheBalance: $localize`Amount exceeds the balance.`,
+    saving: $localize`Saving…`,
+    saveFundSettings: $localize`Save fund settings`,
+  };
+
   readonly plan = input.required<MonthlyPlan>();
   readonly allocate = output<void>();
   readonly reloadPlan = output<void>();
   readonly saving = signal(false);
+  private readonly locale = inject(LOCALE_ID);
   private readonly service = inject(EmergencyService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -63,7 +76,12 @@ export class EmergencyFund implements OnInit {
   private readonly loadError = signal(false);
   private readonly loading = signal(true);
   readonly pageRead = computed(() =>
-    pageRead('your emergency fund', this.loading(), this.loadError(), () => void this.load()),
+    pageRead(
+      $localize`your emergency fund`,
+      this.loading(),
+      this.loadError(),
+      () => void this.load(),
+    ),
   );
   protected readonly saved = signal(false);
   protected readonly error = signal('');
@@ -96,7 +114,7 @@ export class EmergencyFund implements OnInit {
     if (!Number.isInteger(months) || months < 1 || months > 2147483647) {
       return {
         field: 'months',
-        message: 'Enter a positive whole number of months up to 2,147,483,647.',
+        message: $localize`Enter a positive whole number of months up to 2,147,483,647.`,
       };
     }
     const unresolved = this.missing() > 0 && !value.removeMissing;
@@ -123,23 +141,27 @@ export class EmergencyFund implements OnInit {
         return {
           calculation,
           field: 'portion-' + stale,
-          message: 'Reduce or clear the excluded portion before saving.',
+          message: $localize`Reduce or clear the excluded portion before saving.`,
         };
       if (unresolved)
         return {
           calculation,
           field: 'remove-missing',
-          message: 'Review missing expenses before replacing the selection.',
+          message: $localize`Review missing expenses before replacing the selection.`,
         };
       if (!selected.length)
-        return { calculation, field: 'expense-0', message: 'Choose at least one expense.' };
+        return {
+          calculation,
+          field: 'expense-0',
+          message: $localize`Choose at least one expense.`,
+        };
       return { calculation, field: '', message: '' };
     } catch {
       return {
         field: field || 'months',
         message: field
-          ? 'Enter a non-negative amount with up to two decimal places.'
-          : 'The target or total exceeds the supported amount.',
+          ? $localize`Enter a non-negative amount with up to two decimal places.`
+          : $localize`The target or total exceeds the supported amount.`,
       };
     }
   });
@@ -147,14 +169,14 @@ export class EmergencyFund implements OnInit {
   protected readonly answer = computed(() => {
     const calculation = this.preview()?.calculation;
     if (!calculation || calculation.fund.gap === null) {
-      return { gap: '', coverage: '', status: 'Coverage and gap are unavailable.' };
+      return { gap: '', coverage: '', status: $localize`Coverage and gap are unavailable.` };
     }
     const { fund, months } = calculation;
     const gap =
       calculation.fund.gap === 0
-        ? 'Target reached'
-        : this.money(calculation.fund.gap, this.plan().currency) + ' still needed';
-    const coverage = coverageLabel(fund, months);
+        ? $localize`Target reached`
+        : $localize`${this.money(calculation.fund.gap, this.plan().currency)}:gap: still needed`;
+    const coverage = coverageLabel(fund, months, this.locale);
     return { gap, coverage, status: `${gap}. ${coverage}.` };
   });
 
@@ -217,7 +239,10 @@ export class EmergencyFund implements OnInit {
   }
 
   protected reload() {
-    if (!this.dirty() || window.confirm('Discard unsaved emergency fund edits and reload?'))
+    if (
+      !this.dirty() ||
+      window.confirm($localize`Discard unsaved emergency fund edits and reload?`)
+    )
       this.reloadPlan.emit();
   }
 
@@ -264,10 +289,14 @@ export class EmergencyFund implements OnInit {
       this.error.set(
         error instanceof FundConflict
           ? error.message
-          : 'Could not confirm the save. Retry with the same settings.',
+          : $localize`Could not confirm the save. Retry with the same settings.`,
       );
     } finally {
       this.saving.set(false);
     }
+  }
+
+  protected reservedLabel(unit: string, name: string | undefined) {
+    return $localize`Reserved (${unit}:unit:) for ${name}:name:`;
   }
 }

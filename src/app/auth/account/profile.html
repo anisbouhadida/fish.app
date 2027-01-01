@@ -3,7 +3,7 @@
   <app-portrait />
   <figcaption>
     <button type="button" matButton (click)="edit.emit('portrait')">
-      <app-account-icon name="camera" /> Change portrait
+      <app-account-icon name="camera" /> <ng-container i18n>Change portrait</ng-container>
     </button>
   </figcaption>
 </figure>
@@ -11,24 +11,28 @@
   <div class="name">
     <h2 id="account-name">{{ account.name() }}</h2>
     <button type="button" matButton (click)="edit.emit('name')">
-      <app-account-icon name="edit" /> Edit name
+      <app-account-icon name="edit" /> <ng-container i18n>Edit name</ng-container>
     </button>
   </div>
   <div class="row">
     <div>
-      Sign-in email<strong>{{ user?.email }}</strong>
+      <ng-container i18n>Sign-in email</ng-container><strong>{{ user?.email }}</strong>
     </div>
     @if (user?.email_confirmed_at) {
-      <span><app-account-icon name="check" /> Verified</span>
+      <span><app-account-icon name="check" /> <ng-container i18n>Verified</ng-container></span>
     }
   </div>
   <div class="row">
     <div>
-      Member since<strong>{{ user?.created_at | date: 'd MMMM y' }}</strong>
+      <ng-container i18n>Member since</ng-container
+      ><strong>{{ user?.created_at | date: 'd MMMM y' }}</strong>
     </div>
   </div>
   <div class="row">
-    <div>Password<strong aria-hidden="true" class="dots">••••••••</strong></div>
-    <button matButton type="button" (click)="edit.emit('password')">Change password</button>
+    <div>
+      <ng-container i18n>Password</ng-container
+      ><strong aria-hidden="true" class="dots">••••••••</strong>
+    </div>
+    <button i18n matButton type="button" (click)="edit.emit('password')">Change password</button>
   </div>
 </section>

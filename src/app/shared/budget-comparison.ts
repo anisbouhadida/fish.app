@@ -25,9 +25,9 @@ export function compareBudget<T extends ComparisonLine>(lines: readonly T[]) {
     coverage:
       rows.length === 1
         ? reported
-          ? '1 category entered'
-          : '1 category left to enter'
-        : reported + ' of ' + rows.length + ' categories entered',
+          ? $localize`1 category entered`
+          : $localize`1 category left to enter`
+        : $localize`${reported}:reported: of ${rows.length}:total: categories entered`,
     planned,
     actual: reported ? actual : null,
     variance: reported ? actual - planned : null,
@@ -41,7 +41,10 @@ export function varianceLabel(
   currency: Currency,
   money: (amount: number, currency: Currency) => string = displayMoney,
 ) {
-  if (variance === null) return 'Not reported';
-  if (variance === 0) return 'On plan';
-  return money(Math.abs(variance), currency) + (variance > 0 ? ' over plan' : ' under plan');
+  if (variance === null) return $localize`Not reported`;
+  if (variance === 0) return $localize`On plan`;
+  const amount = money(Math.abs(variance), currency);
+  return variance > 0
+    ? $localize`${amount}:amount: over plan`
+    : $localize`${amount}:amount: under plan`;
 }

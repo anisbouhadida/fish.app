@@ -1,8 +1,8 @@
 @if (routeReady() && !openingWorkspace()) {
-  <a class="skip-link" href="#main-content" (click)="skipToContent($event)">Skip to content</a>
+  <a i18n class="skip-link" href="#main-content" (click)="skipToContent($event)">Skip to content</a>
 } @else if (startupError()) {
   <main class="app-shell">
-    <app-load-error subject="your workspace" (retry)="reload()" />
+    <app-load-error i18n-subject subject="your workspace" (retry)="reload()" />
   </main>
 }
 <div [hidden]="openingWorkspace()">
@@ -14,10 +14,16 @@
       <div class="app-shell signed-in-header">
         <app-brand />
         <nav>
-          <a [class.active]="entrySection() === ''">Overview</a>
-          <a [class.active]="entrySection() === 'review'">Net worth</a>
-          <a [class.active]="entryPage().title === 'Monthly budget'">Budget</a>
-          <a [class.active]="entryPage().title === 'Savings'">Savings</a>
+          <a i18n [class.active]="entrySection() === ''">Overview</a>
+          <a i18n [class.active]="entrySection() === 'review'">Net worth</a>
+          <a i18n [class.active]="entryPage().kind === 'plan' || entryPage().kind === 'actuals'"
+            >Budget</a
+          >
+          <a
+            i18n
+            [class.active]="entryPage().kind === 'savings' || entryPage().kind === 'emergency'"
+            >Savings</a
+          >
         </nav>
         <div class="sign-out"><span class="account-placeholder"></span></div>
       </div>
@@ -32,7 +38,7 @@
   </div>
   <div role="main">
     <div class="sr-status" role="status">
-      <h1>Loading {{ entrySubject() }}…</h1>
+      <h1 i18n>Loading {{ entrySubject() }}…</h1>
     </div>
   </div>
 }

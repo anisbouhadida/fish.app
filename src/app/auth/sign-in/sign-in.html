@@ -4,11 +4,11 @@
 </header>
 <main id="main-content" tabindex="-1" class="app-shell">
   <section aria-labelledby="sign-in-heading">
-    <h1 appPageHeading id="sign-in-heading">Sign in</h1>
-    <p class="intro">Check your net worth and plan your budget.</p>
+    <h1 i18n appPageHeading id="sign-in-heading">Sign in</h1>
+    <p i18n class="intro">Check your net worth and plan your budget.</p>
     <form #credentials="ngForm" [formGroup]="form" (ngSubmit)="submit()">
       <div class="credential">
-        <label for="sign-in-email">Email</label>
+        <label i18n for="sign-in-email">Email</label>
         <input
           id="sign-in-email"
           type="email"
@@ -24,11 +24,11 @@
           "
         />
         @if (credentials.submitted && form.controls.email.invalid) {
-          <p id="email-error" class="error" role="alert">Enter a valid email address.</p>
+          <p i18n id="email-error" class="error" role="alert">Enter a valid email address.</p>
         }
       </div>
       <div class="credential">
-        <label for="sign-in-password">Password</label>
+        <label i18n for="sign-in-password">Password</label>
         <div class="password-field">
           <input
             id="sign-in-password"
@@ -49,14 +49,14 @@
           <button
             type="button"
             class="password-toggle"
-            [attr.aria-label]="passwordVisible() ? 'Hide password' : 'Show password'"
+            [attr.aria-label]="passwordVisible() ? text.hidePassword : text.showPassword"
             (click)="passwordVisible.set(!passwordVisible())"
           >
-            {{ passwordVisible() ? 'Hide' : 'Show' }}
+            {{ passwordVisible() ? text.hide : text.show }}
           </button>
         </div>
         @if (credentials.submitted && form.controls.password.invalid) {
-          <p id="password-error" class="error" role="alert">Enter your password.</p>
+          <p i18n id="password-error" class="error" role="alert">Enter your password.</p>
         }
       </div>
       @if (error()) {
@@ -68,12 +68,12 @@
         [class.submitting]="submitting()"
         [disabled]="submitting() || !auth.configured"
       >
-        {{ submitting() ? 'Signing in…' : 'Sign in' }}
+        {{ submitting() ? text.signingIn : text.signIn }}
       </button>
-      <span class="visually-hidden" role="status">{{ submitting() ? 'Signing in…' : '' }}</span>
+      <span class="visually-hidden" role="status">{{ submitting() ? text.signingIn : '' }}</span>
     </form>
     @if (!auth.configured) {
-      <p role="alert" class="error configuration-error">Supabase configuration is missing.</p>
+      <p i18n role="alert" class="error configuration-error">Supabase configuration is missing.</p>
     }
   </section>
 </main>

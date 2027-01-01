@@ -8,7 +8,7 @@ import type { PageRead } from './page-read';
   template: `
     @if (read(); as request) {
       @if (request.phase === 'loading' && !pendingTitle()) {
-        <span role="status" class="sr-status">Loading {{ request.subject }}…</span>
+        <span i18n role="status" class="sr-status">Loading {{ request.subject }}…</span>
       } @else {
         <app-load-error
           animate.leave="recovered"

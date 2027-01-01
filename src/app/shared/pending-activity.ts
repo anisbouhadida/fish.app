@@ -9,7 +9,7 @@ import { PendingAmount } from './pending-amount';
     <div class="total"><app-pending-amount /></div>
     <div class="planned"><app-pending-amount /></div>
     <dl>
-      @for (label of ['Contributions', 'Withdrawals', 'Interest']; track label) {
+      @for (label of [text.contributions, text.withdrawals, text.interest]; track label) {
         <div>
           <dt>{{ label }}</dt>
           <dd><app-pending-amount /></dd>
@@ -58,4 +58,10 @@ import { PendingAmount } from './pending-amount';
     }
   `,
 })
-export class PendingActivity {}
+export class PendingActivity {
+  protected readonly text = {
+    contributions: $localize`Contributions`,
+    withdrawals: $localize`Withdrawals`,
+    interest: $localize`Interest`,
+  };
+}

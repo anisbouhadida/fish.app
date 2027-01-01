@@ -157,61 +157,63 @@ export class ReviewService {
     });
     if (error?.message === 'Invalid gold weight') {
       throw new ReviewValidationError(
-        'Enter a positive weight in grams with up to three decimal places.',
+        $localize`Enter a positive weight in grams with up to three decimal places.`,
       );
     }
     if (error?.message === 'Confirm gold weight value') {
-      throw new ReviewValidationError('Confirm the total value for the changed gold weight.');
+      throw new ReviewValidationError(
+        $localize`Confirm the total value for the changed gold weight.`,
+      );
     }
     if (error?.message === 'Invalid bank account details') {
       throw new ReviewValidationError(
-        'Choose an account type and enter the required bank details.',
+        $localize`Choose an account type and enter the required bank details.`,
       );
     }
     if (error?.message === 'Invalid investment holding details') {
       throw new ReviewValidationError(
-        'Choose how the investment is held and enter the required details.',
+        $localize`Choose how the investment is held and enter the required details.`,
       );
     }
     if (
       error?.message === 'Invalid holding details' ||
       error?.message === 'Holding details cannot be changed'
     ) {
-      throw new ReviewValidationError('Check the holding details and try again.');
+      throw new ReviewValidationError($localize`Check the holding details and try again.`);
     }
     if (error?.message === 'Holding balance changed') {
       throw new ReviewValidationError(
-        'This holding changed. Check the latest balance before saving again.',
+        $localize`This holding changed. Check the latest balance before saving again.`,
         'stale',
       );
     }
     if (error?.message === 'Closure conflicts with savings activity') {
       throw new ReviewValidationError(
-        'A holding must stay open through its last month of recorded savings. Check the closure date.',
+        $localize`A holding must stay open through its last month of recorded savings. Check the closure date.`,
         'closure',
       );
     }
     if (error?.message === 'Invalid closure') {
       throw new ReviewValidationError(
-        'Check the closure date and final balance. A later valuation or closure may already exist.',
+        $localize`Check the closure date and final balance. A later valuation or closure may already exist.`,
         'closure',
       );
     }
     if (error?.message === 'Confirm unchanged balance') {
-      throw new ReviewValidationError('Confirm the unchanged balance before saving.');
+      throw new ReviewValidationError($localize`Confirm the unchanged balance before saving.`);
     }
     if (error?.message === 'Total exceeds the supported amount') {
-      throw new ReviewValidationError('The total exceeds the supported amount.');
+      throw new ReviewValidationError($localize`The total exceeds the supported amount.`);
     }
     if (error?.message === 'Request ID already used for a different holding') {
       throw new ReviewValidationError(
-        'The earlier save succeeded. Choose Cancel to refresh the saved balance.',
+        $localize`The earlier save succeeded. Choose Cancel to refresh the saved balance.`,
         'request',
       );
     }
     if (error?.message === 'Holding save cancelled') {
       throw new ReviewValidationError(
-        'This request was cancelled. Choose Cancel to close the editor.',
+        $localize`This request was cancelled. Choose Cancel to close the editor.`,
         'request',
       );
     }
@@ -220,7 +222,9 @@ export class ReviewService {
       error?.message === 'Invalid holding valuation' ||
       (error?.code && /^(22|23)[0-9A-Z]{3}$/.test(error.code))
     ) {
-      throw new ReviewValidationError('Check the holding details and valuation, then save again.');
+      throw new ReviewValidationError(
+        $localize`Check the holding details and valuation, then save again.`,
+      );
     }
     if (error) throw error;
     return saveOutcome(data);

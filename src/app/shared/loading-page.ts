@@ -22,27 +22,29 @@ export function loadingPage(url: UrlTree, visible: readonly Currency[] = ['EUR',
   switch (legacySavings ? 'savings' : path) {
     case 'profile':
     case 'settings':
-      return { ...context, title: 'Account', kind: path } as const;
+      return { ...context, title: $localize`Account`, kind: path } as const;
     case 'review':
       if (params.get('saved'))
-        return { ...context, title: 'Saved review', kind: 'receipt' } as const;
-      if (view === 'balances') return { ...context, title: 'Balances', kind: 'balances' } as const;
-      if (view === 'history') return { ...context, title: 'History', kind: 'history' } as const;
-      return { ...context, title: 'Net worth', kind: 'worth' } as const;
+        return { ...context, title: $localize`Saved review`, kind: 'receipt' } as const;
+      if (view === 'balances')
+        return { ...context, title: $localize`Balances`, kind: 'balances' } as const;
+      if (view === 'history')
+        return { ...context, title: $localize`History`, kind: 'history' } as const;
+      return { ...context, title: $localize`Net worth`, kind: 'worth' } as const;
     case 'budget':
       return {
         ...context,
-        title: 'Monthly budget',
+        title: $localize`Monthly budget`,
         kind: view === 'actuals' ? 'actuals' : 'plan',
       } as const;
     case 'savings':
       return {
         ...context,
-        title: 'Savings',
+        title: $localize`Savings`,
         kind: view === 'emergency' ? 'emergency' : 'savings',
       } as const;
     default:
-      return { ...context, title: 'Overview', kind: 'overview' } as const;
+      return { ...context, title: $localize`Overview`, kind: 'overview' } as const;
   }
 }
 

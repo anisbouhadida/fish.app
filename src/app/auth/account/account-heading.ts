@@ -8,13 +8,13 @@ import { AccountIcon } from './account-icon';
   imports: [RouterLink, PageHeading, AccountIcon],
   host: { class: 'page-title' },
   template: `
-    <h1 appPageHeading>Account</h1>
-    <nav aria-label="Account">
+    <h1 i18n appPageHeading>Account</h1>
+    <nav i18n-aria-label aria-label="Account">
       <a routerLink="/profile" [attr.aria-current]="view() === 'profile' ? 'page' : null">
-        <app-account-icon name="profile" /> Profile
+        <app-account-icon name="profile" /> <ng-container i18n>Profile</ng-container>
       </a>
       <a routerLink="/settings" [attr.aria-current]="view() === 'settings' ? 'page' : null">
-        <app-account-icon name="settings" /> Settings
+        <app-account-icon name="settings" /> <ng-container i18n>Settings</ng-container>
       </a>
     </nav>
   `,

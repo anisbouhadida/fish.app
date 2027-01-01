@@ -4,10 +4,10 @@ import { holdingLabel, type HoldingDetails } from './holding-details';
 import { type Category } from './holding-category';
 
 export const savingsKinds = {
-  contribution: 'Contribution',
-  withdrawal: 'Withdrawal',
-  interest: 'Interest',
-  transfer: 'Transfer',
+  contribution: $localize`Contribution`,
+  withdrawal: $localize`Withdrawal`,
+  interest: $localize`Interest`,
+  transfer: $localize`Transfer`,
 };
 export type SavingsKind = keyof typeof savingsKinds;
 
@@ -62,7 +62,9 @@ type Account = NamedHolding & HoldingDetails;
 export function savingsLabels(accounts: readonly Account[], entries: readonly SavingsEntry[] = []) {
   const holdings = [...entries, ...accounts];
   const rows = entries.flatMap(({ source_id, source_name, currency }) =>
-    source_id ? [{ holding_id: source_id, name: source_name ?? 'Source account', currency }] : [],
+    source_id
+      ? [{ holding_id: source_id, name: source_name ?? $localize`Source account`, currency }]
+      : [],
   );
   for (const { holding_id, name, currency } of holdings) rows.push({ holding_id, name, currency });
   const references = holdingReferences(rows);
@@ -78,7 +80,7 @@ export function savingsLabels(accounts: readonly Account[], entries: readonly Sa
   function movement(entry: SavingsEntry) {
     const to = names.get(entry.holding_id) ?? entry.name;
     return entry.kind === 'transfer' && entry.source_id
-      ? (names.get(entry.source_id) ?? entry.source_name ?? 'Source account') + ' → ' + to
+      ? (names.get(entry.source_id) ?? entry.source_name ?? $localize`Source account`) + ' → ' + to
       : to;
   }
   return { names, labels, movement };
@@ -113,7 +115,7 @@ function groupEntries(
     else groups.set(id, [row]);
   }
   return Array.from(groups, ([id, entries]) => {
-    const label = key === 'holding_id' ? labels.get(id!)! : (id ?? 'Unassigned');
+    const label = key === 'holding_id' ? labels.get(id!)! : (id ?? $localize`Unassigned`);
     const total = savingsTotals(entries);
     const transfer = moved.get(id ?? '') ?? 0n;
     // Net transfers and contributions can exceed the safe range when combined.

@@ -14,7 +14,7 @@ export function budgetTargets(
     split.some((n) => !Number.isInteger(n) || n < 0 || n > 100) ||
     split.reduce((a, b) => a + b, 0) !== 100
   ) {
-    throw new Error('Targets must be whole percentages totaling 100%.');
+    throw new Error($localize`Targets must be whole percentages totaling 100%.`);
   }
   if (available === null || available < 0) return null;
   const shares = split.map((percent, index) => {

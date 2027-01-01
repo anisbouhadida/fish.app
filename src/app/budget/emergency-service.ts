@@ -109,7 +109,9 @@ export class EmergencyService {
       p_time_zone: this.timeZone,
     });
     if (error?.message === 'Invalid reserve portion')
-      throw new FundConflict('A balance changed. Reload and check the accessible amounts.');
+      throw new FundConflict(
+        $localize`A balance changed. Reload and check the accessible amounts.`,
+      );
     if (
       error &&
       [
@@ -119,7 +121,9 @@ export class EmergencyService {
         'Emergency request already used',
       ].includes(error.message)
     ) {
-      throw new FundConflict('The plan or fund settings changed. Reload before saving again.');
+      throw new FundConflict(
+        $localize`The plan or fund settings changed. Reload before saving again.`,
+      );
     }
     if (error || data !== request.p_version + 1) throw error ?? new Error('Save unconfirmed.');
     return data;

@@ -7,11 +7,11 @@
   <span class="type">{{ description(item) }}</span>
   <span class="valuation">
     @if (item.valuation_date) {
-      <span class="mobile">{{ item.is_closure ? 'Closed ' : '' }}</span>{{
+      <span class="mobile">{{ item.is_closure ? text.closed : '' }}</span>{{
         item.valuation_date | date: 'd MMM y'
       }}
     } @else {
-      No balance recorded
+      <ng-container i18n>No balance recorded</ng-container>
     }
     @if (feedback()) {
       <strong class="feedback">{{ feedback() }}</strong>
@@ -24,24 +24,27 @@
         >{{ money(item.amount, null) }}</strong
       >
       @if (item.category === 'gold') {
-        <span>Weight · {{ goldWeight(item.weight_mg) }}</span>
+        <span i18n>Weight · {{ goldWeight(item.weight_mg) }}</span>
       }
       @if (debt() && !item.is_closure) {
         @let due = amountDue(item);
-        <span>Due within a year · {{ due === null ? 'Missing' : money(due, item.currency) }}</span>
+        <span i18n
+          >Due within a year · {{ due === null ? text.missing : money(due, item.currency) }}</span
+        >
       }
     } @else {
-      <span>Missing</span>
+      <span i18n>Missing</span>
     }
   </div>
-  <div class="row-actions" role="group" [attr.aria-label]="'Actions for ' + identity()">
+  <div class="row-actions" role="group" [attr.aria-label]="actionsForLabel(identity())">
     @if (!item.is_closure) {
       <button
+        i18n
         class="update"
         type="button"
         [disabled]="disabled()"
         (click)="update.emit('update')"
-        [attr.aria-label]="'Update balance for ' + identity()"
+        [attr.aria-label]="updateBalanceForLabel(identity())"
       >
         Update
       </button>
@@ -56,11 +59,12 @@
       />
       @if (!item.is_closure) {
         <button
+          i18n
           class="close"
           type="button"
           [disabled]="disabled()"
           (click)="close.emit()"
-          [attr.aria-label]="'Close ' + (debt() ? 'liability' : 'asset') + ' ' + identity()"
+          [attr.aria-label]="(debt() ? text.closeLiability : text.closeAsset) + ' ' + identity()"
         >
           Close
         </button>

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideRouter, Router } from '@angular/router';
 import { routes } from '../../app.routes';
+import { Language } from '../../language';
 import { Auth } from '../auth';
 import { AccountPreferences, type Preferences } from './account-preferences';
 import { currencyChoices, displayMoney } from '../../shared/money';
@@ -58,16 +59,17 @@ describe('Account', () => {
     expect(shell.querySelector('main')?.textContent).not.toMatch(/currenc/i);
   });
 
-  it('saves appearance preferences without changing the UI language or colour scheme', async () => {
+  it('defaults to English and applies French after saving without changing the theme', async () => {
+    const reload = vi.spyOn(TestBed.inject(Language), 'apply').mockImplementation(() => {});
     const harness = await RouterTestingHarness.create('/settings');
     const shell = harness.routeNativeElement!;
     const scheme = document.documentElement.style.colorScheme;
-    const language = document.documentElement.lang;
     shell
       .querySelectorAll<HTMLButtonElement>('[aria-labelledby=theme] button[aria-pressed]')[1]
       .click();
     await harness.fixture.whenStable();
     const select = shell.querySelector<HTMLSelectElement>('#language')!;
+    expect(select.value).toBe('en');
     select.value = 'fr';
     select.dispatchEvent(new Event('change'));
     await harness.fixture.whenStable();
@@ -78,8 +80,54 @@ describe('Account', () => {
       shell.querySelector('[aria-labelledby=theme] [aria-pressed=true]')?.textContent,
     ).toContain('Dark');
     expect(document.documentElement.style.colorScheme).toBe(scheme);
-    expect(document.documentElement.lang).toBe(language);
-    expect(shell.querySelector('h1')?.textContent).toBe('Account');
+    expect(reload).toHaveBeenLastCalledWith('fr');
+    expect(updateProfile).not.toHaveBeenCalledWith(
+      expect.objectContaining({ fish_number_format: expect.anything() }),
+    );
+  });
+
+  it('applies the language on sign-in without reloading on updates from another tab', async () => {
+    const apply = vi.spyOn(TestBed.inject(Language), 'apply').mockImplementation(() => {});
+    session.set({ user: { ...owner, user_metadata: { fish_language: 'fr' } } });
+    const harness = await RouterTestingHarness.create('/profile');
+    await harness.fixture.whenStable();
+    expect(apply).toHaveBeenCalledWith('fr');
+    session.set({ user: owner });
+    await harness.fixture.whenStable();
+    expect(apply).not.toHaveBeenCalledWith('en');
+  });
+
+  it('keeps English selected when saving French fails', async () => {
+    const apply = vi.spyOn(TestBed.inject(Language), 'apply').mockImplementation(() => {});
+    const harness = await RouterTestingHarness.create('/settings');
+    const shell = harness.routeNativeElement!;
+    const select = shell.querySelector<HTMLSelectElement>('#language')!;
+    updateProfile.mockRejectedValueOnce(new Error('offline'));
+    select.value = 'fr';
+    select.dispatchEvent(new Event('change'));
+    await harness.fixture.whenStable();
+    expect(select.value).toBe('en');
+    expect(select.disabled).toBe(false);
+    expect(shell.querySelector('main [role=alert]')?.textContent).toContain('Couldn’t save');
+    expect(apply).not.toHaveBeenCalledWith('fr');
+  });
+
+  it('keeps unsaved budget targets in place when a language switch would reload the page', async () => {
+    const harness = await RouterTestingHarness.create('/settings');
+    const shell = harness.routeNativeElement!;
+    shell.querySelector<HTMLButtonElement>('.styleSwitch button:last-child')!.click();
+    await harness.fixture.whenStable();
+    const field = shell.querySelector<HTMLInputElement>('.targetsGrid input')!;
+    field.value = '55';
+    field.dispatchEvent(new Event('input'));
+    const select = shell.querySelector<HTMLSelectElement>('#language')!;
+    select.value = 'fr';
+    select.dispatchEvent(new Event('change'));
+    await harness.fixture.whenStable();
+    expect(select.value).toBe('en');
+    expect(field.value).toBe('55');
+    expect(updateProfile).not.toHaveBeenCalled();
+    expect(shell.textContent).toContain('before switching languages');
   });
 
   it('restores the confirmed preference and reports a failed save', async () => {
@@ -199,6 +247,7 @@ describe('Account', () => {
           fish_currencies: ['GBP', 'DZD', 'DZD'],
           fish_portrait: '../other',
           fish_theme: 'unknown',
+          fish_language: 'de',
           fish_budget_style: 'other',
           fish_budget_percent: [80, 20, 30],
           fish_budget_amounts: { EUR: [-5, 100, 100], DZD: [1, 2, 3] },
@@ -207,6 +256,7 @@ describe('Account', () => {
       },
     });
     expect(prefs.name()).toBe('sample');
+    expect(prefs.values().fish_language).toBe('en');
     expect(prefs.values().fish_budget_style).toBe('split');
     expect(prefs.values().fish_budget_percent).toEqual([50, 30, 20]);
     expect(prefs.values().fish_budget_amounts).toEqual({ DZD: [1, 2, 3] });

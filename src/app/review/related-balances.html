@@ -1,8 +1,8 @@
 <ng-template #picker let-ref="dialogRef">
   <section class="picker">
-    <h2>Include another balance</h2>
+    <h2 i18n>Include another balance</h2>
     <label
-      >Search holdings
+      ><ng-container i18n>Search holdings</ng-container>
       <input #searchField type="search" [value]="query()" (input)="query.set(searchField.value)"
     /></label>
     <ul>
@@ -14,34 +14,38 @@
               }}<small>{{ description(item) }}</small></span
             >
             <span
-              >{{ item.amount === null ? 'No balance' : money(item.amount, item.currency) }}
+              >{{ item.amount === null ? text.noBalance : money(item.amount, item.currency) }}
               <small
-                >{{ item.is_closure ? 'Closed ' : ''
+                >{{ item.is_closure ? text.closed : ''
                 }}{{ item.valuation_date | date: 'd MMM y' }}</small
               >
             </span>
           </button>
         </li>
       } @empty {
-        <li>No matching holdings.</li>
+        <li i18n>No matching holdings.</li>
       }
     </ul>
     <div class="actions">
-      <button type="button" matButton="outlined" (click)="ref.close('asset')">New asset</button>
-      <button type="button" matButton="outlined" (click)="ref.close('debt')">New liability</button>
-      <button type="button" matButton (click)="ref.close()">Cancel</button>
+      <button i18n type="button" matButton="outlined" (click)="ref.close('asset')">
+        New asset
+      </button>
+      <button i18n type="button" matButton="outlined" (click)="ref.close('debt')">
+        New liability
+      </button>
+      <button i18n type="button" matButton (click)="ref.close()">Cancel</button>
     </div>
   </section>
 </ng-template>
 
 @if (members().length) {
   <section class="group" aria-labelledby="related-heading">
-    <h2 class="group-heading" id="related-heading" tabindex="-1">
+    <h2 i18n class="group-heading" id="related-heading" tabindex="-1">
       Related balances · {{ currency() }}
     </h2>
     <fieldset [disabled]="loading() || pending() !== null">
       <label
-        >Effective date
+        ><ng-container i18n>Effective date</ng-container>
         <input
           #dateField
           type="date"
@@ -53,10 +57,10 @@
         />
       </label>
       @if (snapshot.isLoading()) {
-        <p role="status">Loading recorded balances…</p>
+        <p i18n role="status">Loading recorded balances…</p>
       } @else if (snapshot.error()) {
-        <p role="alert">Could not load recorded balances.</p>
-        <button type="button" matButton (click)="refresh()">Retry balances</button>
+        <p i18n role="alert">Could not load recorded balances.</p>
+        <button i18n type="button" matButton (click)="refresh()">Retry balances</button>
       }
       @for (member of members(); track member.id) {
         <div
@@ -69,9 +73,10 @@
           <div class="member-heading">
             <h3 [id]="'title-' + member.id" tabindex="-1">{{ identity(member) }}</h3>
             <button
+              i18n
               type="button"
               matButton
-              [attr.aria-label]="'Exclude ' + identity(member)"
+              [attr.aria-label]="excludeLabel(identity(member))"
               (click)="exclude(member)"
             >
               Exclude
@@ -81,27 +86,28 @@
             <p>
               {{ description(source) }} ·
               @if (dated(member); as prior) {
-                {{ prior.is_closure ? 'Closed · ' : ''
+                {{ prior.is_closure ? text.closedLabel : ''
                 }}{{
-                  prior.amount === null ? 'No earlier balance' : money(prior.amount, currency())
+                  prior.amount === null ? text.noEarlierBalance : money(prior.amount, currency())
                 }}
                 @if (prior.valuation_date) {
                   · {{ prior.valuation_date | date: 'd MMM y' }}
                 }
               } @else {
-                No earlier balance
+                <ng-container i18n>No earlier balance</ng-container>
               }
             </p>
             <label
-              >Action
+              ><ng-container i18n>Action</ng-container>
               <select
                 #actionField
-                [attr.aria-label]="'Action for ' + identity(member)"
+                [attr.aria-label]="actionForLabel(identity(member))"
                 [value]="member.action"
                 (change)="change(member, actionField.value)"
               >
-                <option value="update" [disabled]="!!dated(member)?.is_closure">Update</option>
+                <option i18n value="update" [disabled]="!!dated(member)?.is_closure">Update</option>
                 <option
+                  i18n
                   value="close"
                   [disabled]="
                     !!latest(member)?.is_closure ||
@@ -111,34 +117,37 @@
                 >
                   Close
                 </option>
-                <option value="reference" [disabled]="!latest(member)?.entry_id">
+                <option i18n value="reference" [disabled]="!latest(member)?.entry_id">
                   Already updated
                 </option>
               </select>
             </label>
             @if (member.action === 'reference') {
               @if (history.isLoading()) {
-                <p role="status">Loading saved entries…</p>
+                <p i18n role="status">Loading saved entries…</p>
               } @else if (history.error()) {
-                <p role="alert">Could not load saved entries.</p>
-                <button type="button" matButton (click)="history.reload()">Retry entries</button>
+                <p i18n role="alert">Could not load saved entries.</p>
+                <button i18n type="button" matButton (click)="history.reload()">
+                  Retry entries
+                </button>
               }
               <label
-                >Saved entry
+                ><ng-container i18n>Saved entry</ng-container>
                 <select
                   #referenceField
-                  [attr.aria-label]="'Saved entry for ' + identity(member)"
+                  [attr.aria-label]="savedEntryForLabel(identity(member))"
                   [value]="member.reference ?? ''"
                   [attr.aria-invalid]="submitted() && !selectedReference(member) ? true : null"
                   (change)="replace(member, { reference: referenceField.value })"
                 >
-                  <option value="">Choose an entry</option>
+                  <option i18n value="">Choose an entry</option>
                   @for (entry of entries(member); track entry.entry_id) {
                     <option
+                      i18n
                       [value]="entry.entry_id"
                       [selected]="member.reference === entry.entry_id"
                     >
-                      {{ entry.is_closure ? 'Closed · ' : ''
+                      {{ entry.is_closure ? text.closedLabel : ''
                       }}{{ entry.effective_date | date: 'd MMM y' }} ·
                       {{ money(entry.amount, currency()) }} · Saved
                       {{ entry.saved_at | date: 'd MMM y, HH:mm:ss' }}
@@ -148,31 +157,31 @@
               </label>
               @if (selectedReference(member); as entry) {
                 @if (entry.effective_date > date()) {
-                  <p>
+                  <p i18n>
                     This entry is dated {{ entry.effective_date | date: 'd MMM y' }}. The balance on
                     {{ date() | date: 'd MMM y' }} stays as recorded.
                   </p>
                 }
               } @else if (!history.isLoading() && !entries(member).length) {
-                <p>There are no saved entries on or after the effective date.</p>
+                <p i18n>There are no saved entries on or after the effective date.</p>
               }
             } @else {
               @if (dated(member)?.is_closure) {
-                <p role="alert">Choose a date before closure or link the saved entry.</p>
+                <p i18n role="alert">Choose a date before closure or link the saved entry.</p>
               } @else if (
                 member.action === 'close' && (latest(member)?.is_closure || !affectsCurrent(member))
               ) {
-                <p role="alert">A later entry prevents closing this holding on this date.</p>
+                <p i18n role="alert">A later entry prevents closing this holding on this date.</p>
               }
               @let amountField = member.action === 'close' ? 'finalAmount' : 'amount';
               <div class="fields" [formGroup]="member.row.form" (input)="changed(member)">
                 <label
                   >{{
                     member.action === 'close'
-                      ? 'Final balance'
+                      ? text.finalBalance
                       : member.debt
-                        ? 'New amount owed'
-                        : 'New balance'
+                        ? text.newAmountOwed
+                        : text.newBalance
                   }}
                   <input
                     type="text"
@@ -191,7 +200,7 @@
                   member.debt && member.action === 'update' && source.category !== 'current_debt'
                 ) {
                   <label
-                    >Due within a year (optional)
+                    ><ng-container i18n>Due within a year (optional)</ng-container>
                     <input
                       type="text"
                       inputmode="decimal"
@@ -206,7 +215,7 @@
                 }
                 @if (source.category === 'gold') {
                   <label
-                    >Weight in grams (optional)
+                    ><ng-container i18n>Weight in grams (optional)</ng-container>
                     <input
                       type="text"
                       inputmode="decimal"
@@ -231,14 +240,14 @@
                     [checked]="member.confirm ?? false"
                     (change)="replace(member, { confirm: confirmField.checked })"
                   />
-                  Confirm the value for this date</label
+                  <ng-container i18n>Confirm the value for this date</ng-container></label
                 >
               }
               @if (invalid(member, 'closedOn'); as issue) {
                 <p role="alert">{{ issue }}</p>
               }
               @if (reserve(member); as amount) {
-                <p class="warning">
+                <p i18n class="warning">
                   {{ money(amount, currency()) }} will be excluded from the emergency reserve.
                   Review the designation in Emergency fund.
                 </p>
@@ -258,6 +267,7 @@
         </div>
       }
       <button
+        i18n
         matButton
         class="include-related"
         type="button"
@@ -267,7 +277,7 @@
         + Include another balance
       </button>
       <label class="note"
-        >Note (optional)
+        ><ng-container i18n>Note (optional)</ng-container>
         <input
           #noteField
           type="text"
@@ -277,11 +287,11 @@
         />
       </label>
       @if (!writeCount()) {
-        <p role="status">Choose a balance to update or close, or add a new one.</p>
+        <p i18n role="status">Choose a balance to update or close, or add a new one.</p>
       } @else if (preview(); as result) {
         <div class="summary" aria-live="polite">
-          <h3>
-            {{ writeCount() }} {{ writeCount() === 1 ? 'balance change' : 'balance changes' }} ·
+          <h3 i18n>
+            {{ writeCount() }} {{ writeCount() === 1 ? text.balanceChange : text.balanceChanges }} ·
             {{ members().length - writeCount() }} linked
           </h3>
           <ng-container
@@ -298,7 +308,7 @@
       }
       @if (closures().length) {
         <div>
-          <h3>Closing these holdings</h3>
+          <h3 i18n>Closing these holdings</h3>
           <ul>
             @for (member of closures(); track member.id) {
               <li>
@@ -317,7 +327,7 @@
               [checked]="confirmedClosures()"
               (change)="confirmedClosures.set(closureField.checked)"
             />
-            Confirm the closures</label
+            <ng-container i18n>Confirm the closures</ng-container></label
           >
         </div>
       }
@@ -326,11 +336,13 @@
       <p class="group-error" role="alert" tabindex="-1">{{ error() }}</p>
     }
     <div class="actions">
-      <button matButton="outlined" type="button" [disabled]="loading()" (click)="cancel()">
+      <button i18n matButton="outlined" type="button" [disabled]="loading()" (click)="cancel()">
         Cancel
       </button>
       @if (conflict()) {
-        <button matButton="outlined" type="button" (click)="refresh()">Refresh and review</button>
+        <button i18n matButton="outlined" type="button" (click)="refresh()">
+          Refresh and review
+        </button>
       }
       <button
         matButton="filled"
@@ -338,7 +350,7 @@
         [disabled]="loading() || cancelling() || conflict() || !writeCount()"
         (click)="save()"
       >
-        {{ loading() ? 'Checking…' : pending() ? 'Retry save' : 'Save together' }}
+        {{ loading() ? text.checking : pending() ? text.retrySave : text.saveTogether }}
       </button>
     </div>
   </section>
@@ -349,16 +361,16 @@
   <dl>
     @if (pair.before !== null) {
       <div>
-        <dt>Recorded net worth</dt>
+        <dt i18n>Recorded net worth</dt>
         <dd>{{ money(pair.before, currency()) }}</dd>
       </div>
       <div>
-        <dt>Change from this save</dt>
+        <dt i18n>Change from this save</dt>
         <dd>{{ money(delta(pair.before, pair.after), currency(), true) }}</dd>
       </div>
     }
     <div>
-      <dt>Net worth after saving</dt>
+      <dt i18n>Net worth after saving</dt>
       <dd>{{ money(pair.after, currency()) }}</dd>
     </div>
   </dl>

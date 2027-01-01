@@ -41,6 +41,17 @@ import { BudgetService } from './budget-service';
   styleUrl: './savings-report.scss',
 })
 export class SavingsReport {
+  protected readonly text = {
+    entrySaved: $localize`✓ Entry saved`,
+    recordActivity: $localize`Record activity`,
+    entrySavedLabel: $localize`Entry saved`,
+    edit: $localize`Edit `,
+    destination: $localize`Destination`,
+    purpose: $localize`Purpose`,
+    transferredIn: $localize`transferred in`,
+    transferredOut: $localize`transferred out`,
+  };
+
   readonly currency = input.required<Currency>();
   readonly editor = viewChild(SavingsCorrection);
   protected readonly totals = computed(() =>
@@ -54,7 +65,7 @@ export class SavingsReport {
   protected corrected(action: 'updated' | 'deleted') {
     clearTimeout(this.timer);
     this.confirmation.set(null);
-    this.feedback.set(action === 'deleted' ? 'Entry deleted' : 'Entry updated');
+    this.feedback.set(action === 'deleted' ? $localize`Entry deleted` : $localize`Entry updated`);
     this.timer = setTimeout(() => this.feedback.set(''), 2800);
     this.restoreFocus = true;
     this.entryChanged.emit();
@@ -65,6 +76,11 @@ export class SavingsReport {
   private timer?: ReturnType<typeof setTimeout>;
   protected readonly confirmation = signal<'hero' | 'month' | null>(null);
   protected readonly annual = signal(false);
+  protected readonly modeNames = {
+    Destinations: $localize`Destinations`,
+    Purposes: $localize`Purposes`,
+    Entries: $localize`Entries`,
+  };
   protected readonly modes = ['Destinations', 'Purposes', 'Entries'] as const;
   protected readonly detail = signal<'Destinations' | 'Purposes' | 'Entries'>('Destinations');
   protected readonly zero = 0n;

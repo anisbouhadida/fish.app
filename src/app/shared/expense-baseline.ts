@@ -45,7 +45,9 @@ export function expenseBaseline(
       amount: null,
       included,
       excluded,
-      reason: ids.size ? 'Check selected expenses in this plan.' : 'Select expenses to maintain.',
+      reason: ids.size
+        ? $localize`Check selected expenses in this plan.`
+        : $localize`Select expenses to maintain.`,
     };
   }
   if (method === 'plan') {
@@ -65,11 +67,11 @@ export function expenseBaseline(
     const lines = expenses(row);
     const reason =
       row.currency !== plan.currency
-        ? 'Different currency'
+        ? $localize`Different currency`
         : lines.length !== ids.size
-          ? 'Missing expense'
+          ? $localize`Missing expense`
           : lines.some((line) => line.actual === null)
-            ? 'Missing actual'
+            ? $localize`Missing actual`
             : null;
     if (reason) {
       const missing =
@@ -101,7 +103,7 @@ export function expenseBaseline(
     excluded,
     reason:
       amount === null
-        ? 'No earlier month has all selected expenses reported in this currency.'
+        ? $localize`No earlier month has all selected expenses reported in this currency.`
         : null,
   };
 }

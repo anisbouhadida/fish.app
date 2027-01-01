@@ -1,13 +1,13 @@
 @let c = chart();
 <div class="chartTop">
   <div class="chartTitle">
-    <h3>Savings activity</h3>
+    <h3 i18n>Savings activity</h3>
     @if (rows().length) {
       <div aria-live="polite">{{ c.range }}</div>
     }
   </div>
   @if (rows().length) {
-    <div class="periods" role="group" aria-label="Chart period">
+    <div class="periods" role="group" i18n-aria-label aria-label="Chart period">
       @for (r of periods; track r.n) {
         <button type="button" [attr.aria-pressed]="period() === r.n" (click)="selectPeriod(r.n)">
           {{ r.label }}
@@ -19,15 +19,20 @@
 @if (!c.recorded) {
   <p class="emptyHistory" role="status">
     @if (rows().length) {
-      No activity in this period. Choose All to see earlier entries.
+      <ng-container i18n
+        >No activity in this period. Choose All to see earlier entries.</ng-container
+      >
     } @else {
-      Record a contribution, withdrawal or interest to see your savings over time.
+      <ng-container i18n
+        >Record a contribution, withdrawal or interest to see your savings over time.</ng-container
+      >
     }
   </p>
 } @else {
   <div
     class="plotArea"
     role="group"
+    i18n-aria-label
     aria-label="Savings by period. Use the arrow keys to explore."
     [class.quarters]="c.stepSize === 3"
     [class.annual]="c.stepSize === 12"
@@ -73,23 +78,26 @@
         <strong>{{ row.full }} · {{ unit() }}</strong>
         @if (row.recorded) {
           <div>
-            Contributions <b>{{ money(row.contribution, null) }}</b>
+            <ng-container i18n>Contributions</ng-container>
+            <b>{{ money(row.contribution, null) }}</b>
           </div>
           <div>
-            Withdrawals <b>{{ money(row.withdrawal, null) }}</b>
+            <ng-container i18n>Withdrawals</ng-container>&ngsp;<b>{{
+              money(row.withdrawal, null)
+            }}</b>
           </div>
           <div>
-            Interest <b>{{ money(row.interest, null) }}</b>
+            <ng-container i18n>Interest</ng-container>&ngsp;<b>{{ money(row.interest, null) }}</b>
           </div>
         } @else {
-          No entries
+          <ng-container i18n>No entries</ng-container>
         }
       </div>
     }
   </div>
   <div class="key" aria-hidden="true">
-    <span><i class="inflow"></i>Contributions</span>
-    <span><i class="outflow"></i>Withdrawals</span>
-    <span><i class="yield"></i>Interest</span>
+    <span><i class="inflow"></i><ng-container i18n>Contributions</ng-container></span>
+    <span><i class="outflow"></i><ng-container i18n>Withdrawals</ng-container></span>
+    <span><i class="yield"></i><ng-container i18n>Interest</ng-container></span>
   </div>
 }

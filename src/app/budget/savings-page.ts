@@ -91,7 +91,9 @@ export class SavingsPage {
   protected readonly hasSpending = computed(() =>
     this.snapshot()?.lines.some((line) => line.kind !== 'savings'),
   );
-  private readonly subject = computed(() => (this.view() ? 'your emergency fund' : 'your savings'));
+  private readonly subject = computed(() =>
+    this.view() ? $localize`your emergency fund` : $localize`your savings`,
+  );
   private readonly planRead = resourcePage(this.subject, () => this.budget.reload(), this.budget);
   readonly pageRead = computed<PageRead | null>(() => {
     const read = this.planRead();
@@ -142,7 +144,10 @@ export class SavingsPage {
       return true;
     const editor = this.editor();
     if (editor?.saving()) return false;
-    if (editor?.dirty() && !window.confirm('Discard unsaved changes to ' + this.subject() + '?'))
+    if (
+      editor?.dirty() &&
+      !window.confirm($localize`Discard unsaved changes to ${this.subject()}:subject:?`)
+    )
       return false;
     this.monthPosition = null;
     if (next && selectedMonth(next) !== this.month() && selectedView(next) === this.view()) {

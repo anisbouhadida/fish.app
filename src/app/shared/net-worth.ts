@@ -15,16 +15,16 @@ export interface Valuation extends HoldingDetails {
   carried?: boolean;
 }
 
-const groupLabels: Record<Category, string> = {
-  bank: 'Liquid assets',
-  cash: 'Liquid assets',
-  investment: 'Investments',
-  gold: 'Gold',
-  property: 'Property',
-  other: 'Other assets',
-  current_debt: 'Current liabilities',
-  credit: 'Open credit',
-  long_term_debt: 'Long-term debts',
+// Group by stable identifiers. The displayed labels can change with the locale.
+const groupLabels: Record<Exclude<Category, 'cash'>, string> = {
+  bank: $localize`Liquid assets`,
+  investment: $localize`Investments`,
+  gold: $localize`Gold`,
+  property: $localize`Property`,
+  other: $localize`Other assets`,
+  current_debt: $localize`Current liabilities`,
+  credit: $localize`Open credit`,
+  long_term_debt: $localize`Long-term debts`,
 };
 
 export function amountDue(item: Pick<Valuation, 'category' | 'due'> & { amount: number | null }) {
@@ -54,8 +54,10 @@ export function netWorth(items: Valuation[], currency: Currency) {
     if (checkedAmount(portion) > liability.amount) throw new RangeError('Invalid debt portion');
     due += portion;
   }
-  const groups = Array.from(new Set(Object.values(groupLabels))).flatMap((label) => {
-    const members = rows.filter((row) => groupLabels[row.category] === label);
+  const groups = Object.entries(groupLabels).flatMap(([category, label]) => {
+    const members = rows.filter(
+      (row) => (row.category === 'cash' ? 'bank' : row.category) === category,
+    );
     if (!members.length) return [];
     return [
       {
@@ -86,10 +88,8 @@ export function positionCount(totals: NonNullable<ReturnType<typeof netWorth>>) 
   const debts = totals.groups
     .filter((group) => group.debt)
     .reduce((count, group) => count + group.items.length, 0);
-  return [
-    assets ? assets + (assets === 1 ? ' asset' : ' assets') : '',
-    debts ? debts + (debts === 1 ? ' liability' : ' liabilities') : '',
-  ]
-    .filter(Boolean)
-    .join(' and ');
+  const owned = assets === 1 ? $localize`1 asset` : $localize`${assets}:count: assets`;
+  const owed = debts === 1 ? $localize`1 liability` : $localize`${debts}:count: liabilities`;
+  if (!assets || !debts) return assets ? owned : debts ? owed : '';
+  return $localize`${owned}:assets: and ${owed}:liabilities:`;
 }

@@ -43,6 +43,20 @@ import { SavingsError, SavingsService } from './savings-service';
   styleUrl: './savings-entry-dialog.scss',
 })
 export class SavingsEntryDialog {
+  protected readonly text = {
+    to: $localize`To`,
+    destination: $localize`Destination`,
+    chooseAnotherAccount: $localize`Choose another account`,
+    chooseADestination: $localize`Choose a destination`,
+    noteOptional: $localize`Note (optional)`,
+    purposeOptional: $localize`Purpose (optional)`,
+    decreases: $localize`Decreases`,
+    increases: $localize`Increases`,
+    saving: $localize`Saving…`,
+    saveTransfer: $localize`Save transfer`,
+    saveEntry: $localize`Save entry`,
+  };
+
   private readonly preferences = inject(AccountPreferences);
   readonly unit = input.required<Currency>();
   readonly month = input.required<string>();
@@ -187,12 +201,12 @@ export class SavingsEntryDialog {
     const value = this.form.getRawValue();
     const source = value.kind === 'transfer' ? this.source() : undefined;
     if (value.kind === 'transfer' && !source)
-      return this.reject('source', 'Choose the account to transfer from.');
+      return this.reject('source', $localize`Choose the account to transfer from.`);
     if (source && source.holding_id === value.destination)
-      return this.reject('destination', 'Choose a different receiving account.');
+      return this.reject('destination', $localize`Choose a different receiving account.`);
     const destination = this.options().find((item) => item.holding_id === value.destination);
     if (!destination) {
-      return this.reject('destination', 'Choose where the savings are held.');
+      return this.reject('destination', $localize`Choose where the savings are held.`);
     }
     let amount;
     try {
@@ -200,31 +214,27 @@ export class SavingsEntryDialog {
     } catch {
       return this.reject(
         'amount',
-        'Enter a positive amount up to 90,071,992,547,409.91 with up to two decimal places.',
+        $localize`Enter a positive amount up to 90,071,992,547,409.91 with up to two decimal places.`,
       );
     }
     if (!amount) {
-      return this.reject('amount', 'Enter an amount greater than zero.');
+      return this.reject('amount', $localize`Enter an amount greater than zero.`);
     }
 
     if (source && amount > source.amount) {
       return this.reject(
         'amount',
-        'You can transfer up to ' +
-          this.money(source.amount, this.unit()) +
-          ' from ' +
-          this.accounts().names.get(source.holding_id) +
-          '.',
+        $localize`You can transfer up to ${this.money(source.amount, this.unit())}:amount: from ${this.accounts().names.get(source.holding_id)}:source:.`,
       );
     }
     if (value.kind === 'withdrawal' && amount > destination.amount) {
       return this.reject(
         'amount',
-        'You can withdraw up to ' + this.money(destination.amount, this.unit()) + '.',
+        $localize`You can withdraw up to ${this.money(destination.amount, this.unit())}:amount:.`,
       );
     }
     if (value.kind !== 'withdrawal' && !Number.isSafeInteger(destination.amount + amount)) {
-      return this.reject('amount', 'This amount would exceed the supported balance.');
+      return this.reject('amount', $localize`This amount would exceed the supported balance.`);
     }
     this.saving.set(true);
     try {
@@ -252,7 +262,7 @@ export class SavingsEntryDialog {
         this.committed.set(error.committed);
       } else {
         this.error.set(
-          'Could not confirm the save. Your entry is here. Retry to check or complete it.',
+          $localize`Could not confirm the save. Your entry is here. Retry to check or complete it.`,
         );
       }
     } finally {

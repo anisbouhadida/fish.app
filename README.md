@@ -42,7 +42,13 @@ The production build is a static Angular SPA in `dist/fish-app/browser`. The Clo
 
 ## Profile and settings
 
-Open the account menu in the signed-in header. **Profile** (`/profile`) shows the account email and creation date. You can edit the display name, choose Ink, Pearl or initials, and change your password. **Settings** (`/settings`) controls the monthly budgeting style, the currency for new plans, currencies shown in Net worth and Savings, and the number format for displayed amounts. Theme and language choices are saved for later. The app stays in English with a light theme.
+Open the account menu in the signed-in header. **Profile** (`/profile`) shows the account email and creation date. You can edit the display name, choose Ink, Pearl or initials, and change your password. **Settings** (`/settings`) controls the monthly budgeting style, the currency for new plans, currencies shown in Net worth and Savings, and the number format for displayed amounts. Under **Appearance → Language**, choose English (the default) or Français. Fish.app saves the language on your account and reloads the same page. Save or cancel any budget target edits first. Changing languages leaves the number format and your own labels alone. The theme stays light.
+
+### Translations
+
+Mark template text with Angular’s `i18n` and `i18n-*` attributes and use `$localize` for TypeScript messages. Run `npm run extract-i18n` to refresh `src/locale/messages.en.json`, then update the matching IDs and placeholders in `messages.fr.json`. Run `npm test -- --watch=false` to check both catalogs.
+
+The static app uses Angular runtime localization. A tab remembers only its last language code for first paint. Fish.app loads the French catalog and locale data before evaluating the routes and components. The signed-in profile takes precedence when a session starts or changes.
 
 Preferences live in the signed-in user's Supabase Auth metadata. They never determine data access. Enable **Require current password when changing password** in the hosted Auth settings before release. The local configuration enables it on the next stack start. The app also checks the current password in a temporary session before submitting the change.
 

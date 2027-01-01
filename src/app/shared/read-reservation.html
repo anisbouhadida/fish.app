@@ -14,9 +14,10 @@
   @case ('worth') {
     <section class="trend">
       <div class="current"><ng-container [ngTemplateOutlet]="amount" /></div>
-      <div class="chart" aria-hidden="true"><span>Loading history…</span></div>
-      <nav class="actions" aria-label="Net worth actions">
+      <div class="chart" aria-hidden="true"><span i18n>Loading history…</span></div>
+      <nav class="actions" i18n-aria-label aria-label="Net worth actions">
         <a
+          i18n
           matButton="filled"
           routerLink="/review"
           [queryParams]="{ view: 'balances', currency: target.currency }"
@@ -25,14 +26,14 @@
       </nav>
     </section>
     <div class="indicators">
-      @for (label of ['Solvency', 'Liquidity']; track label) {
+      @for (label of [text.solvency, text.liquidity]; track label) {
         <div>
           <span class="bar"></span><strong>{{ label }}</strong>
         </div>
       }
     </div>
     <div class="split">
-      @for (label of ['Assets', 'Liabilities']; track label) {
+      @for (label of [text.assets, text.liabilities]; track label) {
         <section>
           <h2>{{ label }}</h2>
           <span class="bar"></span>
@@ -42,21 +43,21 @@
   }
   @case ('savings') {
     <section class="activity">
-      <h2>Savings · {{ month }}</h2>
+      <h2 i18n>Savings · {{ month }}</h2>
       <app-pending-activity />
     </section>
   }
   @case ('plan') {
     <div class="plan budgetHero compact">
       <div class="budgetLead">
-        <h2>Left to allocate</h2>
+        <h2 i18n>Left to allocate</h2>
         <div class="budgetNumber"><span class="bar"></span></div>
       </div>
       <section>
-        <h3>Allocations</h3>
+        <h3 i18n>Allocations</h3>
         <div class="bar track"></div>
         <div class="groups">
-          @for (label of ['Needs', 'Wants', 'Savings']; track label) {
+          @for (label of [text.needs, text.wants, text.savings]; track label) {
             <div>{{ label }}<span class="bar"></span></div>
           }
         </div>
@@ -65,48 +66,52 @@
   }
   @case ('actuals') {
     <section class="ledger actuals">
-      <h2>Report spending</h2>
-      <p>Leave unreported amounts blank. Enter zero for a category with no spending.</p>
+      <h2 i18n>Report spending</h2>
+      <p i18n>Leave unreported amounts blank. Enter zero for a category with no spending.</p>
       <p><span class="bar text"></span></p>
       <p><span class="bar text"></span></p>
-      <h3>Category comparison · {{ month }}</h3>
+      <h3 i18n>Category comparison · {{ month }}</h3>
       <ng-container
         [ngTemplateOutlet]="rows"
-        [ngTemplateOutletContext]="{ $implicit: ['Category', 'Planned', 'Actual', 'Difference'] }"
+        [ngTemplateOutletContext]="{
+          $implicit: [text.category, text.planned, text.actual, text.difference],
+        }"
       />
     </section>
   }
   @case ('emergency') {
     <section class="ledger">
-      <h2>Emergency fund</h2>
+      <h2 i18n>Emergency fund</h2>
       <ng-container [ngTemplateOutlet]="amount" />
-      <h2>Expenses to maintain</h2>
+      <h2 i18n>Expenses to maintain</h2>
       <div class="status"><span class="bar text"></span></div>
-      <h2>Accessible portions</h2>
+      <h2 i18n>Accessible portions</h2>
     </section>
   }
   @case ('history') {
     <ng-container
       [ngTemplateOutlet]="rows"
       [ngTemplateOutletContext]="{
-        $implicit: ['Date', 'Assets', 'Liabilities', 'Net worth', 'Change'],
+        $implicit: [text.date, text.assets, text.liabilities, text.netWorth, text.change],
       }"
     />
   }
   @case ('balances') {
-    @for (label of ['Assets', 'Liabilities']; track label) {
+    @for (label of [text.assets, text.liabilities]; track label) {
       <section class="ledger">
         <h2>{{ label }}</h2>
         <ng-container
           [ngTemplateOutlet]="rows"
-          [ngTemplateOutletContext]="{ $implicit: ['Holding', 'Valuation date', 'Type', 'Amount'] }"
+          [ngTemplateOutletContext]="{
+            $implicit: [text.holding, text.valuationDate, text.type, text.amount],
+          }"
         />
       </section>
     }
   }
   @case ('receipt') {
     <section class="ledger">
-      <h2>Net worth</h2>
+      <h2 i18n>Net worth</h2>
       <ng-container [ngTemplateOutlet]="amount" />
     </section>
   }

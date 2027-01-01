@@ -25,22 +25,24 @@ import { Holding, ReviewService } from './review-service';
   template: `
     @if (inDialog()) {
       <button
+        i18n
         #trigger
         class="history-action"
         type="button"
         aria-haspopup="dialog"
-        [attr.aria-label]="'History for ' + identity()"
+        [attr.aria-label]="historyForLabel(identity())"
         (click)="showHistory(trigger, panel)"
       >
         History
       </button>
     } @else {
       <button
+        i18n
         #trigger
         matButton
         type="button"
         [attr.aria-expanded]="open()"
-        [attr.aria-label]="'Balance history for ' + identity()"
+        [attr.aria-label]="balanceHistoryForLabel(identity())"
         (click)="open.set(!open())"
       >
         Balance history
@@ -55,27 +57,34 @@ import { Holding, ReviewService } from './review-service';
     <ng-template #panel>
       <section class="history-panel">
         <header>
-          <h2 [id]="titleId()">{{ identity() }} · History</h2>
-          <button matButton type="button" aria-label="Dismiss history" (click)="dialogRef?.close()">
+          <h2 i18n [id]="titleId()">{{ identity() }} · History</h2>
+          <button
+            matButton
+            type="button"
+            i18n-aria-label
+            aria-label="Dismiss history"
+            (click)="dialogRef?.close()"
+          >
             ×
           </button>
         </header>
         <ng-container [ngTemplateOutlet]="entriesView" />
         @if (canCorrect()) {
-          <button matButton type="button" class="correct" (click)="correctEarlier()">
+          <button i18n matButton type="button" class="correct" (click)="correctEarlier()">
             Correct earlier balance
           </button>
-          <p>The holding stays closed. Choose a date before closure.</p>
+          <p i18n>The holding stays closed. Choose a date before closure.</p>
         }
       </section>
     </ng-template>
     <ng-template #groupPanel let-ref="dialogRef">
       <section class="history-panel">
         <header>
-          <h2>Related balances</h2>
+          <h2 i18n>Related balances</h2>
           <button
             matButton
             type="button"
+            i18n-aria-label
             aria-label="Dismiss related balances"
             (click)="ref.close()"
           >
@@ -83,14 +92,16 @@ import { Holding, ReviewService } from './review-service';
           </button>
         </header>
         @if (group.isLoading()) {
-          <p role="status">Loading related balances…</p>
+          <p i18n role="status">Loading related balances…</p>
         } @else if (group.error()) {
-          <p role="alert">Could not load related balances.</p>
-          <button matButton type="button" (click)="group.reload()">Retry</button>
+          <p i18n role="alert">Could not load related balances.</p>
+          <button i18n matButton type="button" (click)="group.reload()">Retry</button>
         } @else if (group.hasValue()) {
           @let result = group.value();
-          <p>Effective {{ result.effective_date | date: 'd MMM y' }} · {{ result.currency }}</p>
-          <p>Saved {{ result.saved_at | date: 'd MMM y, HH:mm:ss' }}</p>
+          <p i18n>
+            Effective {{ result.effective_date | date: 'd MMM y' }} · {{ result.currency }}
+          </p>
+          <p i18n>Saved {{ result.saved_at | date: 'd MMM y, HH:mm:ss' }}</p>
           @if (result.note) {
             <p>{{ result.note }}</p>
           }
@@ -100,29 +111,29 @@ import { Holding, ReviewService } from './review-service';
                 <strong>{{ row.name }}</strong>
                 <span>{{
                   row.action === 'reference'
-                    ? 'Already updated'
+                    ? text.alreadyUpdated
                     : row.action === 'close'
-                      ? 'Closed'
+                      ? text.closed
                       : row.action === 'create'
-                        ? 'Added'
-                        : 'Updated'
+                        ? text.added
+                        : text.updated
                 }}</span>
                 @if (row.amount !== undefined) {
                   <span>{{ money(row.amount, result.currency) }}</span>
                 }
                 <small
                   >{{ row.effective_date | date: 'd MMM y'
-                  }}{{ row.superseded ? ' · Superseded on this date' : '' }}</small
+                  }}{{ row.superseded ? text.supersededOnThisDate : '' }}</small
                 >
               </li>
             }
           </ol>
-          <p>
+          <p i18n>
             Net worth after saving · {{ result.effective_date | date: 'd MMM y' }} ·
             {{ money(result.dated_after, result.currency) }}
           </p>
           @if (result.effective_date !== result.preview_date) {
-            <p>
+            <p i18n>
               Net worth after saving · {{ result.preview_date | date: 'd MMM y' }} ·
               {{ money(result.current_after, result.currency) }}
             </p>
@@ -132,10 +143,11 @@ import { Holding, ReviewService } from './review-service';
     </ng-template>
     <ng-template #entriesView let-trigger>
       @if (entries.isLoading()) {
-        <p role="status">Loading balance history…</p>
+        <p i18n role="status">Loading balance history…</p>
       } @else if (entries.error()) {
-        <p role="alert">Could not load balance history.</p>
+        <p i18n role="alert">Could not load balance history.</p>
         <button
+          i18n
           matButton
           type="button"
           (click)="trigger ? trigger.focus() : focusHistoryHeading(); entries.reload()"
@@ -149,31 +161,32 @@ import { Holding, ReviewService } from './review-service';
         }
         <ol
           [attr.aria-label]="
-            'All balance updates for ' + holding().name + (reference() ? ' · ' + reference() : '')
+            text.allBalanceUpdatesFor + holding().name + (reference() ? ' · ' + reference() : '')
           "
         >
           @for (entry of entries.value(); track entry.entry_id || $index) {
             <li>
               <strong
-                >{{ entry.is_closure ? 'Closed' : 'Effective' }}
+                >{{ entry.is_closure ? text.closed : text.effective }}
                 {{ entry.effective_date | date: 'd MMM y' }}</strong
               >
-              <span
+              <span i18n
                 >Previous
                 {{
                   entry.previous_amount === null ? '—' : money(entry.previous_amount, unit)
                 }}</span
               >
-              <span>New {{ money(entry.amount, unit) }}</span>
+              <span i18n>New {{ money(entry.amount, unit) }}</span>
               @if (holding().category === 'gold') {
-                <span>Weight {{ goldWeight(entry.weight_mg) }}</span>
+                <span i18n>Weight {{ goldWeight(entry.weight_mg) }}</span>
               }
-              <small
+              <small i18n
                 >Saved {{ entry.saved_at | date: 'd MMM y, HH:mm:ss'
-                }}{{ entry.superseded ? ' · Superseded on this date' : '' }}</small
+                }}{{ entry.superseded ? text.supersededOnThisDate : '' }}</small
               >
               @for (id of entry.group_ids; track id; let index = $index) {
                 <button
+                  i18n
                   matButton
                   type="button"
                   aria-haspopup="dialog"
@@ -186,7 +199,7 @@ import { Holding, ReviewService } from './review-service';
           }
         </ol>
         @if (!entries.value().length) {
-          <p>No balance history recorded.</p>
+          <p i18n>No balance history recorded.</p>
         }
       }
     </ng-template>
@@ -262,6 +275,16 @@ import { Holding, ReviewService } from './review-service';
   `,
 })
 export class BalanceHistory {
+  protected readonly text = {
+    alreadyUpdated: $localize`Already updated`,
+    closed: $localize`Closed`,
+    added: $localize`Added`,
+    updated: $localize`Updated`,
+    supersededOnThisDate: $localize` · Superseded on this date`,
+    allBalanceUpdatesFor: $localize`All balance updates for `,
+    effective: $localize`Effective`,
+  };
+
   readonly holding = input.required<Holding>();
   readonly reference = input<string>();
   readonly inDialog = input(false);
@@ -314,7 +337,7 @@ export class BalanceHistory {
   protected showGroup(id: string, template: TemplateRef<unknown>, event: MouseEvent) {
     this.groupId.set(id);
     this.groupDialog = this.dialog.open(template, {
-      ariaLabel: 'Related balances',
+      ariaLabel: $localize`Related balances`,
       ariaModal: true,
       width: '42rem',
       maxWidth: 'calc(100% - 32px)',
@@ -339,4 +362,11 @@ export class BalanceHistory {
         : undefined,
     loader: ({ params }) => this.service.history(params.id),
   });
+
+  protected historyForLabel(name: string) {
+    return $localize`History for ${name}:name:`;
+  }
+  protected balanceHistoryForLabel(name: string) {
+    return $localize`Balance history for ${name}:name:`;
+  }
 }

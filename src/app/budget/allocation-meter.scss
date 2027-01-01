@@ -130,8 +130,11 @@
   .meterAmounts .targetAmount [aria-hidden] {
     display: none;
   }
-  .meterAmounts .targetAmount:before {
-    content: 'Target ';
+  .meterAmounts .targetAmount .visuallyHidden {
+    position: static;
+    clip-path: none;
+    width: auto;
+    height: auto;
     font-size: 0.76rem;
   }
   .meterLabel {

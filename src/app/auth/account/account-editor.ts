@@ -22,12 +22,12 @@ import { Portrait } from './portrait';
 
 export type Edit = 'name' | 'portrait' | 'password' | 'currencies' | Currency;
 const titles = {
-  name: 'Edit name',
-  portrait: 'Choose a portrait',
-  password: 'Change password',
-  currencies: 'Currencies shown',
-  EUR: 'Use EUR for new budgets?',
-  DZD: 'Use DZD for new budgets?',
+  name: $localize`Edit name`,
+  portrait: $localize`Choose a portrait`,
+  password: $localize`Change password`,
+  currencies: $localize`Currencies shown`,
+  EUR: $localize`Use EUR for new budgets?`,
+  DZD: $localize`Use DZD for new budgets?`,
 };
 
 @Component({
@@ -45,6 +45,11 @@ export class AccountEditor {
   protected readonly account = inject(AccountPreferences);
   protected readonly title = computed(() => titles[this.edit()]);
   protected readonly portraits = portraits;
+  protected readonly portraitNames = {
+    Ink: $localize`Ink`,
+    Pearl: $localize`Pearl`,
+    Initials: $localize`Initials`,
+  };
   protected readonly currencies = currencies;
   protected readonly currencyNames = currencyNames;
   protected readonly saving = signal(false);
@@ -97,13 +102,15 @@ export class AccountEditor {
     const edit = this.edit();
     const name = this.name.value.trim();
     const { current, next, confirm } = this.password.getRawValue();
-    if (edit === 'name' && !name) return this.reject('Enter a display name.', 'display-name');
+    if (edit === 'name' && !name)
+      return this.reject($localize`Enter a display name.`, 'display-name');
     if (edit === 'password') {
-      if (!current) return this.reject('Enter your current password.', 'current');
+      if (!current) return this.reject($localize`Enter your current password.`, 'current');
       if (next.length < 12)
-        return this.reject('Use at least 12 characters for the new password.', 'next');
-      if (next === current) return this.reject('Choose a different password.', 'next');
-      if (next !== confirm) return this.reject('The new passwords don’t match.', 'confirm');
+        return this.reject($localize`Use at least 12 characters for the new password.`, 'next');
+      if (next === current) return this.reject($localize`Choose a different password.`, 'next');
+      if (next !== confirm)
+        return this.reject($localize`The new passwords don’t match.`, 'confirm');
     }
     this.saving.set(true);
     try {
@@ -111,15 +118,15 @@ export class AccountEditor {
       switch (edit) {
         case 'name':
           await this.account.save({ display_name: name });
-          message = 'Name updated.';
+          message = $localize`Name updated.`;
           break;
         case 'portrait':
           await this.account.save({ fish_portrait: this.portrait() });
-          message = 'Portrait updated.';
+          message = $localize`Portrait updated.`;
           break;
         case 'password':
           await this.auth.changePassword(current, next);
-          message = 'Password changed.';
+          message = $localize`Password changed.`;
           break;
         case 'currencies':
           await this.account.save({
@@ -127,14 +134,14 @@ export class AccountEditor {
               (c) => this.visible.controls[c].value || c === this.account.main(),
             ),
           });
-          message = 'Currencies updated.';
+          message = $localize`Currencies updated.`;
           break;
         default:
           await this.account.save({
             fish_main_currency: edit,
             fish_currencies: [...new Set([...this.account.visible(), edit])],
           });
-          message = 'Main currency updated.';
+          message = $localize`Main currency updated.`;
       }
       if (!this.destroy.destroyed) this.finish(message);
     } catch (error) {
@@ -142,13 +149,13 @@ export class AccountEditor {
       const code = isAuthError(error) ? error.code : null;
       if (code === 'invalid_credentials' || code === 'current_password_invalid') {
         this.password.controls.current.reset();
-        this.reject('Check your current password and try again.', 'current');
+        this.reject($localize`Check your current password and try again.`, 'current');
       } else if (code === 'weak_password' || code === 'same_password') {
-        this.reject('Choose a stronger password that you haven’t used before.', 'next');
+        this.reject($localize`Choose a stronger password that you haven’t used before.`, 'next');
       } else if (code === 'reauthentication_needed') {
-        this.reject('Sign in again before changing your password.');
+        this.reject($localize`Sign in again before changing your password.`);
       } else {
-        this.reject('Couldn’t save changes. Please try again.');
+        this.reject($localize`Couldn’t save changes. Please try again.`);
       }
     } finally {
       this.saving.set(false);

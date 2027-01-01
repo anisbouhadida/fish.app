@@ -2,7 +2,7 @@ import { CategoryPages, CategoryPageControls } from './category-pages';
 import { SavingsService } from './savings-service';
 import { actualSavings } from '../shared/savings';
 import { AccountPreferences } from '../auth/account/account-preferences';
-import { DatePipe, formatDate, NgTemplateOutlet } from '@angular/common';
+import { DatePipe, DecimalPipe, formatDate, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   afterRenderEffect,
@@ -11,6 +11,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  LOCALE_ID,
   Injector,
   resource,
   signal,
@@ -49,6 +50,7 @@ import { BudgetConflict, BudgetService } from './budget-service';
   imports: [
     CategoryPageControls,
     DatePipe,
+    DecimalPipe,
     RouterLink,
     SaveFeedback,
     SilkState,
@@ -71,6 +73,25 @@ import { BudgetConflict, BudgetService } from './budget-service';
   ],
 })
 export class Budget {
+  protected readonly text = {
+    leftToAllocate: $localize`Left to allocate`,
+    returnToActuals: $localize`Return to actuals`,
+    returnToEmergencyFund: $localize`Return to emergency fund`,
+    category: $localize`category`,
+    categories: $localize`categories`,
+    expectedPay: $localize`Expected pay`,
+    receivedPay: $localize`Received pay`,
+    notReported: $localize`Not reported`,
+    editPlan: $localize`Edit plan`,
+    createAPlan: $localize`Create a plan`,
+    enterYourTakeHomePay: $localize`Enter your take-home pay. An estimate is fine before payday.`,
+    month: $localize` / month`,
+    optional: $localize`Optional`,
+    saving: $localize`Saving…`,
+    savePlan: $localize`Save plan`,
+  };
+
+  private readonly locale = inject(LOCALE_ID);
   private readonly preferences = inject(AccountPreferences);
   private readonly service = inject(BudgetService);
   private readonly destroyRef = inject(DestroyRef);
@@ -122,7 +143,7 @@ export class Budget {
   protected readonly loadError = signal(false);
   readonly pageRead = computed(() =>
     pageRead(
-      this.view() === 'actuals' ? 'your actuals' : 'your budget',
+      this.view() === 'actuals' ? $localize`your actuals` : $localize`your budget`,
       this.loading(),
       this.loadError(),
       () => void this.load(true),
@@ -136,7 +157,11 @@ export class Budget {
   protected readonly shortViewport = computed(() => this.visibleHeight() <= 576);
   protected readonly money = injectMoney();
   protected readonly zero = 0n;
-  protected readonly labels = ['Needs', 'Wants', 'Savings and extra debt'];
+  protected readonly labels = [
+    $localize`Needs`,
+    $localize`Wants`,
+    $localize`Savings and extra debt`,
+  ];
   protected readonly calculation = computed(() => {
     this.changes();
     try {
@@ -179,7 +204,7 @@ export class Budget {
         pay: null,
         groups: [],
         field: error instanceof PlanInputError ? error.field : '',
-        error: error instanceof Error ? error.message : 'Check the plan inputs.',
+        error: error instanceof Error ? error.message : $localize`Check the plan inputs.`,
       };
     }
   });
@@ -208,10 +233,10 @@ export class Budget {
 
   protected readonly balanceLabel = computed(() => {
     const pay = this.calculation().pay;
-    if (!pay) return 'Plan total unavailable';
-    if (pay.remaining === null) return 'Left to allocate';
-    if (pay.remaining < 0n) return 'Overallocated';
-    return pay.remaining === 0n ? 'Fully allocated' : 'Left to allocate';
+    if (!pay) return $localize`Plan total unavailable`;
+    if (pay.remaining === null) return $localize`Left to allocate`;
+    if (pay.remaining < 0n) return $localize`Overallocated`;
+    return pay.remaining === 0n ? $localize`Fully allocated` : $localize`Left to allocate`;
   });
   protected readonly scale = computed(() => {
     const pay = this.calculation().pay;
@@ -240,7 +265,7 @@ export class Budget {
   }
   protected groupName(i: number) {
     return i === 2 && !this.calculation().plan?.lines.some((line) => line.kind === 'extra_debt')
-      ? 'Savings'
+      ? $localize`Savings`
       : this.labels[i];
   }
   protected kindLabel(kind: AllocationKind) {
@@ -259,7 +284,7 @@ export class Budget {
     if (!original) return;
     const trigger = this.copied() ? '.copy-plan' : '.create-plan';
     if (reset) {
-      if (this.form.dirty && !window.confirm('Discard your unsaved budget edits?')) return;
+      if (this.form.dirty && !window.confirm($localize`Discard your unsaved budget edits?`)) return;
       this.populate(original);
       this.copied.set(false);
       this.copyMessage.set('');
@@ -356,7 +381,7 @@ export class Budget {
     const editor = this.actuals();
     if (this.saving() || editor?.saving()) return false;
     const dirty = this.view() === 'actuals' ? editor?.dirty() : this.form.dirty;
-    return !dirty || window.confirm('Discard your unsaved budget edits?');
+    return !dirty || window.confirm($localize`Discard your unsaved budget edits?`);
   }
 
   protected beforeUnload(event: BeforeUnloadEvent) {
@@ -376,11 +401,13 @@ export class Budget {
     let index = lines.controls.findIndex(
       (row) =>
         row.controls.kind.value === 'savings' &&
-        row.controls.category.value.trim().toLowerCase() === 'emergency fund',
+        ['emergency fund', 'épargne de précaution'].includes(
+          row.controls.category.value.trim().toLowerCase(),
+        ),
     );
     if (index < 0) {
       const line = lineForm();
-      line.patchValue({ category: 'Emergency fund', kind: 'savings' });
+      line.patchValue({ category: $localize`Emergency fund`, kind: 'savings' });
       index = lines.length;
       lines.push(line);
       lines.markAsDirty();
@@ -404,7 +431,7 @@ export class Budget {
     if (this.version() || this.form.dirty || this.saving()) return;
     const destination = this.selected();
     const prior = previousMonth(destination);
-    const monthLabel = formatDate(prior + '-01', 'MMMM y', 'en');
+    const monthLabel = formatDate(prior + '-01', 'MMMM y', this.locale);
     this.copyMessage.set('');
     this.saving.set(true);
     try {
@@ -413,7 +440,7 @@ export class Budget {
       this.previous.set(source);
       if (!source?.lines.length) {
         this.copyMessage.set(
-          'No allocations found for ' + monthLabel + '. Start with a blank plan.',
+          $localize`No allocations found for ${monthLabel}:month:. Start with a blank plan.`,
         );
         return;
       }
@@ -433,12 +460,12 @@ export class Budget {
       this.copied.set(true);
       this.copyMessage.set(
         changed
-          ? 'Copied categories from ' + monthLabel + '. Enter new amounts in ' + currency + '.'
-          : 'Last month’s categories and planned amounts are ready to edit.',
+          ? $localize`Copied categories from ${monthLabel}:month:. Enter new amounts in ${currency}:currency:.`
+          : $localize`Last month’s categories and planned amounts are ready to edit.`,
       );
     } catch {
       this.copyMessage.set(
-        'Could not load ' + monthLabel + '. Try again or start with a blank plan.',
+        $localize`Could not load ${monthLabel}:month:. Try again or start with a blank plan.`,
       );
     } finally {
       this.saving.set(false);
@@ -577,8 +604,8 @@ export class Budget {
       if (this.destroyRef.destroyed) return;
       this.saveError.set(
         error instanceof BudgetConflict
-          ? 'A newer plan exists for this month. Your edits are still here. Reopen the month before saving again.'
-          : 'Could not save the plan. Your edits are still here. Check your connection and try again.',
+          ? $localize`A newer plan exists for this month. Your edits are still here. Reopen the month before saving again.`
+          : $localize`Could not save the plan. Your edits are still here. Check your connection and try again.`,
       );
     } finally {
       if (!this.destroyRef.destroyed) this.saving.set(false);

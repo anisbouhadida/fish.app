@@ -9,12 +9,13 @@
     @let busy = saving();
     <header class="dialogTop">
       <div>
-        <h2 id="correction-title">{{ deleting() ? 'Delete entry?' : 'Edit entry' }}</h2>
+        <h2 id="correction-title">{{ deleting() ? text.deleteEntry : text.editEntry }}</h2>
         <p>{{ old.month | date: 'MMMM y' }} · {{ old.currency }}</p>
       </div>
       <button
         type="button"
         class="dismiss"
+        i18n-aria-label
         aria-label="Close editor"
         [disabled]="busy"
         (click)="close()"
@@ -36,7 +37,7 @@
             <strong>{{ kinds[old.kind] }} · {{ accounts().movement(old) }}</strong>
             <b>{{ money(old.amount, old.currency) }}</b>
           </div>
-          <p class="removeWarning">
+          <p i18n class="removeWarning">
             This will reverse the saved entry. You can’t undo this deletion.
           </p>
         } @else {
@@ -45,6 +46,7 @@
               class="choiceGroup"
               [class.legacy]="old.affects_balance === false"
               role="radiogroup"
+              i18n-aria-label
               aria-label="Activity"
             >
               @for (choice of choices; track choice[0]) {
@@ -61,7 +63,8 @@
               }
             </div>
             <label
-              >Amount<span class="amountBox"
+              ><ng-container i18n>Amount</ng-container
+              ><span class="amountBox"
                 ><b>{{ old.currency }}</b>
                 <input
                   name="correctAmount"
@@ -73,9 +76,9 @@
             ></label>
             @if (transfer()) {
               <label
-                >From
+                ><ng-container i18n>From</ng-container>
                 <select formControlName="source" required (change)="sourceChanged()">
-                  <option value="">Choose an account</option>
+                  <option i18n value="">Choose an account</option>
                   @for (item of options(); track item.id) {
                     <option [value]="item.id">{{ item.label }}</option>
                   }
@@ -83,10 +86,10 @@
               </label>
             }
             <label
-              >{{ transfer() ? 'To' : 'Destination' }}
+              >{{ transfer() ? text.to : text.destination }}
               <select formControlName="destination" required>
                 <option value="">
-                  {{ transfer() ? 'Choose another account' : 'Choose a destination' }}
+                  {{ transfer() ? text.chooseAnotherAccount : text.chooseADestination }}
                 </option>
                 @for (item of options(); track item.id) {
                   <option
@@ -99,25 +102,31 @@
               </select>
             </label>
             <div class="correctionFields">
-              <label>Month<input type="month" formControlName="month" required /></label>
               <label
-                >{{ transfer() ? 'Note (optional)' : 'Purpose (optional)'
-                }}<input formControlName="purpose" placeholder="e.g. Emergency fund"
+                ><ng-container i18n>Month</ng-container
+                ><input type="month" formControlName="month" required
+              /></label>
+              <label
+                >{{ transfer() ? text.noteOptional : text.purposeOptional
+                }}<input
+                  formControlName="purpose"
+                  i18n-placeholder
+                  placeholder="e.g. Emergency fund"
               /></label>
             </div>
           </fieldset>
         }
         @if (!deleting() && destinations.isLoading()) {
-          <p role="status">Loading destinations…</p>
+          <p i18n role="status">Loading destinations…</p>
         }
         @if (!deleting() && destinations.error()) {
-          <p role="alert">Could not load destinations.</p>
-          <button type="button" matButton (click)="destinations.reload()">
+          <p i18n role="alert">Could not load destinations.</p>
+          <button i18n type="button" matButton (click)="destinations.reload()">
             Retry destinations
           </button>
         }
         @if (old.affects_balance === false) {
-          <p class="entryNote">
+          <p i18n class="entryNote">
             This earlier entry was recorded separately. Changes leave account balances unchanged.
           </p>
         }
@@ -134,9 +143,9 @@
                 </span>
                 <strong>
                   @if (row.before === null || row.after === null) {
-                    No balance on file
+                    <ng-container i18n>No balance on file</ng-container>
                   } @else if (row.before === row.after) {
-                    Unchanged
+                    <ng-container i18n>Unchanged</ng-container>
                   } @else {
                     <span>{{ money(row.before, null) }} → </span>{{ money(row.after, null) }}
                   }
@@ -146,19 +155,19 @@
             @for (row of impact.budgets; track row.month) {
               <div>
                 <span
-                  >Budget savings
+                  ><ng-container i18n>Budget savings</ng-container>
                   @if (impact.budgets.length > 1) {
                     · {{ row.month | date: 'MMM y' }}
                   }
                 </span>
                 <strong>
                   @if (!row.hasPlan) {
-                    No {{ old.currency }} budget
+                    <ng-container i18n>No {{ old.currency }} budget</ng-container>
                   } @else if (row.before === row.after) {
-                    Unchanged
+                    <ng-container i18n>Unchanged</ng-container>
                   } @else {
-                    <span>{{ row.before ? money(row.before, null) : 'Not reported' }} → </span
-                    >{{ row.after ? money(row.after, null) : 'Not reported' }}
+                    <span>{{ row.before ? money(row.before, null) : text.notReported }} → </span
+                    >{{ row.after ? money(row.after, null) : text.notReported }}
                   }
                 </strong>
               </div>
@@ -167,15 +176,16 @@
           @if (validation() || message()) {
             <p role="alert">{{ validation() || message() }}</p>
           } @else if (preview.error()) {
-            <p role="alert">Could not check this change.</p>
-            <button matButton type="button" (click)="preview.reload()">Retry preview</button>
+            <p i18n role="alert">Could not check this change.</p>
+            <button i18n matButton type="button" (click)="preview.reload()">Retry preview</button>
           } @else if (preview.isLoading()) {
-            <p class="checking">Checking balances…</p>
+            <p i18n class="checking">Checking balances…</p>
           }
         </div>
         <div class="entryButtons">
           @if (deleting()) {
             <button
+              i18n
               matButton
               type="button"
               [disabled]="busy"
@@ -184,11 +194,12 @@
             >
               Keep entry
             </button>
-            <button matButton="filled" type="submit" [disabled]="!preview.hasValue() || busy">
+            <button i18n matButton="filled" type="submit" [disabled]="!preview.hasValue() || busy">
               Delete entry
             </button>
           } @else {
             <button
+              i18n
               matButton
               type="button"
               [disabled]="busy"
@@ -197,8 +208,10 @@
             >
               Delete
             </button>
-            <button matButton type="button" [disabled]="busy" (click)="cancel()">Cancel</button>
-            <button matButton="filled" type="submit" [disabled]="!preview.hasValue() || busy">
+            <button i18n matButton type="button" [disabled]="busy" (click)="cancel()">
+              Cancel
+            </button>
+            <button i18n matButton="filled" type="submit" [disabled]="!preview.hasValue() || busy">
               Save changes
             </button>
           }

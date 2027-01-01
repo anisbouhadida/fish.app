@@ -51,8 +51,7 @@ function readAmount(value: string, field: string, label: string) {
   } catch {
     throw new PlanInputError(
       field,
-      label +
-        ' must be zero or positive with at most two decimal places and within the supported range.',
+      $localize`${label}:field: must be zero or positive with at most two decimal places and within the supported range.`,
     );
   }
 }
@@ -64,21 +63,28 @@ export function readPlan(
   split: TargetSplit | null,
 ): MonthlyPlan {
   const value = form.getRawValue();
-  const expected_pay = readAmount(value.expected, 'expected', 'Expected pay');
-  const received_pay = readAmount(value.received, 'received', 'Received pay');
-  const annual_tax = readAmount(value.annualTax, 'annualTax', 'Annual tax reserve');
+  const expected_pay = readAmount(value.expected, 'expected', $localize`Expected pay`);
+  const received_pay = readAmount(value.received, 'received', $localize`Received pay`);
+  const annual_tax = readAmount(value.annualTax, 'annualTax', $localize`Annual tax reserve`);
   const lines = value.lines.map((line, index) => {
-    const label = 'Allocation ' + (index + 1);
+    const label = $localize`Allocation ${index + 1}:number:`;
     if (!line.category.trim())
-      throw new PlanInputError('category-' + index, label + ' needs a category name.');
-    const amount = readAmount(line.planned, 'planned-' + index, label + ' planned amount');
+      throw new PlanInputError(
+        'category-' + index,
+        $localize`${label}:allocation: needs a category name.`,
+      );
+    const amount = readAmount(
+      line.planned,
+      'planned-' + index,
+      $localize`${label}:allocation: planned amount`,
+    );
     if (amount === null)
       throw new PlanInputError(
         'planned-' + index,
-        label + ' needs a planned amount, including zero.',
+        $localize`${label}:allocation: needs a planned amount, including zero.`,
       );
     if (!Object.hasOwn(allocationKinds, line.kind))
-      throw new Error('Choose a valid allocation type.');
+      throw new Error($localize`Choose a valid allocation type.`);
     return {
       id: line.id,
       category_id: line.categoryId,

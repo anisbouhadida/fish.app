@@ -35,6 +35,19 @@ import { PendingAmount } from '../shared/pending-amount';
   styleUrl: './net-worth-details.scss',
 })
 export class NetWorthDetails {
+  protected readonly text = {
+    netWorthSummary: $localize`Net worth summary`,
+    netWorthOverTime: $localize`Net worth over time`,
+    asOf: $localize`As of`,
+    reviewed: $localize`Reviewed`,
+    loadingChart: $localize`Loading chart…`,
+    loadingHistory: $localize`Loading history…`,
+    details: $localize`Details`,
+    liability: $localize`Liability`,
+    asset: $localize`Asset`,
+    closed: $localize` · Closed`,
+  };
+
   readonly view = input<'breakdown' | 'history'>('breakdown');
   protected readonly worth = inject(NetWorthData);
   protected readonly money = injectMoney();
@@ -82,7 +95,9 @@ export class NetWorthDetails {
   });
   readonly historyStatus = computed(() => {
     if (!this.chart.hasValue() || !this.worth.loadingHistory()) return null;
-    return this.worth.daily.isLoading() ? 'Loading recent history…' : 'Loading earlier history…';
+    return this.worth.daily.isLoading()
+      ? $localize`Loading recent history…`
+      : $localize`Loading earlier history…`;
   });
   private readonly renderFailed = linkedSignal({
     source: this.chart.status,
@@ -94,10 +109,10 @@ export class NetWorthDetails {
   });
   protected readonly period = signal(0);
   protected readonly periods = [
-    { n: 3, label: '3M' },
-    { n: 6, label: '6M' },
-    { n: 12, label: '1Y' },
-    { n: 0, label: 'All' },
+    { n: 3, label: $localize`3M` },
+    { n: 6, label: $localize`6M` },
+    { n: 12, label: $localize`1Y` },
+    { n: 0, label: $localize`All` },
   ];
   private readonly selectedPoints = computed(() => {
     const points = this.worth.chartPoints(),
@@ -115,8 +130,8 @@ export class NetWorthDetails {
   }));
   protected readonly changeHeading = computed(() =>
     this.worth.recentFirst().some((row) => row.suffix)
-      ? 'Change since prior entry'
-      : 'Change since prior date',
+      ? $localize`Change since prior entry`
+      : $localize`Change since prior date`,
   );
   protected readonly recent = computed(() => this.worth.chartPoints().slice(-4).reverse());
 
@@ -142,5 +157,12 @@ export class NetWorthDetails {
       else next.add(id);
       return next;
     });
+  }
+
+  protected dailyBalancesInLabel(unit: string) {
+    return $localize`Daily balances in ${unit}:unit:`;
+  }
+  protected detailsForLabel(label: string) {
+    return $localize`Details for ${label}:label:`;
   }
 }

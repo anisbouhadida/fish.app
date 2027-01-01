@@ -8,7 +8,8 @@ import { SilkState } from '../shared/silk-state';
   styleUrl: './first-balance-choices.scss',
   template: `
     <app-silk-state>
-      <strong>Choose an asset or debt below.</strong> Save its value to see your net worth.
+      <strong i18n>Choose an asset or debt below.</strong>
+      &ngsp;<ng-container i18n>Save its value to see your net worth.</ng-container>
     </app-silk-state>
     @for (group of groups; track group.heading) {
       <section>
@@ -16,7 +17,7 @@ import { SilkState } from '../shared/silk-state';
         <div class="choices" [class.assets]="group.assets">
           @for (type of group.types; track type) {
             <button type="button" [id]="'pick-' + type" (click)="choose.emit(type)">
-              <span class="sr-status">Add </span>{{ labels[type] }}
+              <span i18n class="sr-status">Add </span>{{ labels[type] }}
               <span aria-hidden="true">+</span>
             </button>
           }
@@ -30,19 +31,19 @@ export class FirstBalanceChoices {
 
   protected readonly labels = {
     ...assets,
-    credit: 'Credit card balance',
-    long_term_debt: 'Loan or mortgage',
-    current_debt: 'Other short-term debt',
+    credit: $localize`Credit card balance`,
+    long_term_debt: $localize`Loan or mortgage`,
+    current_debt: $localize`Other short-term debt`,
   } satisfies Record<Category, string>;
 
   protected readonly groups = [
     {
-      heading: 'What you own',
+      heading: $localize`What you own`,
       assets: true,
       types: ['bank', 'cash', 'investment', 'gold', 'property', 'other'],
     },
     {
-      heading: 'What you owe',
+      heading: $localize`What you owe`,
       assets: false,
       types: ['credit', 'long_term_debt', 'current_debt'],
     },

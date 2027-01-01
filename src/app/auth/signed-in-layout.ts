@@ -1,3 +1,4 @@
+import { Language } from '../language';
 import { AccountPreferences } from './account/account-preferences';
 import { AccountMenu } from './account/account-menu';
 import { AccountIcon } from './account/account-icon';
@@ -20,6 +21,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -44,8 +46,9 @@ import { Brand } from '../shared/brand';
       <header class="app-header">
         <div class="app-shell signed-in-header">
           <app-brand />
-          <nav aria-label="Main">
+          <nav i18n-aria-label="@@navigation.main" aria-label="Main">
             <a
+              i18n
               routerLink="/"
               [queryParams]="{ currency: currency() }"
               [class.active]="selectedSection() === ''"
@@ -53,6 +56,7 @@ import { Brand } from '../shared/brand';
               >Overview</a
             >
             <a
+              i18n
               routerLink="/review"
               [queryParams]="{ currency: currency() }"
               [class.active]="selectedSection() === 'review'"
@@ -60,6 +64,7 @@ import { Brand } from '../shared/brand';
               >Net worth</a
             >
             <a
+              i18n
               routerLink="/budget"
               [class.active]="selectedSection() === 'budget'"
               [attr.aria-current]="activeSection() === 'budget' ? 'page' : null"
@@ -67,6 +72,7 @@ import { Brand } from '../shared/brand';
               >Budget</a
             >
             <a
+              i18n
               routerLink="/savings"
               [class.active]="selectedSection() === 'savings'"
               [attr.aria-current]="activeSection() === 'savings' ? 'page' : null"
@@ -85,7 +91,7 @@ import { Brand } from '../shared/brand';
                       <circle cx="10" cy="10" r="8.3" />
                       <path d="M10 5.8v5.1M10 14v.1" />
                     </svg>
-                    Error signing out.
+                    <ng-container i18n>Error signing out.</ng-container>
                   </p>
                 }
                 <button
@@ -96,7 +102,7 @@ import { Brand } from '../shared/brand';
                   (click)="signOut()"
                 >
                   <app-account-icon name="exit" />
-                  {{ signingOut() ? 'Signing out…' : failed() ? 'Retry sign out' : 'Sign out' }}
+                  {{ signingOut() ? text.signingOut : failed() ? text.retrySignOut : text.signOut }}
                 </button>
               </div>
             </app-account-menu>
@@ -142,10 +148,10 @@ import { Brand } from '../shared/brand';
         <header class="public-brand"><app-brand /></header>
         <main id="main-content" tabindex="-1" class="app-shell">
           @if (openingFailed()) {
-            <div role="alert"><h1>Couldn’t open Sign in.</h1></div>
-            <a matButton href="/sign-in">Try again</a>
+            <div role="alert"><h1 i18n>Couldn’t open Sign in.</h1></div>
+            <a i18n matButton href="/sign-in">Try again</a>
           } @else {
-            <div role="status"><h1>Opening sign in…</h1></div>
+            <div role="status"><h1 i18n>Opening sign in…</h1></div>
           }
         </main>
       </div>
@@ -154,6 +160,12 @@ import { Brand } from '../shared/brand';
   styleUrl: './signed-in-layout.scss',
 })
 export class SignedInLayout {
+  protected readonly text = {
+    signingOut: $localize`Signing out…`,
+    retrySignOut: $localize`Retry sign out`,
+    signOut: $localize`Sign out`,
+  };
+
   protected readonly retireLoading = retireLoading;
   protected readonly page = signal<Partial<ReadablePage> | null>(null);
   protected readonly auth = inject(Auth);
@@ -257,6 +269,12 @@ export class SignedInLayout {
   protected readonly failed = linkedSignal({ source: this.owner, computation: () => false });
 
   constructor() {
+    const language = inject(Language);
+    effect(() => {
+      // Only switch on account changes here. A profile update from a different
+      // tab must not reload this one while someone is editing a balance.
+      if (this.owner()) language.apply(untracked(this.preferences.values).fish_language);
+    });
     // Only suppress the second entrance if the preview actually painted.
     afterRenderEffect(() => {
       if (this.previewHeading()) this.previewId.set(this.navigationId());

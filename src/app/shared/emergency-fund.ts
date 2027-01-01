@@ -17,14 +17,14 @@ export function emergencyFund(
   targetMonths = 6,
 ) {
   if (!Number.isInteger(targetMonths) || targetMonths < 1 || targetMonths > 2147483647) {
-    throw new RangeError('Enter a positive whole number of months up to 2,147,483,647.');
+    throw new RangeError($localize`Enter a positive whole number of months up to 2,147,483,647.`);
   }
   let reserve = 0;
   const stale: string[] = [];
   const seen = new Set<string>();
   for (const row of portions) {
     if (row.currency !== currency || row.reserved === 0) continue;
-    if (seen.has(row.holding_id)) throw new Error('Count each holding only once.');
+    if (seen.has(row.holding_id)) throw new Error($localize`Count each holding only once.`);
     seen.add(row.holding_id);
     checkedAmount(row.reserved);
     if (
@@ -40,7 +40,9 @@ export function emergencyFund(
   }
   if (baseline === null || baseline === 0) {
     const reason =
-      baseline === null ? 'Monthly expenses are unavailable.' : 'Monthly expenses are zero.';
+      baseline === null
+        ? $localize`Monthly expenses are unavailable.`
+        : $localize`Monthly expenses are zero.`;
     return { reserve, stale, target: null, monthsCovered: null, gap: null, reason };
   }
   const target = checkedAmount(checkedAmount(baseline) * targetMonths);

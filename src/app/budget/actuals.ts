@@ -41,6 +41,13 @@ import { BudgetConflict, BudgetService } from './budget-service';
   styleUrl: './actuals.scss',
 })
 export class Actuals implements OnInit {
+  protected readonly text = {
+    spendingOnThisPage: $localize`Spending on this page`,
+    spendingComparison: $localize`Spending comparison`,
+    saving: $localize`Saving…`,
+    saveActuals: $localize`Save actuals`,
+  };
+
   readonly plan = input.required<MonthlyPlan>();
   protected readonly lines = computed(() => spendingLines(this.plan().lines));
   protected readonly categories = new CategoryPages(() =>
@@ -78,10 +85,8 @@ export class Actuals implements OnInit {
     } catch {
       const message =
         index === -1
-          ? 'The reported total exceeds the supported amount.'
-          : 'Check the amount for ' +
-            this.lines()[index].category +
-            '. Enter zero or a positive amount with up to two decimal places.';
+          ? $localize`The reported total exceeds the supported amount.`
+          : $localize`Check the amount for ${this.lines()[index].category}:category:. Enter zero or a positive amount with up to two decimal places.`;
       return { comparison: null, message, index };
     }
   });
@@ -132,11 +137,15 @@ export class Actuals implements OnInit {
     } catch (error) {
       this.error.set(
         error instanceof BudgetConflict
-          ? 'This month has changed. Copy your edits and reopen the month before saving again.'
-          : 'Could not save actuals. Your edits are here. Try again.',
+          ? $localize`This month has changed. Copy your edits and reopen the month before saving again.`
+          : $localize`Could not save actuals. Your edits are here. Try again.`,
       );
     } finally {
       this.saving.set(false);
     }
+  }
+
+  protected actualForLabel(category: string, currency: string) {
+    return $localize`Actual for ${category}:category: in ${currency}:currency:`;
   }
 }

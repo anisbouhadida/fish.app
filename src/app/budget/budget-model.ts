@@ -2,14 +2,14 @@ import { TargetGroup, TargetSplit } from '../shared/budget-targets';
 import { sumAmounts, type Currency } from '../shared/money';
 
 export const allocationKinds = {
-  essentials: { label: 'Living expenses and essentials', group: 'needs' },
-  required_debt: { label: 'Required debt payment', group: 'needs' },
-  taxes: { label: 'Separate taxes', group: 'needs' },
-  discretionary: { label: 'Discretionary spending', group: 'wants' },
-  occasional: { label: 'Occasional purchases', group: 'wants' },
-  asset_purchase: { label: 'Asset purchases', group: 'wants' },
-  savings: { label: 'Savings and investments', group: 'savings' },
-  extra_debt: { label: 'Extra debt repayment', group: 'savings' },
+  essentials: { label: $localize`Living expenses and essentials`, group: 'needs' },
+  required_debt: { label: $localize`Required debt payment`, group: 'needs' },
+  taxes: { label: $localize`Separate taxes`, group: 'needs' },
+  discretionary: { label: $localize`Discretionary spending`, group: 'wants' },
+  occasional: { label: $localize`Occasional purchases`, group: 'wants' },
+  asset_purchase: { label: $localize`Asset purchases`, group: 'wants' },
+  savings: { label: $localize`Savings and investments`, group: 'savings' },
+  extra_debt: { label: $localize`Extra debt repayment`, group: 'savings' },
 } as const satisfies Record<string, { label: string; group: TargetGroup }>;
 
 export type AllocationKind = keyof typeof allocationKinds;

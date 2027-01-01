@@ -4,7 +4,7 @@
 @if (actualState() === 'loading') {
   <div class="comparison">
     @if (kind() === 'savings' && planState() !== 'loading') {
-      <span role="status">Loading savings…</span>
+      <span i18n role="status">Loading savings…</span>
     } @else {
       <strong><app-pending-amount /></strong>
     }
@@ -28,13 +28,13 @@
       [value]="bar.value"
       [max]="bar.max"
       [attr.aria-label]="currency() + ' ' + caption()"
-      [attr.aria-valuetext]="bar.label + ' of plan'"
+      [attr.aria-valuetext]="bar.label + text.ofPlan"
     ></progress>
   }
 } @else if (kind() === 'spending') {
-  <strong class="empty">Not reported</strong>
+  <strong i18n class="empty">Not reported</strong>
 } @else {
-  <span>{{ currency() }} · No contributions or withdrawals.</span>
+  <span i18n>{{ currency() }} · No contributions or withdrawals.</span>
 }
 @if (actualState() === 'unavailable' || planState() === 'unavailable') {
   <div class="unavailable-track" aria-hidden="true"></div>

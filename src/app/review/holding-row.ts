@@ -16,6 +16,13 @@ import { amountDue } from '../shared/net-worth';
   imports: [DatePipe, MatButtonModule, BalanceHistory],
 })
 export class HoldingRowComponent {
+  protected readonly text = {
+    closed: $localize`Closed `,
+    missing: $localize`Missing`,
+    closeLiability: $localize`Close liability`,
+    closeAsset: $localize`Close asset`,
+  };
+
   readonly holding = input.required<Holding>();
   readonly reference = input<string>();
   readonly disabled = input(false);
@@ -30,4 +37,11 @@ export class HoldingRowComponent {
   protected readonly identity = computed(() =>
     [this.holding().name, this.reference()].filter(Boolean).join(' · '),
   );
+
+  protected actionsForLabel(name: string) {
+    return $localize`Actions for ${name}:name:`;
+  }
+  protected updateBalanceForLabel(name: string) {
+    return $localize`Update balance for ${name}:name:`;
+  }
 }

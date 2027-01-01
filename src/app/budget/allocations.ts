@@ -24,6 +24,12 @@ import { LineForm, lineForm } from './budget-form';
   styleUrls: ['./allocations.scss', './allocation-rows.scss'],
 })
 export class Allocations {
+  protected readonly text = {
+    newAllocation: $localize`New allocation`,
+    notApplicable: $localize`Not applicable`,
+    notReported: $localize`Not reported`,
+  };
+
   readonly lines = input.required<FormArray<LineForm>>();
   // Keep the current search results stable while a category is being renamed.
   private readonly rows = linkedSignal(() => this.lines().controls.slice());
@@ -99,5 +105,15 @@ export class Allocations {
     afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
       injector: this.injector,
     });
+  }
+
+  protected plannedAmountForLabel(label: string, position: number, currency: string) {
+    return $localize`Planned amount for ${label}:label:, allocation ${position}:position:, ${currency}:currency:`;
+  }
+  protected detailsForLabel(label: string, position: number) {
+    return $localize`Details for ${label}:label:, allocation ${position}:position:`;
+  }
+  protected removeAllocationLabel(position: number) {
+    return $localize`Remove allocation ${position}:position:`;
   }
 }

@@ -30,6 +30,26 @@ import { Holding, ReviewItem, ReviewService } from './review-service';
   imports: [DatePipe, NgTemplateOutlet, ReactiveFormsModule, MatButtonModule],
 })
 export class UpdateHolding {
+  protected readonly text = {
+    close: $localize`Close `,
+    closed: $localize`Closed · `,
+    finalTotalValue: $localize`Final total value`,
+    finalBalance: $localize`Final balance`,
+    newAmountOwed: $localize`New amount owed`,
+    newTotalValue: $localize`New total value`,
+    newValueOfYourStake: $localize`New value of your stake`,
+    newBalance: $localize`New balance`,
+    closureDate: $localize`Closure date`,
+    valuationDate: $localize`Valuation date`,
+    noEarlierBalance: $localize`No earlier balance`,
+    confirmTheTotalValueFor: $localize`Confirm the total value for this weight and date.`,
+    confirmThisUnchangedBalanceFor: $localize`Confirm this unchanged balance for the selected date.`,
+    saving: $localize`Saving…`,
+    closeLiability: $localize`Close liability`,
+    closeAsset: $localize`Close asset`,
+    saveChanges: $localize`Save changes`,
+  };
+
   readonly row = input.required<HoldingRow>();
   readonly reference = input<string>();
   readonly date = input.required<string>();
@@ -199,7 +219,7 @@ export class UpdateHolding {
       this.source().is_closure &&
       this.selectedDate() > this.maxDate()
     )
-      return 'Choose a date before closure.';
+      return $localize`Choose a date before closure.`;
     return this.row().form.errors?.['fields']?.[field];
   }
 

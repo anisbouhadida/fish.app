@@ -1,12 +1,12 @@
 <section aria-labelledby="savings-heading">
   <header>
     <h2 id="savings-heading">
-      Net savings
+      <ng-container i18n>Net savings</ng-container>
       @if (!plan() && !planState()) {
         <time [attr.datetime]="month()">{{ month() + '-01' | date: 'MMMM y' }}</time>
       }
     </h2>
-    <a routerLink="/savings" [queryParams]="{ month: month() }">View savings</a>
+    <a i18n routerLink="/savings" [queryParams]="{ month: month() }">View savings</a>
   </header>
   @if (!savings()) {
     <app-plan-progress
@@ -28,9 +28,12 @@
       />
     } @empty {
       @if (savings()?.net?.size || target() !== null) {
-        <p>Savings are hidden. <a routerLink="/settings">Manage currencies</a></p>
+        <p>
+          <ng-container i18n>Savings are hidden.</ng-container>
+          <a i18n routerLink="/settings">Manage currencies</a>
+        </p>
       } @else {
-        <p>No savings recorded yet.</p>
+        <p i18n>No savings recorded yet.</p>
       }
     }
   }

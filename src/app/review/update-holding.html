@@ -16,13 +16,13 @@
     <fieldset class="fields" [disabled]="retrying()" (input)="changed()" (change)="changed()">
       <div class="identity" id="holding-editor-title">
         <strong
-          >{{ closing() ? 'Close ' : '' }}{{ source().name
+          >{{ closing() ? text.close : '' }}{{ source().name
           }}{{ reference() ? ' · ' + reference() : '' }}</strong
         >
         @let balance = recorded();
         @if (balance.amount !== null) {
           <small
-            >{{ balance.is_closure ? 'Closed · ' : '' }}{{ money(balance.amount!, currency()) }} ·
+            >{{ balance.is_closure ? text.closed : '' }}{{ money(balance.amount!, currency()) }} ·
             {{ balance.valuation_date | date: 'd MMM y' }}</small
           >
         }
@@ -32,17 +32,17 @@
           >{{
             closing()
               ? gold()
-                ? 'Final total value'
-                : 'Final balance'
+                ? text.finalTotalValue
+                : text.finalBalance
               : debt()
-                ? 'New amount owed'
+                ? text.newAmountOwed
                 : gold()
-                  ? 'New total value'
+                  ? text.newTotalValue
                   : source().category === 'investment'
                     ? source().investment_holding_type === 'business'
-                      ? 'New value of your stake'
-                      : 'New total value'
-                    : 'New balance'
+                      ? text.newValueOfYourStake
+                      : text.newTotalValue
+                    : text.newBalance
           }}
           ({{ currency() }})
           <input
@@ -62,7 +62,7 @@
       </div>
       <div class="field">
         <label
-          >{{ closing() ? 'Closure date' : 'Valuation date' }}
+          >{{ closing() ? text.closureDate : text.valuationDate }}
           <input
             type="date"
             [name]="dateField"
@@ -82,7 +82,7 @@
       @if (gold()) {
         <div class="field">
           <label
-            >Weight in grams (optional)
+            ><ng-container i18n>Weight in grams (optional)</ng-container>
             <input
               type="text"
               name="weightGrams"
@@ -101,7 +101,7 @@
       @if (!closing() && debt() && source().category !== 'current_debt') {
         <div class="field">
           <label
-            >Due within a year (optional)
+            ><ng-container i18n>Due within a year (optional)</ng-container>
             <input
               type="text"
               name="due"
@@ -120,53 +120,67 @@
     </fieldset>
     @if (!conflict() && selectedDate() && selectedDate() < date()) {
       @if (historical.isLoading()) {
-        <p role="status">Loading balances for this date…</p>
+        <p i18n role="status">Loading balances for this date…</p>
       } @else if (historical.error()) {
-        <p role="alert" class="error">Could not load the balances for this date.</p>
-        <button matButton type="button" (click)="historical.reload()">Retry date</button>
+        <p i18n role="alert" class="error">Could not load the balances for this date.</p>
+        <button i18n matButton type="button" (click)="historical.reload()">Retry date</button>
       } @else if (datedReady()) {
         <p>
-          Balance on {{ selectedDate() | date: 'd MMM y' }}:
-          {{ prior()?.amount == null ? 'No earlier balance' : money(prior()!.amount!, currency()) }}
+          <ng-container i18n
+            >Balance on {{ selectedDate() | date: 'd MMM y' }}:
+            {{
+              prior()?.amount == null ? text.noEarlierBalance : money(prior()!.amount!, currency())
+            }}</ng-container
+          >
           @if (prior()?.valuation_date) {
-            · Valued {{ prior()!.valuation_date | date: 'd MMM y' }}
+            <ng-container i18n
+              >· Valued {{ prior()!.valuation_date | date: 'd MMM y' }}</ng-container
+            >
           }
           @if (gold() && prior()) {
-            · Weight {{ goldWeight(prior()?.weight_mg) }}
+            &ngsp;<ng-container i18n>· Weight {{ goldWeight(prior()?.weight_mg) }}</ng-container>
           }
           @if (debt() && prior()?.due != null) {
-            · Due within a year {{ money(prior()!.due!, currency()) }}
+            <ng-container i18n
+              >· Due within a year {{ money(prior()!.due!, currency()) }}</ng-container
+            >
           }
         </p>
         @if (!closing() && source().valuation_date && selectedDate() < source().valuation_date!) {
           @if (source().is_closure) {
-            <p>The holding stays closed. Today's net worth will stay unchanged.</p>
+            <p i18n>The holding stays closed. Today's net worth will stay unchanged.</p>
           } @else {
-            <p>Today's balance will stay {{ money(source().amount!, currency()) }}.</p>
+            <p i18n>Today's balance will stay {{ money(source().amount!, currency()) }}.</p>
           }
         }
       }
     }
     @if (closing()) {
-      <p>
+      <p i18n>
         The final balance remains in history. This holding is excluded from net worth from the
         closure date.
       </p>
     }
     @if (preview(); as result) {
       @if (result.exceeds) {
-        <p class="error" role="alert">The total exceeds the supported amount.</p>
+        <p i18n class="error" role="alert">The total exceeds the supported amount.</p>
       } @else {
-        <dl class="preview" aria-label="Net worth preview" aria-live="polite" aria-atomic="true">
+        <dl
+          class="preview"
+          i18n-aria-label
+          aria-label="Net worth preview"
+          aria-live="polite"
+          aria-atomic="true"
+        >
           @if (selectedDate() !== date() && result.before !== null) {
             <div>
-              <dt>Net worth before saving · {{ selectedDate() | date: 'd MMM y' }}</dt>
+              <dt i18n>Net worth before saving · {{ selectedDate() | date: 'd MMM y' }}</dt>
               <dd>{{ money(result.before, currency()) }}</dd>
             </div>
           }
           <div>
             <dt>
-              Net worth after saving
+              <ng-container i18n>Net worth after saving</ng-container>
               @if (selectedDate() !== date()) {
                 · {{ selectedDate() | date: 'd MMM y' }}
               }
@@ -175,7 +189,7 @@
           </div>
           @if (result.change !== null) {
             <div>
-              <dt>Change in net worth</dt>
+              <dt i18n>Change in net worth</dt>
               <dd>{{ money(result.change, currency(), true) }}</dd>
             </div>
           }
@@ -191,13 +205,9 @@
           (change)="confirm($event)"
           [attr.aria-invalid]="attempted() && !confirmed() ? true : null"
         />
-        {{
-          weightChanged()
-            ? 'Confirm the total value for this weight and date.'
-            : 'Confirm this unchanged balance for the selected date.'
-        }}
+        {{ weightChanged() ? text.confirmTheTotalValueFor : text.confirmThisUnchangedBalanceFor }}
         @if (attempted() && !confirmed()) {
-          <span class="error" role="alert">Confirmation required.</span>
+          <span i18n class="error" role="alert">Confirmation required.</span>
         }
       </label>
     }
@@ -205,15 +215,15 @@
       <p class="error save-error" id="update-save-error" role="alert">{{ saveError() }}</p>
     }
     @if (conflict()) {
-      <p>Your edits are still here. Refresh to review them against the saved balance.</p>
-      <button matButton="outlined" class="reconcile" type="button" (click)="reconcile.emit()">
+      <p i18n>Your edits are still here. Refresh to review them against the saved balance.</p>
+      <button i18n matButton="outlined" class="reconcile" type="button" (click)="reconcile.emit()">
         Refresh and review
       </button>
     }
     <!-- Keep the focused field stable until the browser delivers the native click.
        Otherwise blur validation can move a button during a press. -->
     <div class="actions" (pointerdown)="$event.preventDefault()">
-      <button matButton="outlined" type="button" (click)="cancel.emit()">Cancel</button>
+      <button i18n matButton="outlined" type="button" (click)="cancel.emit()">Cancel</button>
       <button
         matButton="filled"
         type="submit"
@@ -222,12 +232,12 @@
       >
         {{
           saving()
-            ? 'Saving…'
+            ? text.saving
             : closing()
               ? debt()
-                ? 'Close liability'
-                : 'Close asset'
-              : 'Save changes'
+                ? text.closeLiability
+                : text.closeAsset
+              : text.saveChanges
         }}
       </button>
     </div>

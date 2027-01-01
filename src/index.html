@@ -34,6 +34,9 @@
       (() => {
         const pose = document.getElementById('reload-pose');
         try {
+          if (sessionStorage.getItem('fish:language') === 'fr') {
+            document.documentElement.lang = 'fr';
+          }
           const saved = sessionStorage.getItem('fish:pose');
           sessionStorage.removeItem('fish:pose');
           if (saved && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
@@ -91,6 +94,13 @@
       </div>
       <script>
         // Reuse the public chrome on a slow reload. Never restore personal data.
+        if (document.documentElement.lang === 'fr') {
+          const root = document.currentScript.parentElement;
+          root.querySelector('[role=status]').textContent = 'Chargement de votre espace…';
+          root.querySelector('h1').textContent = 'Vue d’ensemble';
+          const labels = ['Vue d’ensemble', 'Patrimoine', 'Budget', 'Épargne'];
+          root.querySelectorAll('a').forEach((link, i) => (link.textContent = labels[i]));
+        }
         if (location.pathname === '/' && !document.getElementById('reload-pose')) {
           document.currentScript.parentElement.classList.add('boot-overview');
         }

@@ -10,9 +10,9 @@
 @if (!pageRead()) {
   @if (pastWithoutPlan()) {
     <section class="historicalBudget page-summary">
-      <h2 aria-live="polite">No budget for {{ selected() | date: 'MMMM y' }}</h2>
-      <p>You can start a plan for the current month or a future month.</p>
-      <a matButton routerLink="/budget">This month</a>
+      <h2 i18n aria-live="polite">No budget for {{ selected() | date: 'MMMM y' }}</h2>
+      <p i18n>You can start a plan for the current month or a future month.</p>
+      <a i18n matButton routerLink="/budget">This month</a>
     </section>
   } @else if (view() === 'actuals') {
     @if (snapshot(); as plan) {
@@ -24,15 +24,20 @@
     @let result = calculation();
     @let currency = form.controls.currency.value;
     @let pay = result.pay;
-    <section class="budgetHero compact" [class.empty]="!version()" aria-label="Monthly plan">
+    <section
+      class="budgetHero compact"
+      [class.empty]="!version()"
+      i18n-aria-label
+      aria-label="Monthly plan"
+    >
       <div class="budgetLead">
-        <h2>{{ version() ? balanceLabel() : 'Left to allocate' }}</h2>
+        <h2>{{ version() ? balanceLabel() : text.leftToAllocate }}</h2>
         <div
           class="budgetNumber"
           [class.overBudget]="pay && pay.remaining !== null && pay.remaining < zero"
         >
           @if (!version()) {
-            <span class="visuallyHidden">No plan yet</span><b aria-hidden="true">—</b>
+            <span i18n class="visuallyHidden">No plan yet</span><b aria-hidden="true">—</b>
           } @else if (pay && pay.remaining !== null) {
             <span>{{ currency }}</span>
             {{ money(pay.remaining < zero ? -pay.remaining : pay.remaining, null) }}
@@ -42,9 +47,12 @@
         </div>
         @if (version()) {
           <div class="budgetActions">
-            <button matButton="filled" type="button" (click)="editPlan($event)">Edit plan</button>
+            <button i18n matButton="filled" type="button" (click)="editPlan($event)">
+              Edit plan
+            </button>
             @if (hasExpenses() && !(saved() && returnView() === 'actuals')) {
               <a
+                i18n
                 matButton
                 routerLink="/budget"
                 [queryParams]="{ month: selected().slice(0, 7), view: 'actuals' }"
@@ -52,7 +60,7 @@
               >
             }
             @if (saved()) {
-              <span role="status">Plan saved.</span>
+              <span i18n role="status">Plan saved.</span>
               @if (returnView(); as view) {
                 <a
                   class="returnView"
@@ -60,7 +68,7 @@
                   [routerLink]="view === 'actuals' ? '/budget' : '/savings'"
                   [queryParams]="{ month: selected().slice(0, 7), view }"
                 >
-                  {{ view === 'actuals' ? 'Return to actuals' : 'Return to emergency fund' }}
+                  {{ view === 'actuals' ? text.returnToActuals : text.returnToEmergencyFund }}
                 </a>
               }
             }
@@ -72,9 +80,11 @@
       } @else {
         <div class="splitChart">
           <div class="budgetLine">
-            <h3>{{ selected() | date: 'MMMM' }} allocations</h3>
+            <h3 i18n>{{ selected() | date: 'MMMM' }} allocations</h3>
             @if (pay && pay.available !== null && pay.available > 0) {
-              <strong>{{ share(pay.planned, pay.available) }}% of available pay</strong>
+              <strong i18n
+                >{{ share(pay.planned, pay.available) | number: '1.0-1' }}% of available pay</strong
+              >
             }
           </div>
           <div class="segments" aria-hidden="true">
@@ -90,7 +100,7 @@
               </div>
             }
             @if (!pay) {
-              <p>Check your plan amounts.</p>
+              <p i18n>Check your plan amounts.</p>
             }
           </div>
         </div>
@@ -98,7 +108,7 @@
     </section>
     @if (!version()) {
       <app-silk-state class="empty-budget">
-        <h2>No budget for {{ selected() | date: 'MMMM' }} yet</h2>
+        <h2 i18n>No budget for {{ selected() | date: 'MMMM' }} yet</h2>
         <div class="plan-choices">
           <button
             class="create-plan"
@@ -119,7 +129,7 @@
               >
                 <path d="M10 3v14M3 10h14" />
               </svg>
-              Create a plan
+              <ng-container i18n>Create a plan</ng-container>
             </span>
           </button>
           @if (canCopy()) {
@@ -143,13 +153,15 @@
                   <path d="M5 13H2V2h11v3M7 7h11v11H7z" />
                 </svg>
                 <span
-                  >Copy last month
+                  ><ng-container i18n>Copy last month</ng-container>
                   @if (previous(); as last) {
                     <small>
                       {{ last.lines.length }}
-                      {{ last.lines.length === 1 ? 'category' : 'categories' }}
+                      {{ last.lines.length === 1 ? text.category : text.categories }}
                       @if (last.currency === currency) {
-                        · {{ money(previousTotal(), currency) }} planned
+                        <ng-container i18n
+                          >· {{ money(previousTotal(), currency) }} planned</ng-container
+                        >
                       }
                     </small>
                   }
@@ -165,29 +177,29 @@
     } @else if (pay && result.plan) {
       <div class="glass budgetStrip">
         <div>
-          {{ result.plan.received_pay === null ? 'Expected' : 'Received' }} pay<strong>{{
-            pay.pay === null ? '—' : money(pay.pay, currency)
-          }}</strong>
+          {{ result.plan.received_pay === null ? text.expectedPay : text.receivedPay
+          }}<strong>{{ pay.pay === null ? '—' : money(pay.pay, currency) }}</strong>
         </div>
         <div>
-          Monthly tax reserve<strong>{{ money(pay.reserve, currency) }}</strong>
+          <ng-container i18n>Monthly tax reserve</ng-container
+          ><strong>{{ money(pay.reserve, currency) }}</strong>
         </div>
         <div>
-          Available after reserve<strong>{{
-            pay.available === null ? '—' : money(pay.available, currency)
-          }}</strong>
+          <ng-container i18n>Available after reserve</ng-container
+          ><strong>{{ pay.available === null ? '—' : money(pay.available, currency) }}</strong>
         </div>
         <div class="actualSavings">
-          Actual savings<strong>
+          <ng-container i18n>Actual savings</ng-container
+          ><strong>
             @if (contributed.hasValue() && contributed.value() !== null) {
               {{ money(contributed.value()!, currency) }}
             } @else {
               @if (contributed.error()) {
-                <button matButton type="button" (click)="contributed.reload()">
+                <button i18n matButton type="button" (click)="contributed.reload()">
                   Retry savings
                 </button>
               } @else {
-                {{ contributed.isLoading() ? '…' : 'Not reported' }}
+                {{ contributed.isLoading() ? '…' : text.notReported }}
               }
             }
           </strong>
@@ -195,9 +207,9 @@
       </div>
       <div class="categoryList">
         <div class="budgetLine">
-          <h2>Planned by category</h2>
+          <h2 i18n>Planned by category</h2>
           @if (pay.planned) {
-            <span class="shareBasis">Share of allocated money</span>
+            <span i18n class="shareBasis">Share of allocated money</span>
           }
         </div>
         <app-category-pages [pages]="categories" />
@@ -212,7 +224,10 @@
             </div>
             <span class="share">
               @if (pay.planned) {
-                {{ share(line.planned, pay.planned) }}%<span class="sr-status">
+                {{ share(line.planned, pay.planned) | number: '1.0-1' }}%<span
+                  i18n
+                  class="sr-status"
+                >
                   of allocated money</span
                 >
               } @else {
@@ -229,11 +244,13 @@
       <div class="allocationMeter">
         <div class="meterHeading">
           <div>
-            Allocated <strong>{{ pay ? money(pay.planned, currency) : '—' }}</strong>
+            <ng-container i18n>Allocated</ng-container>
+            <strong>{{ pay ? money(pay.planned, currency) : '—' }}</strong>
           </div>
           @if (goal) {
             <div class="targetKey">
-              Target <strong>{{ money(goal.total, currency) }}</strong>
+              <ng-container i18n>Target</ng-container>
+              <strong>{{ money(goal.total, currency) }}</strong>
             </div>
           }
         </div>
@@ -255,11 +272,12 @@
                 }
               </div>
               <div class="meterAmounts">
-                <span class="visuallyHidden">Allocated </span><b>{{ money(g.planned, null) }}</b>
+                <span i18n class="visuallyHidden">Allocated </span
+                ><b>{{ money(g.planned, null) }}</b>
                 @if (g.target !== null) {
                   <span class="targetAmount"
-                    ><span class="visuallyHidden">Target </span><span aria-hidden="true">/ </span
-                    >{{ money(g.target, null) }}</span
+                    ><span i18n class="visuallyHidden">Target </span
+                    ><span aria-hidden="true">/ </span>{{ money(g.target, null) }}</span
                   >
                 }
               </div>
@@ -267,13 +285,13 @@
           }
         </div>
         @if (!pay) {
-          <p>Check your plan amounts.</p>
+          <p i18n>Check your plan amounts.</p>
         } @else if (goal && pay.available !== null && goal.total > pay.available) {
-          <p class="targetWarning">
+          <p i18n class="targetWarning">
             Targets exceed available pay by {{ money(goal.total - pay.available, currency) }}.
           </p>
         } @else if (!goal && fixedStyle()) {
-          <p>No fixed targets set for {{ currency }}.</p>
+          <p i18n>No fixed targets set for {{ currency }}.</p>
         }
       </div>
     </ng-template>
@@ -288,13 +306,14 @@
         <div class="sheetTop">
           <div>
             <h2 id="sheet-heading" tabindex="-1" autofocus>
-              {{ version() ? 'Edit plan' : 'Create a plan' }}
+              {{ version() ? text.editPlan : text.createAPlan }}
             </h2>
             <p>{{ selected() | date: 'MMMM y' }} · {{ currency }}</p>
           </div>
           <button
             type="button"
             class="closeSheet"
+            i18n-aria-label
             aria-label="Close editor"
             (click)="dismiss($event)"
           >
@@ -324,12 +343,10 @@
           <fieldset class="editor" [disabled]="saving()" (focusin)="keepFieldVisible()">
             <div class="sheetMeter"><ng-container [ngTemplateOutlet]="allocationMeter" /></div>
             <section class="incomePanel" aria-labelledby="pay-heading">
-              <h2 id="pay-heading" class="visuallyHidden">Take-home pay · {{ currency }}</h2>
+              <h2 i18n id="pay-heading" class="visuallyHidden">Take-home pay · {{ currency }}</h2>
               @if (!version()) {
                 <p class="draft-hint">
-                  {{
-                    copyMessage() || 'Enter your take-home pay. An estimate is fine before payday.'
-                  }}
+                  {{ copyMessage() || text.enterYourTakeHomePay }}
                 </p>
               }
               <div
@@ -341,12 +358,13 @@
               >
                 <div class="field">
                   <label
-                    >Expected pay
+                    ><ng-container i18n>Expected pay</ng-container>
                     <input
                       inputmode="decimal"
                       id="expected"
                       name="expected"
                       formControlName="expected"
+                      i18n-placeholder
                       placeholder="Optional"
                       [attr.aria-invalid]="invalidField === 'expected' ? true : null"
                       [attr.aria-describedby]="
@@ -361,12 +379,13 @@
                 </div>
                 <div class="field">
                   <label
-                    >Received pay
+                    ><ng-container i18n>Received pay</ng-container>
                     <input
                       inputmode="decimal"
                       id="received"
                       name="received"
                       formControlName="received"
+                      i18n-placeholder
                       placeholder="Optional"
                       [attr.aria-invalid]="invalidField === 'received' ? true : null"
                       [attr.aria-describedby]="
@@ -383,22 +402,23 @@
               <div class="plan-options taxOption">
                 <details class="pay-details" name="options">
                   <summary>
-                    <span>Annual tax reserve</span>
+                    <span i18n>Annual tax reserve</span>
                     <b>{{
                       pay && result.plan?.annual_tax !== null
-                        ? money(pay.reserve, currency) + ' / month'
-                        : 'Optional'
+                        ? money(pay.reserve, currency) + text.month
+                        : text.optional
                     }}</b>
                   </summary>
                   <div class="fields">
                     <div class="field">
                       <label
-                        >Annual amount
+                        ><ng-container i18n>Annual amount</ng-container>
                         <input
                           inputmode="decimal"
                           id="annualTax"
                           name="annualTax"
                           formControlName="annualTax"
+                          i18n-placeholder
                           placeholder="Optional"
                           [attr.aria-invalid]="invalidField === 'annualTax' ? true : null"
                           [attr.aria-describedby]="
@@ -412,12 +432,12 @@
                       }
                     </div>
                   </div>
-                  <p id="tax-help">
+                  <p i18n id="tax-help">
                     Enter tax paid outside payroll. One twelfth is set aside each month.
                   </p>
                   @if (pay && pay.available !== null) {
                     <div class="netPay">
-                      <span>Available after reserve</span
+                      <span i18n>Available after reserve</span
                       ><strong>{{ money(pay.available, currency) }}</strong>
                     </div>
                   }
@@ -436,7 +456,7 @@
             </section>
           </fieldset>
           <div class="plan-summary" id="plan-summary" #summary tabindex="-1">
-            <section class="summary" aria-label="Plan summary">
+            <section class="summary" i18n-aria-label aria-label="Plan summary">
               <div
                 class="remaining"
                 aria-live="polite"
@@ -459,7 +479,7 @@
                     </p>
                   }
                 } @else {
-                  <h2>Plan total unavailable</h2>
+                  <h2 i18n>Plan total unavailable</h2>
                   <p
                     [attr.role]="submitted() && !invalidField ? 'alert' : null"
                     id="plan-error"
@@ -469,11 +489,11 @@
                   </p>
                 }
               </div>
-              <button matButton type="button" [disabled]="saving()" (click)="exitEdit()">
+              <button i18n matButton type="button" [disabled]="saving()" (click)="exitEdit()">
                 Cancel
               </button>
               <button matButton="filled" type="submit" [disabled]="saving() || emptyDraft()">
-                {{ saving() ? 'Saving…' : 'Save plan' }}
+                {{ saving() ? text.saving : text.savePlan }}
               </button>
               @if (saveError()) {
                 <p appSaveFeedback role="alert">{{ saveError() }}</p>

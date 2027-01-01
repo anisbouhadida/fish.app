@@ -41,27 +41,27 @@ export function createHolding(category: Category, date: string, source?: Holding
     validators: () => {
       const value = controls.category.value;
       const errors: Record<string, string> = {};
-      if (!controls.name.value.trim()) errors['name'] = 'Enter a name.';
+      if (!controls.name.value.trim()) errors['name'] = $localize`Enter a name.`;
       if (!source) {
         const bankType = controls.accountType.value;
         const viaBank = value === 'bank' && bankType === 'investment_account';
         const investmentType = viaBank ? 'account' : controls.investmentHoldingType.value;
         if (value === 'bank' && !Object.hasOwn(bankAccountTypes, bankType))
-          errors['accountType'] = 'Choose an account type.';
+          errors['accountType'] = $localize`Choose an account type.`;
         if (
           value === 'bank' &&
           bankType === 'other' &&
           (!controls.otherAccountType.value.trim() ||
             controls.otherAccountType.value.trim().length > 80)
         )
-          errors['otherAccountType'] = 'Enter an account type up to 80 characters.';
+          errors['otherAccountType'] = $localize`Enter an account type up to 80 characters.`;
         if (value === 'investment' && !Object.hasOwn(investmentHoldingTypes, investmentType))
-          errors['investmentHoldingType'] = 'Choose how the investment is held.';
+          errors['investmentHoldingType'] = $localize`Choose how the investment is held.`;
         if (
           (value === 'bank' || (value === 'investment' && investmentType === 'account')) &&
           !controls.institution.value.trim()
         )
-          errors['institution'] = 'Enter the institution.';
+          errors['institution'] = $localize`Enter the institution.`;
       }
       const closing = controls.closing.value;
       if (
@@ -70,21 +70,20 @@ export function createHolding(category: Category, date: string, source?: Holding
           controls.closedOn.value < source.valuation_date ||
           controls.closedOn.value > date)
       ) {
-        errors['closedOn'] = 'Choose a closure date between the last valuation and today.';
+        errors['closedOn'] = $localize`Choose a closure date between the last valuation and today.`;
       }
       if (!closing && (!controls.valuationDate.value || controls.valuationDate.value > date)) {
-        errors['valuationDate'] = 'Choose a valuation date on or before today.';
+        errors['valuationDate'] = $localize`Choose a valuation date on or before today.`;
       }
       const amountField = closing ? 'finalAmount' : 'amount';
-      const invalidAmount =
-        'Use zero or a positive amount with up to two decimal places within the supported range.';
+      const invalidAmount = $localize`Use zero or a positive amount with up to two decimal places within the supported range.`;
       let amount: number | null = null;
       try {
         amount = parseAmount(controls[amountField].value);
         if (amount === null)
-          errors[amountField] = 'Enter the amount, including zero if applicable.';
+          errors[amountField] = $localize`Enter the amount, including zero if applicable.`;
         else if (closing && Object.hasOwn(debts, value) && amount !== 0)
-          errors[amountField] = 'A repaid liability must have a final balance of zero.';
+          errors[amountField] = $localize`A repaid liability must have a final balance of zero.`;
       } catch {
         errors[amountField] = invalidAmount;
       }
@@ -92,7 +91,7 @@ export function createHolding(category: Category, date: string, source?: Holding
         try {
           const due = parseAmount(controls.due.value);
           if (amount !== null && due !== null && due > amount)
-            errors['due'] = 'The portion due cannot exceed the outstanding amount.';
+            errors['due'] = $localize`The portion due cannot exceed the outstanding amount.`;
         } catch {
           errors['due'] = invalidAmount;
         }
@@ -102,7 +101,7 @@ export function createHolding(category: Category, date: string, source?: Holding
           parseGoldWeight(controls.weightGrams.value);
         } catch {
           errors['weightGrams'] =
-            'Enter a positive weight with up to three decimal places within the supported range.';
+            $localize`Enter a positive weight with up to three decimal places within the supported range.`;
         }
       }
       const first = Object.keys(errors)[0];

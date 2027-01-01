@@ -2,13 +2,13 @@
 @let unit = currency();
 @let solvency = values?.solvency ?? null;
 @let liquidity = values?.liquidity ?? null;
-@let solvencyLabel = solvency === null ? 'Unavailable' : (solvency | percent: '1.0-2');
-@let liquidityLabel = liquidity === null ? 'Unavailable' : (liquidity | number: '1.0-2') + '×';
+@let solvencyLabel = solvency === null ? text.unavailable : (solvency | percent: '1.0-2');
+@let liquidityLabel = liquidity === null ? text.unavailable : (liquidity | number: '1.0-2') + '×';
 
-<section aria-label="Solvency and liquidity">
+<section i18n-aria-label aria-label="Solvency and liquidity">
   <div class="indicators">
     <div class="indicator">
-      <span class="label">Solvency</span>
+      <span i18n class="label">Solvency</span>
       @if (loading()) {
         <span class="value"><app-pending-amount /></span>
       } @else if (values) {
@@ -16,18 +16,17 @@
           solvencyLabel
         }}</strong>
       } @else {
-        <span class="value" role="img" aria-label="Unavailable">—</span>
+        <span class="value" role="img" i18n-aria-label aria-label="Unavailable">—</span>
       }
       <span class="caption">
-        {{
-          values && solvency === null ? 'No assets to compare' : 'Share of assets left after debts'
-        }}
+        {{ values && solvency === null ? text.noAssetsToCompare : text.shareOfAssetsLeftAfter }}
       </span>
       <button
         #solvencyTrigger
         class="info"
         id="solvency-indicator"
         type="button"
+        i18n-aria-label
         aria-label="About solvency"
         aria-haspopup="dialog"
         [attr.aria-expanded]="expanded() === 'solvency'"
@@ -38,7 +37,7 @@
       </button>
     </div>
     <div class="indicator">
-      <span class="label">Liquidity</span>
+      <span i18n class="label">Liquidity</span>
       @if (loading()) {
         <span class="value"><app-pending-amount /></span>
       } @else if (values) {
@@ -46,15 +45,15 @@
           liquidityLabel
         }}</strong>
       } @else {
-        <span class="value" role="img" aria-label="Unavailable">—</span>
+        <span class="value" role="img" i18n-aria-label aria-label="Unavailable">—</span>
       }
       <span class="caption">
         @if (values && values.due === null) {
-          Some amounts due are missing
+          <ng-container i18n>Some amounts due are missing</ng-container>
         } @else if (values?.due === 0) {
-          No debt due within a year
+          <ng-container i18n>No debt due within a year</ng-container>
         } @else {
-          Cash coverage of debt due within a year
+          <ng-container i18n>Cash coverage of debt due within a year</ng-container>
         }
       </span>
       <button
@@ -62,6 +61,7 @@
         class="info"
         id="liquidity-indicator"
         type="button"
+        i18n-aria-label
         aria-label="About liquidity"
         aria-haspopup="dialog"
         [attr.aria-expanded]="expanded() === 'liquidity'"
@@ -76,10 +76,11 @@
   <ng-template #solvencyDetails>
     <div class="explanation">
       <header>
-        <h2 id="solvency-title">Solvency</h2>
+        <h2 i18n id="solvency-title">Solvency</h2>
         <button
           type="button"
           class="close"
+          i18n-aria-label
           aria-label="Close solvency explanation"
           (click)="closeExplanation()"
         >
@@ -88,20 +89,31 @@
       </header>
       <p class="meaning">
         @if (!values) {
-          Solvency shows how much of your assets would remain after paying your debts.
+          <ng-container i18n
+            >Solvency shows how much of your assets would remain after paying your
+            debts.</ng-container
+          >
         } @else if (solvency === null) {
-          Solvency compares net worth with total assets. There are no assets to divide by.
+          <ng-container i18n
+            >Solvency compares net worth with total assets. There are no assets to divide
+            by.</ng-container
+          >
         } @else if (values.net < 0) {
-          Your debts exceed your assets by {{ money(-values.net, unit) }}.
+          <ng-container i18n
+            >Your debts exceed your assets by {{ money(-values.net, unit) }}.</ng-container
+          >
         } @else if (values.net === 0) {
-          Your debts equal your assets.
+          <ng-container i18n>Your debts equal your assets.</ng-container>
         } @else {
-          After paying your debts, you’d have about {{ unit }}
-          {{ solvency * 100 | number: '1.2-2' }} left for every {{ unit }} 100 in assets.
+          <ng-container i18n
+            >After paying your debts, you’d have about {{ unit }}
+            {{ solvency * 100 | number: '1.2-2' }} left for every {{ unit }} 100 in
+            assets.</ng-container
+          >
         }
       </p>
       <div class="calculation">
-        <p>Net worth ÷ total assets</p>
+        <p i18n>Net worth ÷ total assets</p>
         @if (values && solvency !== null) {
           <strong>
             {{ money(values.net, unit) }} ÷ {{ money(values.assets, unit) }}
@@ -116,10 +128,11 @@
   <ng-template #liquidityDetails>
     <div class="explanation">
       <header>
-        <h2 id="liquidity-title">Liquidity</h2>
+        <h2 i18n id="liquidity-title">Liquidity</h2>
         <button
           type="button"
           class="close"
+          i18n-aria-label
           aria-label="Close liquidity explanation"
           (click)="closeExplanation()"
         >
@@ -128,20 +141,29 @@
       </header>
       <p class="meaning">
         @if (!values) {
-          Liquidity compares cash and bank balances with debt due in the next 12 months.
+          <ng-container i18n
+            >Liquidity compares cash and bank balances with debt due in the next 12
+            months.</ng-container
+          >
         } @else if (values.due === null) {
-          Enter the amount due within the next 12 months for each debt to see what your cash and
-          bank balances can cover.
+          <ng-container i18n
+            >Enter the amount due within the next 12 months for each debt to see what your cash and
+            bank balances can cover.</ng-container
+          >
         } @else if (liquidity === null) {
-          You have no recorded debt due in the next 12 months, so there’s no payment to compare with
-          your cash and bank balances.
+          <ng-container i18n
+            >You have no recorded debt due in the next 12 months, so there’s no payment to compare
+            with your cash and bank balances.</ng-container
+          >
         } @else {
-          For every {{ unit }} 1 due in the next 12 months, you have {{ unit }}
-          {{ liquidity | number: '1.2-2' }} in cash and bank accounts.
+          <ng-container i18n
+            >For every {{ unit }} 1 due in the next 12 months, you have {{ unit }}
+            {{ liquidity | number: '1.2-2' }} in cash and bank accounts.</ng-container
+          >
         }
       </p>
       <div class="calculation">
-        <p>Liquid assets ÷ debt due within a year</p>
+        <p i18n>Liquid assets ÷ debt due within a year</p>
         @if (values && liquidity !== null && values.due !== null) {
           <strong>
             {{ money(values.liquid, unit) }} ÷ {{ money(values.due, unit) }}
@@ -149,7 +171,7 @@
             {{ liquidityLabel }}
           </strong>
         } @else if (values) {
-          <p class="basis">{{ money(values.liquid, unit) }} in liquid assets.</p>
+          <p i18n class="basis">{{ money(values.liquid, unit) }} in liquid assets.</p>
         }
       </div>
     </div>

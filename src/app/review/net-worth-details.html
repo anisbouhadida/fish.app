@@ -15,22 +15,22 @@
   <section
     class="trend page-summary"
     [class.snapshot]="!!summary"
-    [attr.aria-label]="summary ? 'Net worth summary' : 'Net worth over time'"
+    [attr.aria-label]="summary ? text.netWorthSummary : text.netWorthOverTime"
   >
     <div class="current" aria-live="polite">
       @if (loadingBalances) {
         <p class="valuation-date"><app-pending-amount /></p>
         <p class="receipt-amount"><app-pending-amount /></p>
         <p class="supporting">
-          <app-pending-amount /><span class="sr-status" role="status">Loading balances…</span>
+          <app-pending-amount /><span i18n class="sr-status" role="status">Loading balances…</span>
         </p>
       } @else if (missing) {
-        <p class="valuation-date">Current net worth</p>
+        <p i18n class="valuation-date">Current net worth</p>
         <p class="receipt-amount"><app-unavailable /></p>
-        <p>Change <app-unavailable /></p>
+        <p><ng-container i18n>Change</ng-container>&ngsp;<app-unavailable /></p>
       } @else if (point && totals) {
         <p class="valuation-date">
-          {{ point.snapshot.daily ? 'As of' : 'Reviewed' }}
+          {{ point.snapshot.daily ? text.asOf : text.reviewed }}
           {{ summary?.date ?? point.snapshot.date | date: 'd MMM y' }}
         </p>
         <p class="receipt-amount read-result">
@@ -38,36 +38,41 @@
         </p>
         @if (change !== null) {
           <p>
-            <strong>{{ money(change, unit, true) }}</strong> since last update
+            <strong>{{ money(change, unit, true) }}</strong>
+            &ngsp;<ng-container i18n>since last update</ng-container>
           </p>
         } @else if (summary) {
           @if (summary.comparison; as comparison) {
             <p>
-              <strong>{{ money(comparison.net, unit, true) }}</strong> since
-              {{ comparison.from | date: 'd MMM y' }}
+              <strong>{{ money(comparison.net, unit, true) }}</strong>
+              &ngsp;<ng-container i18n="@@sinceDate"
+                >since {{ comparison.from | date: 'd MMM y' }}</ng-container
+              >
             </p>
           } @else if (summary.count) {
-            <p>Based on {{ summary.count }}</p>
+            <p i18n>Based on {{ summary.count }}</p>
           }
         } @else if (gap === 'all' || gap === 'recent') {
           @if (!worth.daily.isLoading()) {
-            <p>Change <app-unavailable /></p>
+            <p><ng-container i18n>Change</ng-container>&ngsp;<app-unavailable /></p>
           }
         } @else if (!point.snapshot.lastSave && point.change; as difference) {
           <p>
-            <strong>{{ money(difference.net, unit, true) }}</strong> since
-            {{ difference.from | date: 'd MMM y' }}
+            <strong>{{ money(difference.net, unit, true) }}</strong>
+            &ngsp;<ng-container i18n="@@sinceDate"
+              >since {{ difference.from | date: 'd MMM y' }}</ng-container
+            >
           </p>
         }
       } @else if (loadingHistory) {
         <p class="valuation-date"><app-pending-amount /></p>
         <p class="receipt-amount"><app-pending-amount /></p>
       } @else {
-        <p class="valuation-date">Current net worth</p>
+        <p i18n class="valuation-date">Current net worth</p>
         <p class="receipt-amount" aria-hidden="true">
           <small>{{ unit }}</small> —
         </p>
-        <p class="position-state">No balances recorded in {{ unit }} yet.</p>
+        <p i18n class="position-state">No balances recorded in {{ unit }} yet.</p>
       }
     </div>
     @if (!summary && (points.length || gap || plotPending)) {
@@ -75,17 +80,22 @@
         @if (plotPending) {
           <div class="full chart-placeholder">
             <p class="pending-label" role="status">
-              {{ points.length && !waitingForSeries() ? 'Loading chart…' : 'Loading history…' }}
+              {{ points.length && !waitingForSeries() ? text.loadingChart : text.loadingHistory }}
             </p>
           </div>
         } @else if (!points.length) {
-          <div class="gap full" role="img" aria-label="Net worth history unavailable">
-            <span aria-hidden="true">Net worth over time</span>
+          <div
+            class="gap full"
+            role="img"
+            i18n-aria-label
+            aria-label="Net worth history unavailable"
+          >
+            <span i18n aria-hidden="true">Net worth over time</span>
           </div>
         } @else if (chartFailure()) {
           <div class="recent">
             <div>
-              Recent balances <span>{{ unit }}</span>
+              <ng-container i18n>Recent balances</ng-container>&ngsp;<span>{{ unit }}</span>
             </div>
             @for (row of recent(); track row.snapshot.id) {
               <div>
@@ -98,12 +108,17 @@
           </div>
         } @else {
           @if (gap === 'earlier' && !worth.reviews.isLoading()) {
-            <div class="gap" role="img" aria-label="Earlier history unavailable"></div>
+            <div
+              class="gap"
+              role="img"
+              i18n-aria-label
+              aria-label="Earlier history unavailable"
+            ></div>
           }
           <div class="series">
             <div class="periods">
-              <span>Net worth in {{ unit }}</span>
-              <div role="group" aria-label="Chart period">
+              <span i18n>Net worth in {{ unit }}</span>
+              <div role="group" i18n-aria-label aria-label="Chart period">
                 @for (r of periods; track r.n) {
                   <button
                     type="button"
@@ -124,7 +139,7 @@
               }
             } @placeholder {
               <div class="full chart-placeholder" aria-hidden="true">
-                <p class="pending-label">Loading history…</p>
+                <p i18n class="pending-label">Loading history…</p>
               </div>
             }
             @if (points.length === 1) {
@@ -134,20 +149,26 @@
             }
           </div>
           @if (gap === 'recent' && !worth.daily.isLoading()) {
-            <div class="gap" role="img" aria-label="Recent history unavailable"></div>
+            <div
+              class="gap"
+              role="img"
+              i18n-aria-label
+              aria-label="Recent history unavailable"
+            ></div>
           }
         }
       </div>
     }
-    <nav class="actions" aria-label="Net worth actions">
+    <nav class="actions" i18n-aria-label aria-label="Net worth actions">
       <a
+        i18n
         matButton="filled"
         routerLink="/review"
         [queryParams]="{ view: 'balances', currency: unit }"
         >Manage balances</a
       >
       @if (points.length || worth.previousReceipts().length) {
-        <a matButton routerLink="/review" [queryParams]="{ view: 'history', currency: unit }"
+        <a i18n matButton routerLink="/review" [queryParams]="{ view: 'history', currency: unit }"
           >View history</a
         >
       }
@@ -170,17 +191,20 @@
     [reference]="missing ? (points.at(-1)?.totals ?? null) : null"
   />
 } @else {
-  <section class="history page-summary" aria-label="Daily balances">
+  <section class="history page-summary" i18n-aria-label aria-label="Daily balances">
     @if (!worth.recentFirst().length) {
-      <app-silk-state heading="Your balance history">
+      <app-silk-state i18n-heading heading="Your balance history">
         @if (firstBalance) {
-          Save a balance in {{ unit }} to start your history. Each update appears under its
-          valuation date.
+          <ng-container i18n
+            >Save a balance in {{ unit }} to start your history. Each update appears under its
+            valuation date.</ng-container
+          >
         } @else {
-          No net worth history in {{ unit }} yet.
+          <ng-container i18n>No net worth history in {{ unit }} yet.</ng-container>
         }
         <div class="actions">
           <a
+            i18n
             matButton="filled"
             routerLink="/review"
             [queryParams]="{ view: 'balances', currency: unit }"
@@ -189,13 +213,13 @@
         </div>
       </app-silk-state>
     } @else {
-      <table [attr.aria-label]="'Daily balances in ' + unit">
+      <table [attr.aria-label]="dailyBalancesInLabel(unit)">
         <thead>
           <tr>
-            <th scope="col">Date</th>
-            <th class="wide-only" scope="col">Assets</th>
-            <th class="wide-only" scope="col">Liabilities</th>
-            <th scope="col">Net worth</th>
+            <th i18n scope="col">Date</th>
+            <th i18n class="wide-only" scope="col">Assets</th>
+            <th i18n class="wide-only" scope="col">Liabilities</th>
+            <th i18n scope="col">Net worth</th>
             <th scope="col">{{ changeHeading() }}</th>
           </tr>
         </thead>
@@ -214,11 +238,11 @@
                 <button
                   type="button"
                   class="date-disclosure"
-                  [attr.aria-label]="'Details for ' + label"
+                  [attr.aria-label]="detailsForLabel(label)"
                   [attr.aria-expanded]="expanded().has(row.snapshot.id)"
                   (click)="toggle(row.snapshot.id)"
                 >
-                  {{ row.snapshot.daily ? label : 'Details' }}
+                  {{ row.snapshot.daily ? label : text.details }}
                 </button>
               </th>
               @if (row.totals; as totals) {
@@ -231,13 +255,24 @@
                   @if (row.change) {
                     {{ money(row.change.net, null, true) }}
                   } @else {
-                    <span title="No earlier comparison" aria-label="No earlier comparison">—</span>
+                    <span
+                      i18n-title
+                      title="No earlier comparison"
+                      i18n-aria-label
+                      aria-label="No earlier comparison"
+                      >—</span
+                    >
                   }
                 </td>
               } @else {
                 <td class="wide-only">—</td>
                 <td class="wide-only">—</td>
-                <td title="No values in this currency" aria-label="No values in this currency">
+                <td
+                  i18n-title
+                  title="No values in this currency"
+                  i18n-aria-label
+                  aria-label="No values in this currency"
+                >
                   —
                 </td>
                 <td>—</td>
@@ -248,10 +283,12 @@
                 <td colspan="5">
                   <div class="row-details">
                     @if (row.totals; as totals) {
-                      <p class="narrow-only">Assets {{ money(totals.assets, unit) }}</p>
-                      <p class="narrow-only">Liabilities {{ money(totals.liabilities, unit) }}</p>
+                      <p i18n class="narrow-only">Assets {{ money(totals.assets, unit) }}</p>
+                      <p i18n class="narrow-only">
+                        Liabilities {{ money(totals.liabilities, unit) }}
+                      </p>
                     }
-                    <p>Saved {{ row.snapshot.savedAt | date: 'd MMM y, HH:mm:ss' }}</p>
+                    <p i18n>Saved {{ row.snapshot.savedAt | date: 'd MMM y, HH:mm:ss' }}</p>
                     @if (row.snapshot.daily) {
                       @let refs = references(row.snapshot.items);
                       @for (item of row.snapshot.items; track item.holding_id) {
@@ -261,15 +298,17 @@
                             · {{ ref }}
                           }
                           @if (isNewHolding(row, item)) {
-                            · New
+                            &ngsp;<ng-container i18n>· New</ng-container>
                           }
-                          · {{ item.category in debts ? 'Liability' : 'Asset' }} ·
+                          · {{ item.category in debts ? text.liability : text.asset }} ·
                           {{ description(item) }} · {{ money(item.amount, unit) }} ·
                           @if (item.category === 'gold') {
-                            Weight {{ goldWeight(item.weight_mg) }} ·
+                            <ng-container i18n
+                              >Weight {{ goldWeight(item.weight_mg) }} ·</ng-container
+                            >
                           }
                           {{ item.valuation_date | date: 'd MMM y'
-                          }}{{ item.is_closure ? ' · Closed' : '' }}
+                          }}{{ item.is_closure ? text.closed : '' }}
                         </p>
                       }
                     }
@@ -283,9 +322,9 @@
     }
   </section>
   @if (worth.previousReceipts().length) {
-    <section class="history page-detail" aria-label="Earlier saved receipts">
+    <section class="history page-detail" i18n-aria-label aria-label="Earlier saved receipts">
       <details>
-        <summary>Saved review receipts</summary>
+        <summary i18n>Saved review receipts</summary>
         @for (receipt of worth.previousReceipts(); track receipt.snapshot.id) {
           @let snapshot = receipt.snapshot;
           <p>

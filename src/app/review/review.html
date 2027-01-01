@@ -1,8 +1,9 @@
 <ng-template #ledgerHead let-name let-closed="closed">
   <div class="ledger-head" aria-hidden="true">
-    <span>{{ name }}</span><span class="type-heading">Type &amp; institution</span>
-    <span>{{ closed ? 'Closed on' : 'Valuation date' }}</span>
-    <span>{{ closed ? 'Final balance' : 'Balance' }} ({{ currency() }})</span><span>Actions</span>
+    <span>{{ name }}</span><span i18n class="type-heading">Type &amp; institution</span>
+    <span>{{ closed ? text.closedOn : text.valuationDate }}</span>
+    <span>{{ closed ? text.finalBalance : text.balance }} ({{ currency() }})</span
+    ><span i18n>Actions</span>
   </div>
 </ng-template>
 <ng-template #newEditor let-pending>
@@ -38,6 +39,7 @@
   />
   @if (!pendingSave() && !conflict() && !saving()) {
     <button
+      i18n
       class="start-related"
       matButton
       type="button"
@@ -52,16 +54,17 @@
   @if (!reviewId() && view() !== 'breakdown') {
     <nav
       class="view-links page-title"
+      i18n-aria-label
       aria-label="Net worth navigation"
       animate.leave="leaving-title"
     >
       <a matButton routerLink="/review" [queryParams]="{ currency: currency() }">
-        <span aria-hidden="true">←</span> Net worth
+        <span aria-hidden="true">←</span> <ng-container i18n>Net worth</ng-container>
       </a>
     </nav>
   }
   <ng-template #currencyChoices>
-    <div class="currency" role="group" aria-label="Currency">
+    <div class="currency" role="group" i18n-aria-label aria-label="Currency">
       @for (choice of worth.currencyChoices(); track choice) {
         <a
           routerLink="/review"
@@ -76,6 +79,7 @@
     <app-data-heading
       animate.leave="leaving-title"
       class="page-title"
+      i18n-heading
       heading="Net worth"
       [pending]="details()?.historyStatus() ?? saveConfirmation()"
       [failure]="pageRead() ? null : partialFailure()"
@@ -87,18 +91,19 @@
     <header class="page-title" animate.leave="leaving-title">
       <div>
         <h1 appPageHeading>
-          {{ reviewId() ? 'Saved review' : view() === 'balances' ? 'Balances' : 'History' }}
+          {{ reviewId() ? text.savedReview : view() === 'balances' ? text.balances : text.history }}
         </h1>
         @if (reviewId() && saved().length) {
-          <p>
+          <p i18n>
             {{ saved()[0].review_date | date: 'd MMM y' }} · {{ saved().length }}
-            {{ saved().length === 1 ? 'item' : 'items' }}
+            {{ saved().length === 1 ? text.item : text.items }}
             · Saved {{ saved()[0].saved_at | date: 'd MMM y, HH:mm:ss' }}
           </p>
         }
       </div>
       @if (reviewId()) {
         <a
+          i18n
           matButton="outlined"
           routerLink="/review"
           [queryParams]="{ view: 'history', currency: worth.requestedCurrency() }"
@@ -125,21 +130,21 @@
     } @else if (!reviewId() && currentView !== 'balances') {
       <app-net-worth-details [view]="currentView" />
     } @else if (saved().length) {
-      <section class="receipt page-summary" aria-label="Saved review totals">
+      <section class="receipt page-summary" i18n-aria-label aria-label="Saved review totals">
         @for (entry of receipt(); track entry.currency) {
           <div>
-            <h2>Net worth · {{ entry.currency }}</h2>
+            <h2 i18n>Net worth · {{ entry.currency }}</h2>
             <strong class="receipt-amount">{{ money(entry.totals.net, entry.currency) }}</strong>
-            <p>
+            <p i18n>
               Assets {{ money(entry.totals.assets, entry.currency) }} · Liabilities
               {{ money(entry.totals.liabilities, entry.currency) }}
             </p>
             @if (entry.totals.closed.length) {
-              <p>{{ entry.totals.closed.length }} closed · Final balances excluded</p>
+              <p i18n>{{ entry.totals.closed.length }} closed · Final balances excluded</p>
             }
           </div>
         }
-        <a matButton="filled" routerLink="/">View overview</a>
+        <a i18n matButton="filled" routerLink="/">View overview</a>
       </section>
       <ul class="page-detail">
         @for (item of saved(); track item.holding_id) {
@@ -154,25 +159,25 @@
               <p>{{ description(item) }}</p>
             </div>
             <div class="amount">
-              <strong>{{ item.currency }} {{ format(item.amount!) }}</strong>
+              <strong>{{ money(item.amount!, item.currency) }}</strong>
               @if (item.category === 'gold') {
-                <p>Weight · {{ goldWeight(item.weight_mg) }}</p>
+                <p i18n>Weight · {{ goldWeight(item.weight_mg) }}</p>
               }
               @if (item.is_closure) {
-                <p>
+                <p i18n>
                   Closed {{ item.valuation_date | date: 'd MMM y' }} · Final balance excluded from
                   totals
                 </p>
               } @else {
                 <p>
-                  {{ item.carried ? 'Carried from' : 'Valued' }}
+                  {{ item.carried ? text.carriedFrom : text.valued }}
                   {{ item.valuation_date | date: 'd MMM y' }}
                 </p>
                 @if (item.category in debts) {
                   @let due = amountDue(item);
-                  <p>
+                  <p i18n>
                     Due within a year ·
-                    {{ due === null ? 'Missing' : item.currency + ' ' + format(due) }}
+                    {{ due === null ? text.missing : money(due, item.currency) }}
                   </p>
                 }
               }
@@ -188,22 +193,24 @@
         @let total = currentTotals()[0];
         <div class="first-total">
           <div role="status">
-            <h2>Net worth</h2>
+            <h2 i18n>Net worth</h2>
             <strong class="receipt-amount">{{ money(total.totals.net, total.currency) }}</strong>
-            <p>Based on one balance · {{ positions()[0].valuation_date | date: 'd MMM y' }}</p>
+            <p i18n>Based on one balance · {{ positions()[0].valuation_date | date: 'd MMM y' }}</p>
           </div>
           @if (feedback?.savingsMonth; as month) {
-            <a matButton="filled" routerLink="/savings" [queryParams]="{ month }"
+            <a i18n matButton="filled" routerLink="/savings" [queryParams]="{ month }"
               >Return to savings</a
             >
           } @else {
-            <a matButton routerLink="/" [queryParams]="{ currency: total.currency }"
+            <a i18n matButton routerLink="/" [queryParams]="{ currency: total.currency }"
               >View overview</a
             >
           }
         </div>
       } @else if (feedback?.savingsMonth; as month) {
-        <a matButton="filled" routerLink="/savings" [queryParams]="{ month }">Return to savings</a>
+        <a i18n matButton="filled" routerLink="/savings" [queryParams]="{ month }"
+          >Return to savings</a
+        >
       }
       <p class="save-status" [class.visually-hidden]="!!savedRow()" role="status">{{ status() }}</p>
       @if (draft(); as pending) {
@@ -228,11 +235,9 @@
           >
             <div class="section-heading">
               @if (starting) {
-                <app-silk-state [heading]="section.debt ? 'What you owe' : 'What you own'">
+                <app-silk-state [heading]="section.debt ? text.whatYouOwe : text.whatYouOwn">
                   {{
-                    section.debt
-                      ? 'A credit card balance, loan or mortgage.'
-                      : 'A bank account, cash, investments or property.'
+                    section.debt ? text.aCreditCardBalanceLoan : text.aBankAccountCashInvestments
                   }}
                 </app-silk-state>
               } @else {
@@ -255,7 +260,9 @@
             @if (section.rows.length) {
               <ng-container
                 [ngTemplateOutlet]="ledgerHead"
-                [ngTemplateOutletContext]="{ $implicit: section.debt ? 'Liability' : 'Asset' }"
+                [ngTemplateOutletContext]="{
+                  $implicit: section.debt ? text.liability : text.asset,
+                }"
               />
             }
             @for (item of section.rows; track item.holding_id) {
@@ -290,6 +297,7 @@
                 />
                 @if (!pendingSave() && !saving()) {
                   <button
+                    i18n
                     class="start-related"
                     matButton
                     type="button"
@@ -306,15 +314,17 @@
         @if (!starting) {
           <details class="archive page-detail">
             <summary>
-              Closed holdings <small>{{ closed().length }}</small>
+              <ng-container i18n>Closed holdings</ng-container>&ngsp;<small>{{
+                closed().length
+              }}</small>
             </summary>
             @if (closed().length) {
               <ng-container
                 [ngTemplateOutlet]="ledgerHead"
-                [ngTemplateOutletContext]="{ $implicit: 'Holding', closed: true }"
+                [ngTemplateOutletContext]="{ $implicit: text.holding, closed: true }"
               />
             } @else {
-              <p>No closed holdings in {{ currency() }}.</p>
+              <p i18n>No closed holdings in {{ currency() }}.</p>
             }
             @for (item of closed(); track item.holding_id) {
               <app-holding-row

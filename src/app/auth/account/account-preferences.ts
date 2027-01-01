@@ -5,7 +5,7 @@ import type { TargetSplit } from '../../shared/budget-targets';
 import type { Currency } from '../../shared/money';
 
 export const portraits = ['Ink', 'Pearl', 'Initials'] as const;
-export const currencyNames = { EUR: 'Euro', DZD: 'Algerian dinar' } as const;
+export const currencyNames = { EUR: $localize`Euro`, DZD: $localize`Algerian dinar` } as const;
 export const currencies = Object.keys(currencyNames) as Currency[];
 export const themes = ['Light', 'Dark', 'System'] as const;
 
@@ -45,7 +45,7 @@ export function preferences(user?: User): Preferences {
   const amounts = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
   const shown = meta['fish_currencies'];
   return {
-    display_name: name?.trim().slice(0, 50) || 'Account',
+    display_name: name?.trim().slice(0, 50) || $localize`Account`,
     fish_portrait: portraits.find((p) => p === meta['fish_portrait']) ?? 'Ink',
     fish_theme: themes.find((t) => t === meta['fish_theme']) ?? 'Light',
     fish_language: meta['fish_language'] === 'fr' ? 'fr' : 'en',

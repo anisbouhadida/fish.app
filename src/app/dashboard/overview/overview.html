@@ -4,12 +4,13 @@
 @if (!pageRead() || pageRead()?.phase === 'loading') {
   <app-data-heading
     animate.leave="leaving-title"
+    i18n-heading
     heading="Overview"
     class="page-title"
     (retry)="retry()"
     [failure]="pageRead() ? null : partialFailure()"
   >
-    <div role="group" aria-label="Net worth and savings currency">
+    <div role="group" i18n-aria-label aria-label="Net worth and savings currency">
       @for (c of worth.currencyChoices(); track c) {
         <button type="button" [attr.aria-pressed]="unit === c" (click)="selectCurrency(c)">
           {{ c }}
@@ -32,14 +33,16 @@
             <p><app-pending-amount /></p>
             <p class="headline"><app-pending-amount /></p>
             <p>
-              <app-pending-amount /><span role="status" class="sr-status">Loading net worth…</span>
+              <app-pending-amount /><span i18n role="status" class="sr-status"
+                >Loading net worth…</span
+              >
             </p>
           </div>
         } @else if (!worth.history.hasValue()) {
           <div>
-            <p class="answer-label">Current net worth</p>
+            <p i18n class="answer-label">Current net worth</p>
             <strong class="headline"><app-unavailable /></strong>
-            <p class="change">Change <app-unavailable /></p>
+            <p class="change"><ng-container i18n>Change</ng-container>&ngsp;<app-unavailable /></p>
           </div>
         } @else if (position?.totals; as totals) {
           <div class="major">
@@ -47,17 +50,20 @@
           </div>
           @if (worth.lastUpdate() !== null) {
             <p>
-              <strong>{{ money(worth.lastUpdate()!, unit, true) }}</strong> since last update
+              <strong>{{ money(worth.lastUpdate()!, unit, true) }}</strong>
+              &ngsp;<ng-container i18n>since last update</ng-container>
             </p>
           } @else if (!position!.snapshot.lastSave && position!.change; as change) {
             <p>
-              <strong>{{ money(change.net, unit, true) }}</strong> since
-              {{ change.from | date: 'd MMM y' }}
+              <strong>{{ money(change.net, unit, true) }}</strong>
+              &ngsp;<ng-container i18n="@@sinceDate"
+                >since {{ change.from | date: 'd MMM y' }}</ng-container
+              >
             </p>
           } @else if (worth.currentDiffers()) {
-            <p>Current balances include changes since the saved positions.</p>
+            <p i18n>Current balances include changes since the saved positions.</p>
           } @else {
-            <p>No earlier comparison</p>
+            <p i18n>No earlier comparison</p>
           }
           @if (curve(); as path) {
             <svg class="mini" viewBox="0 0 480 72" preserveAspectRatio="none" aria-hidden="true">
@@ -86,12 +92,13 @@
           }
         } @else {
           @if (welcome) {
-            <p>Add one account or debt to see your first total. You can add the rest later.</p>
+            <p i18n>Add one account or debt to see your first total. You can add the rest later.</p>
           } @else {
-            <p>No balances in {{ unit }}</p>
+            <p i18n>No balances in {{ unit }}</p>
           }
           <div class="links empty-action">
             <a
+              i18n
               matButton="filled"
               routerLink="/review"
               [queryParams]="{ view: welcome ? null : 'balances', currency: unit }"
@@ -106,9 +113,10 @@
         } @else if (!saved) {
           <div class="major"><app-unavailable /></div>
         } @else if (!saved.rows.length && !saved.sources.length) {
-          <p>No savings recorded yet.</p>
+          <p i18n>No savings recorded yet.</p>
           <div class="empty-action">
             <button
+              i18n
               matButton="filled"
               type="button"
               aria-haspopup="dialog"
@@ -121,14 +129,17 @@
           <div class="major">
             <span>{{ unit }}</span> {{ saved.net === null ? '—' : money(saved.net, null) }}
           </div>
-          <p><strong>All-time net savings</strong> · Contributions minus withdrawals</p>
+          <p>
+            <strong i18n>All-time net savings</strong>
+            &ngsp;<ng-container i18n>· Contributions minus withdrawals</ng-container>
+          </p>
           @if (saved.sources.length) {
             <div class="places">
               <h3>
                 @if (saved.sources.length > 2) {
-                  Top 2 of {{ saved.sources.length }} destinations
+                  <ng-container i18n>Top 2 of {{ saved.sources.length }} destinations</ng-container>
                 } @else {
-                  By destination
+                  <ng-container i18n>By destination</ng-container>
                 }
               </h3>
               @for (source of saved.sources.slice(0, 2); track source.id) {
@@ -154,9 +165,9 @@
       <div role="status" class="sr-status">
         @if (!budget.isLoading() && !budget.error()) {
           @if (b) {
-            Budget for {{ monthLabel }}
+            <ng-container i18n>Budget for {{ monthLabel }}</ng-container>
           } @else {
-            No budget for {{ monthLabel }}
+            <ng-container i18n>No budget for {{ monthLabel }}</ng-container>
           }
         }
       </div>
@@ -165,12 +176,12 @@
           <h3>
             {{
               pay.remaining === null
-                ? 'Pay not entered'
+                ? text.payNotEntered
                 : pay.remaining < 0
-                  ? 'Overallocated'
+                  ? text.overallocated
                   : pay.remaining === zero
-                    ? 'Fully allocated'
-                    : 'Left to allocate'
+                    ? text.fullyAllocated
+                    : text.leftToAllocate
             }}
           </h3>
           <div class="major">
@@ -183,13 +194,15 @@
           </div>
           @if (pay.available && pay.available > 0) {
             <progress
+              i18n-aria-label
               aria-label="Allocated pay"
               [value]="pay.planned"
               [max]="pay.available"
             ></progress>
           }
-          <p>{{ money(pay.planned, code) }} allocated</p>
+          <p i18n>{{ money(pay.planned, code) }} allocated</p>
           <a
+            i18n
             matButton="filled"
             routerLink="/budget"
             [queryParams]="{ month: selected() }"
@@ -197,18 +210,18 @@
             >Edit plan</a
           >
         } @else if (budget.isLoading()) {
-          <h3>Loading {{ selected() + '-01' | date: 'MMMM' }}…</h3>
+          <h3 i18n>Loading {{ selected() + '-01' | date: 'MMMM' }}…</h3>
           <app-pending-amount />
         } @else if (budget.error()) {
-          <h3>Budget unavailable</h3>
-          <a matButton routerLink="/budget" [queryParams]="{ month: selected() }">Open plan</a>
+          <h3 i18n>Budget unavailable</h3>
+          <a i18n matButton routerLink="/budget" [queryParams]="{ month: selected() }">Open plan</a>
         } @else {
           <h3 class="monthMessage">
-            No budget for <strong>{{ monthLabel }}</strong>
+            <ng-container i18n>No budget for</ng-container>&ngsp;<strong>{{ monthLabel }}</strong>
           </h3>
           @if (canStart()) {
             <a matButton="filled" routerLink="/budget" [queryParams]="{ month: selected() }">{{
-              welcome ? 'Plan ' + (selected() + '-01' | date: 'MMMM') : 'Start plan'
+              welcome ? text.plan + (selected() + '-01' | date: 'MMMM') : text.startPlan
             }}</a>
           }
         }
@@ -216,7 +229,7 @@
       <ng-container allocations>
         <div class="axis">
           <span>{{
-            b && b.plan.received_pay === null ? 'Expected pay' : b ? 'Received pay' : 'Pay'
+            b && b.plan.received_pay === null ? text.expectedPay : b ? text.receivedPay : text.pay
           }}</span><b>
             @if (planState() === 'loading') {
               <app-pending-amount />
@@ -228,7 +241,7 @@
           </b>
         </div>
         <div class="axis">
-          <span>Tax reserve</span
+          <span i18n>Tax reserve</span
           ><b>
             @if (planState() === 'loading') {
               <app-pending-amount />
@@ -240,7 +253,7 @@
           </b>
         </div>
         <div class="axis">
-          <span>Available</span
+          <span i18n>Available</span
           ><b>
             @if (planState() === 'loading') {
               <app-pending-amount />
@@ -252,7 +265,7 @@
           </b>
         </div>
         <div class="axis">
-          <span>Planned savings</span
+          <span i18n>Planned savings</span
           ><b>
             @if (planState() === 'loading') {
               <app-pending-amount />
@@ -266,9 +279,9 @@
       </ng-container>
       <ng-container actuals>
         <div class="axis">
-          <h3>Recorded spending</h3>
+          <h3 i18n>Recorded spending</h3>
           @if (b) {
-            <a routerLink="/budget" [queryParams]="{ view: 'actuals', month: selected() }"
+            <a i18n routerLink="/budget" [queryParams]="{ view: 'actuals', month: selected() }"
               >Edit actuals</a
             >
           }
@@ -279,7 +292,7 @@
           } @else if (planState()) {
             <app-unavailable />
           } @else {
-            {{ !comp ? '—' : comp.actual === null ? 'Not reported' : money(comp.actual, code) }}
+            {{ !comp ? '—' : comp.actual === null ? text.notReported : money(comp.actual, code) }}
           }
         </strong>
         <div class="coverageSlot">
@@ -291,6 +304,7 @@
               <progress
                 [value]="comp.actual"
                 [max]="b!.spendingBudget"
+                i18n-aria-label
                 aria-label="Reported spending"
                 [attr.aria-valuetext]="progressText(comp.actual, b!.spendingBudget!)"
               ></progress>
@@ -298,9 +312,9 @@
           }
         </div>
         <div class="axis savedmonth">
-          <h3>Contributed in {{ selected() + '-01' | date: 'MMMM' }}</h3>
+          <h3 i18n>Contributed in {{ selected() + '-01' | date: 'MMMM' }}</h3>
           @if (b || contributed != null) {
-            <a routerLink="/savings" [queryParams]="{ month: selected(), currency: code }"
+            <a i18n routerLink="/savings" [queryParams]="{ month: selected(), currency: code }"
               >Activity</a
             >
           }
@@ -311,13 +325,14 @@
           } @else if (activityState()) {
             <app-unavailable />
           } @else {
-            {{ contributed == null ? (b ? 'Not reported' : '—') : money(contributed, code) }}
+            {{ contributed == null ? (b ? text.notReported : '—') : money(contributed, code) }}
           }
         </strong>
         @if (target && target > 0 && contributed != null && contributed >= 0) {
           <progress
             [value]="contributed"
             [max]="target"
+            i18n-aria-label
             aria-label="Monthly savings progress"
             [attr.aria-valuetext]="progressText(contributed, target)"
           ></progress>

@@ -16,6 +16,7 @@
       "root": "",
       "sourceRoot": "src",
       "prefix": "app",
+      "i18n": { "sourceLocale": "en", "locales": { "fr": "src/locale/messages.fr.json" } },
       "architect": {
         "build": {
           "builder": "@angular/build:application",
@@ -35,7 +36,8 @@
               "src/styles/monthly-savings.css",
               "src/styles/budget.css",
               "src/styles/savings-entry.css"
-            ]
+            ],
+            "polyfills": ["@angular/localize/init"]
           },
           "configurations": {
             "production": {
@@ -73,6 +75,7 @@
           },
           "defaultConfiguration": "development"
         },
+        "extract-i18n": { "builder": "@angular/build:extract-i18n" },
         "test": {
           "builder": "@angular/build:unit-test"
         }

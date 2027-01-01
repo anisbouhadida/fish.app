@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-unavailable',
-  template: `<span aria-hidden="true"></span><span class="label">Unavailable</span>`,
+  template: `<span aria-hidden="true"></span><span i18n class="label">Unavailable</span>`,
   styles: `
     [aria-hidden] {
       display: inline-block;

@@ -23,14 +23,16 @@ export class Breakdown {
     const groups = (totals ?? this.reference())?.groups ?? [];
     return [
       {
-        title: 'Assets',
-        emptyMessage: 'No assets recorded.',
+        title: $localize`Assets`,
+        emptyMessage: $localize`No assets recorded.`,
         total: totals?.assets,
         groups: groups.filter((group) => !group.debt),
       },
       {
-        title: 'Liabilities',
-        emptyMessage: totals ? 'No outstanding liabilities.' : 'No liabilities recorded.',
+        title: $localize`Liabilities`,
+        emptyMessage: totals
+          ? $localize`No outstanding liabilities.`
+          : $localize`No liabilities recorded.`,
         total: totals?.liabilities,
         groups: groups.filter((group) => group.debt && group.amount > 0),
       },

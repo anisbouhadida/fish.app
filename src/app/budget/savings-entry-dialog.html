@@ -8,12 +8,13 @@
 >
   <div class="dialogTop">
     <div>
-      <h2 #heading id="entryTitle" tabindex="-1">Record activity</h2>
+      <h2 i18n #heading id="entryTitle" tabindex="-1">Record activity</h2>
       <p id="entryMonth">{{ month() | date: 'MMMM y' }} · {{ unit() }}</p>
     </div>
     <button
       class="dismiss"
       type="button"
+      i18n-aria-label
       aria-label="Close"
       (click)="cancelEntry()"
       [disabled]="saving()"
@@ -23,11 +24,16 @@
   </div>
   <div class="entryBody">
     @if (destinations.isLoading()) {
-      <p role="status">Loading savings destinations…</p>
+      <p i18n role="status">Loading savings destinations…</p>
       <app-pending-amount />
     } @else if (destinations.error()) {
-      <p role="alert"><strong>Could not load savings destinations.</strong></p>
-      <button matButton="outlined" type="button" (click)="heading.focus(); destinations.reload()">
+      <p role="alert"><strong i18n>Could not load savings destinations.</strong></p>
+      <button
+        i18n
+        matButton="outlined"
+        type="button"
+        (click)="heading.focus(); destinations.reload()"
+      >
         Retry destinations
       </button>
     } @else if (options().length) {
@@ -39,7 +45,12 @@
         [attr.aria-busy]="saving()"
       >
         <fieldset [disabled]="saving() || committed()">
-          <div role="radiogroup" aria-label="Activity" class="choiceGroup kindChoice">
+          <div
+            role="radiogroup"
+            i18n-aria-label
+            aria-label="Activity"
+            class="choiceGroup kindChoice"
+          >
             @for (kind of kinds; track kind[0]) {
               <label
                 ><input type="radio" formControlName="kind" name="kind" [value]="kind[0]" /><span>{{
@@ -49,7 +60,8 @@
             }
           </div>
           <label
-            >Amount<span class="amountBox"
+            ><ng-container i18n>Amount</ng-container
+            ><span class="amountBox"
               ><b>{{ unit() }}</b
               ><input
                 autofocus
@@ -63,7 +75,7 @@
           ></label>
           @if (transfer()) {
             <label
-              >From
+              ><ng-container i18n>From</ng-container>
               <select
                 name="source"
                 formControlName="source"
@@ -72,7 +84,7 @@
                 [attr.aria-invalid]="invalid() === 'source'"
                 [attr.aria-describedby]="invalid() === 'source' ? 'savings-error' : null"
               >
-                <option value="">Choose an account</option>
+                <option i18n value="">Choose an account</option>
                 @for (item of options(); track item.holding_id) {
                   <option [value]="item.holding_id">
                     {{ accounts().labels.get(item.holding_id) }}
@@ -82,7 +94,7 @@
             </label>
           }
           <label class="destination"
-            >{{ transfer() ? 'To' : 'Destination' }}
+            >{{ transfer() ? text.to : text.destination }}
             <select
               name="destination"
               formControlName="destination"
@@ -91,7 +103,7 @@
               [attr.aria-describedby]="invalid() === 'destination' ? 'savings-error' : null"
             >
               <option value="">
-                {{ transfer() ? 'Choose another account' : 'Choose a destination' }}
+                {{ transfer() ? text.chooseAnotherAccount : text.chooseADestination }}
               </option>
               @for (item of options(); track item.holding_id) {
                 <option
@@ -104,17 +116,18 @@
             </select>
           </label>
           <label
-            >{{ transfer() ? 'Note (optional)' : 'Purpose (optional)'
+            >{{ transfer() ? text.noteOptional : text.purposeOptional
             }}<input
               name="purpose"
               formControlName="purpose"
               list="savings-purposes"
+              i18n-placeholder
               placeholder="e.g. Emergency fund"
           /></label>
           <datalist id="savings-purposes">
-            <option value="Emergency fund"></option>
-            <option value="Security reserve"></option>
-            <option value="Retirement"></option>
+            <option i18n-value value="Emergency fund"></option>
+            <option i18n-value value="Security reserve"></option>
+            <option i18n-value value="Retirement"></option>
           </datalist>
         </fieldset>
         @if (invalid()) {
@@ -128,7 +141,7 @@
               <div>
                 <span>{{ accounts().names.get(account.holding_id) }}</span><strong>
                   @if (amount() > account.amount) {
-                    Exceeds balance
+                    <ng-container i18n>Exceeds balance</ng-container>
                   } @else if (amount()) {
                     <span>{{ money(account.amount, null) }} → </span
                     >{{ money(account.amount - amount(), null) }}
@@ -150,14 +163,16 @@
                 </strong>
               </div>
             }
-            <div><span>Budget and total savings</span><strong>Unchanged</strong></div>
+            <div><span i18n>Budget and total savings</span><strong i18n>Unchanged</strong></div>
           } @else {
             <div>
               <span>
                 @if (month().slice(0, 7) === thisMonth) {
-                  Destination balance
+                  <ng-container i18n>Destination balance</ng-container>
                 } @else {
-                  Balance on {{ monthEnd() | date: 'd MMM y' : 'UTC' }}
+                  <ng-container i18n
+                    >Balance on {{ monthEnd() | date: 'd MMM y' : 'UTC' }}</ng-container
+                  >
                 }</span
               ><strong>
                 @if (destination(); as holding) {
@@ -165,28 +180,28 @@
                     <span>{{ money(holding.amount, null) }} → </span
                     >{{ money(holding.amount + effectAmount(), null) }}
                   } @else if (amount()) {
-                    Exceeds balance
+                    <ng-container i18n>Exceeds balance</ng-container>
                   } @else {
                     {{ money(holding.amount, unit()) }}
                   }
                 } @else if (amount()) {
                   {{ money(effectAmount(), unit(), true) }}
                 } @else {
-                  {{ activityKind() === 'withdrawal' ? 'Decreases' : 'Increases' }}
+                  {{ activityKind() === 'withdrawal' ? text.decreases : text.increases }}
                 }
               </strong>
             </div>
             <div>
-              <span>Budget savings</span
+              <span i18n>Budget savings</span
               ><strong>
                 @if (activityKind() !== 'contribution') {
-                  Unchanged
+                  <ng-container i18n>Unchanged</ng-container>
                 } @else if (plan() === undefined) {
                   —
                 } @else if (!hasBudget()) {
-                  No {{ unit() }} budget
+                  <ng-container i18n>No {{ unit() }} budget</ng-container>
                 } @else {
-                  {{ amount() ? money(amount(), unit(), true) : 'Increases' }}
+                  {{ amount() ? money(amount(), unit(), true) : text.increases }}
                 }
               </strong>
             </div>
@@ -194,18 +209,18 @@
         </div>
         @if (transfer() && options().length < 2) {
           <p class="entryNote">
-            You need two {{ unit() }} accounts.
-            <a routerLink="/review" [queryParams]="{ currency: unit(), view: 'balances' }"
+            <ng-container i18n>You need two {{ unit() }} accounts.</ng-container>
+            <a i18n routerLink="/review" [queryParams]="{ currency: unit(), view: 'balances' }"
               >Manage balances</a
             >
           </p>
         }
         <div class="entryButtons">
-          <button type="button" matButton (click)="cancelEntry()" [disabled]="saving()">
+          <button i18n type="button" matButton (click)="cancelEntry()" [disabled]="saving()">
             Cancel
           </button>
           @if (committed()) {
-            <button matButton="filled" type="button" (click)="startEntry()">
+            <button i18n matButton="filled" type="button" (click)="startEntry()">
               Start a new entry
             </button>
           } @else {
@@ -215,25 +230,26 @@
               [disabled]="transfer() && options().length < 2"
               [attr.aria-disabled]="saving() || (transfer() && options().length < 2)"
             >
-              {{ saving() ? 'Saving…' : transfer() ? 'Save transfer' : 'Save entry' }}
+              {{ saving() ? text.saving : transfer() ? text.saveTransfer : text.saveEntry }}
             </button>
           }
         </div>
       </form>
     } @else {
-      <app-silk-state heading="Where do you keep your savings?">
-        <p>
+      <app-silk-state i18n-heading heading="Where do you keep your savings?">
+        <p i18n>
           Add a {{ unit() }} bank account, investment, cash or gold holding you had on
           {{ monthEnd() | date: 'd MMM y' : 'UTC' }}.
         </p>
         <a
+          i18n
           matButton="filled"
           routerLink="/review"
           [queryParams]="{ view: 'balances', currency: unit() }"
           [info]="destinationRequest()"
           >Add a savings destination</a
         >
-        <p class="note">New activity will update the balance of the selected account.</p>
+        <p i18n class="note">New activity will update the balance of the selected account.</p>
       </app-silk-state>
     }
   </div>

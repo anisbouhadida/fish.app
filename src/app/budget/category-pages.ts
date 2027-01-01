@@ -44,10 +44,12 @@ export class CategoryPages {
   template: `
     @let list = pages();
     @if (list.enabled()) {
-      <div class="controls" role="group" aria-label="Category list">
+      <div class="controls" role="group" i18n-aria-label aria-label="Category list">
         <input
           type="search"
+          i18n-aria-label
           aria-label="Filter categories"
+          i18n-placeholder
           placeholder="Filter categories"
           [formControl]="list.search"
           (input)="list.go(0)"
@@ -55,9 +57,12 @@ export class CategoryPages {
         />
         <span role="status">
           @if (list.count()) {
-            {{ list.start() + 1 }}–{{ list.start() + list.indices().length }} of {{ list.count() }}
+            <ng-container i18n
+              >{{ list.start() + 1 }}–{{ list.start() + list.indices().length }} of
+              {{ list.count() }}</ng-container
+            >
           } @else {
-            No matching categories
+            <ng-container i18n>No matching categories</ng-container>
           }
         </span>
         @if (list.pages().length > 1) {
@@ -65,19 +70,26 @@ export class CategoryPages {
             <button
               type="button"
               [disabled]="!list.page()"
+              i18n-aria-label
               aria-label="Previous categories"
               (click)="list.go(list.page() - 1)"
             >
               ←
             </button>
-            <select #jump aria-label="Category page" (change)="list.go(jump.selectedIndex)">
+            <select
+              #jump
+              i18n-aria-label
+              aria-label="Category page"
+              (change)="list.go(jump.selectedIndex)"
+            >
               @for (i of list.pages(); track i) {
-                <option [selected]="i === list.page()">Page {{ i + 1 }}</option>
+                <option i18n [selected]="i === list.page()">Page {{ i + 1 }}</option>
               }
             </select>
             <button
               type="button"
               [disabled]="list.page() + 1 === list.pages().length"
+              i18n-aria-label
               aria-label="Next categories"
               (click)="list.go(list.page() + 1)"
             >

@@ -1,7 +1,14 @@
 <dialog #dialog aria-labelledby="edit-title" (cancel)="$event.preventDefault(); close()">
   <header>
     <h2 id="edit-title">{{ title() }}</h2>
-    <button type="button" matButton aria-label="Close" [disabled]="saving()" (click)="close()">
+    <button
+      type="button"
+      matButton
+      i18n-aria-label
+      aria-label="Close"
+      [disabled]="saving()"
+      (click)="close()"
+    >
       <app-account-icon name="close" />
     </button>
   </header>
@@ -9,7 +16,7 @@
     @switch (edit()) {
       @case ('name') {
         <label
-          >Display name
+          ><ng-container i18n>Display name</ng-container>
           <input
             id="display-name"
             [attr.aria-invalid]="invalidField() === 'display-name' || null"
@@ -24,7 +31,7 @@
         </label>
       }
       @case ('portrait') {
-        <div class="gallery" role="group" aria-label="Portrait choices">
+        <div class="gallery" role="group" i18n-aria-label aria-label="Portrait choices">
           @for (choice of portraits; track choice) {
             <button
               type="button"
@@ -34,7 +41,7 @@
             >
               <app-portrait [preview]="choice" />
               <span
-                >{{ choice }}
+                >{{ portraitNames[choice] }}
                 @if (portrait() === choice) {
                   <app-account-icon name="check" />
                 }
@@ -47,6 +54,7 @@
         <input
           class="sr-status"
           type="text"
+          i18n-aria-label
           aria-label="Email"
           autocomplete="username"
           [value]="account.user()?.email"
@@ -54,7 +62,8 @@
           tabindex="-1"
         />
         <label
-          >Current password<input
+          ><ng-container i18n>Current password</ng-container
+          ><input
             autofocus
             type="password"
             id="current"
@@ -66,7 +75,8 @@
             [readOnly]="saving()"
         /></label>
         <label
-          >New password<input
+          ><ng-container i18n>New password</ng-container
+          ><input
             type="password"
             id="next"
             formControlName="next"
@@ -77,9 +87,10 @@
             autocomplete="new-password"
             [readOnly]="saving()"
         /></label>
-        <p id="length">Use at least 12 characters.</p>
+        <p i18n id="length">Use at least 12 characters.</p>
         <label
-          >Confirm new password<input
+          ><ng-container i18n>Confirm new password</ng-container
+          ><input
             type="password"
             id="confirm"
             [attr.aria-invalid]="invalidField() === 'confirm' || null"
@@ -91,7 +102,7 @@
         /></label>
       }
       @case ('currencies') {
-        <p>
+        <p i18n>
           Your main currency stays visible. Hiding a currency keeps its balances and history intact.
         </p>
         <fieldset [disabled]="saving()">
@@ -100,14 +111,14 @@
               <input type="checkbox" [formControl]="visible.controls[code]" />
               <strong>{{ code }}</strong> {{ currencyNames[code] }}
               @if (code === account.main()) {
-                <small>Main</small>
+                <small i18n>Main</small>
               }
             </label>
           }
         </fieldset>
       }
       @default {
-        <p>
+        <p i18n>
           Pay and new plans will use {{ edit() }}. Existing budgets, balances and savings keep their
           original currencies. No amounts will be converted.
         </p>
@@ -117,18 +128,18 @@
       <p id="edit-error" role="alert">{{ error() }}</p>
     }
     <footer>
-      <button matButton type="button" [disabled]="saving()" (click)="close()">Cancel</button>
+      <button i18n matButton type="button" [disabled]="saving()" (click)="close()">Cancel</button>
       <button matButton="filled" type="submit" [attr.aria-disabled]="saving() || null">
         @if (saving()) {
-          Saving…
+          <ng-container i18n>Saving…</ng-container>
         } @else if (edit() === 'password') {
-          Update password
+          <ng-container i18n>Update password</ng-container>
         } @else if (edit() === 'portrait') {
-          Use portrait
+          <ng-container i18n>Use portrait</ng-container>
         } @else if (edit() === 'EUR' || edit() === 'DZD') {
-          Use {{ edit() }}
+          <ng-container i18n>Use {{ edit() }}</ng-container>
         } @else {
-          Save changes
+          <ng-container i18n>Save changes</ng-container>
         }
       </button>
     </footer>

@@ -56,6 +56,19 @@ import { Unavailable } from '../../shared/unavailable';
   styleUrl: './overview.scss',
 })
 export class Overview {
+  protected readonly text = {
+    payNotEntered: $localize`Pay not entered`,
+    overallocated: $localize`Overallocated`,
+    fullyAllocated: $localize`Fully allocated`,
+    leftToAllocate: $localize`Left to allocate`,
+    plan: $localize`Plan `,
+    startPlan: $localize`Start plan`,
+    expectedPay: $localize`Expected pay`,
+    receivedPay: $localize`Received pay`,
+    pay: $localize`Pay`,
+    notReported: $localize`Not reported`,
+  };
+
   protected readonly worth = inject(NetWorthData);
   readonly navigationCurrency = this.worth.currency;
   private readonly route = inject(ActivatedRoute);
@@ -80,7 +93,7 @@ export class Overview {
       .join(' ');
   });
   protected progressText(actual: number, planned: number) {
-    return Math.round((100 * actual) / planned) + '% of plan';
+    return $localize`${Math.round((100 * actual) / planned)}:percent:% of plan`;
   }
   protected readonly budget = resource({
     params: () => this.selected(),
@@ -138,7 +151,9 @@ export class Overview {
 
   canLeave() {
     if (this.entry()?.saving()) return false;
-    return !this.entry()?.dirty() || window.confirm('Discard unsaved changes to your savings?');
+    return (
+      !this.entry()?.dirty() || window.confirm($localize`Discard unsaved changes to your savings?`)
+    );
   }
 
   protected beforeUnload(event: BeforeUnloadEvent) {
@@ -162,7 +177,7 @@ export class Overview {
   });
   private readonly reads = [this.worth.history, this.budget, this.savings] as const;
   private readonly read = resourcePage(
-    () => 'your overview',
+    () => $localize`your overview`,
     () => this.retry(),
     ...this.reads,
   );
@@ -178,7 +193,7 @@ export class Overview {
         !(this.budget.hasValue() && this.budget.value()) &&
         !(this.savings.hasValue() && this.savings.value().entries.length)
       )
-        return { subject: 'your overview', phase: 'loading' };
+        return { subject: $localize`your overview`, phase: 'loading' };
       return null;
     },
   });

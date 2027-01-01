@@ -33,7 +33,7 @@ const canLeaveMonth: CanDeactivateFn<Budget | SavingsPage | Overview | null> = (
 export const routes: Routes = [
   {
     path: 'sign-in',
-    title: 'Sign in · Fish.app',
+    title: $localize`Sign in · Fish.app`,
     canActivate: [signedOutGuard],
     loadComponent: loadSignIn,
   },
@@ -50,7 +50,7 @@ export const routes: Routes = [
         loadChildren: async (): Promise<Routes> => [
           {
             path: '',
-            title: 'Overview · Fish.app',
+            title: $localize`Overview · Fish.app`,
             component: (await import('./dashboard/overview/overview')).Overview,
             runGuardsAndResolvers: 'paramsOrQueryParamsChange',
             canDeactivate: [canLeaveMonth],
@@ -62,7 +62,7 @@ export const routes: Routes = [
         loadChildren: async (): Promise<Routes> => [
           {
             path: '',
-            title: 'Profile · Fish.app',
+            title: $localize`Profile · Fish.app`,
             component: (await import('./auth/account/account')).Account,
             data: { view: 'profile' },
           },
@@ -73,7 +73,7 @@ export const routes: Routes = [
         loadChildren: async (): Promise<Routes> => [
           {
             path: '',
-            title: 'Settings · Fish.app',
+            title: $localize`Settings · Fish.app`,
             component: (await import('./auth/account/account')).Account,
             data: { view: 'settings' },
             canDeactivate: [
@@ -89,14 +89,14 @@ export const routes: Routes = [
           {
             path: '',
             title: (route) => {
-              if (route.queryParamMap.get('saved')) return 'Saved review · Fish.app';
+              if (route.queryParamMap.get('saved')) return $localize`Saved review · Fish.app`;
               switch (route.queryParamMap.get('view')) {
                 case 'balances':
-                  return 'Balances · Fish.app';
+                  return $localize`Balances · Fish.app`;
                 case 'history':
-                  return 'History · Fish.app';
+                  return $localize`History · Fish.app`;
                 default:
-                  return 'Net worth · Fish.app';
+                  return $localize`Net worth · Fish.app`;
               }
             },
             component: (await import('./review/review')).Review,
@@ -116,8 +116,8 @@ export const routes: Routes = [
             path: '',
             title: (route) =>
               route.queryParamMap.get('view') === 'actuals'
-                ? 'Actuals · Fish.app'
-                : 'Monthly plan · Fish.app',
+                ? $localize`Actuals · Fish.app`
+                : $localize`Monthly plan · Fish.app`,
             component: (await import('./budget/budget')).Budget,
             runGuardsAndResolvers: 'paramsOrQueryParamsChange',
             canDeactivate: [canLeaveMonth],
@@ -131,8 +131,8 @@ export const routes: Routes = [
             path: '',
             title: (route) =>
               route.queryParamMap.get('view') === 'emergency'
-                ? 'Emergency fund · Fish.app'
-                : 'Savings · Fish.app',
+                ? $localize`Emergency fund · Fish.app`
+                : $localize`Savings · Fish.app`,
             component: (await import('./budget/savings-page')).SavingsPage,
             runGuardsAndResolvers: 'paramsOrQueryParamsChange',
             canDeactivate: [canLeaveMonth],

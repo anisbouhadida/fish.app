@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  LOCALE_ID,
   input,
   linkedSignal,
 } from '@angular/core';
@@ -26,7 +27,7 @@ use([BarChart, LineChart, GridComponent, TooltipComponent, AriaComponent, Canvas
     '[style.height.px]': 'bars() ? 42 + (bars()?.length ?? 0) * 39 : null',
     '[attr.tabindex]': 'inspectable() ? 0 : null',
     '[attr.role]': 'inspectable() ? "slider" : null',
-    '[attr.aria-label]': 'inspectable() ? "Net worth over time" : null',
+    '[attr.aria-label]': 'inspectable() ? trendLabel : null',
     '[attr.aria-valuemin]': 'inspectable() ? 1 : null',
     '[attr.aria-valuemax]': 'inspectable() ? points().length : null',
     '[attr.aria-valuenow]': 'inspectable() ? selectedIndex() + 1 : null',
@@ -38,6 +39,8 @@ use([BarChart, LineChart, GridComponent, TooltipComponent, AriaComponent, Canvas
   styles: ':host {display:block; height:var(--finance-chart-height,15rem); min-width:0;}',
 })
 export class FinanceChart {
+  private readonly locale = inject(LOCALE_ID);
+  protected readonly trendLabel = $localize`Net worth over time`;
   private readonly money = injectMoney();
   readonly onRenderFailure = input<() => void>();
   readonly points = input<HistoryPoint[]>([]);
@@ -53,11 +56,11 @@ export class FinanceChart {
   protected pointLabel(index: number) {
     const point = this.points()[index];
     if (!point) return '';
-    const date = formatDate(point.snapshot.date, 'd MMM y', 'en');
+    const date = formatDate(point.snapshot.date, 'd MMM y', this.locale);
     return (
       date +
       ' · ' +
-      (point.totals ? this.money(point.totals.net, this.currency()) : 'No recorded value')
+      (point.totals ? this.money(point.totals.net, this.currency()) : $localize`No recorded value`)
     );
   }
 
@@ -131,10 +134,7 @@ export class FinanceChart {
           aria: {
             enabled: true,
             label: {
-              description:
-                'Planned and reported amounts in ' +
-                currency +
-                '. The comparison table includes all amounts.',
+              description: $localize`Planned and reported amounts in ${currency}:currency:. The comparison table includes all amounts.`,
             },
           },
           grid: { left: 4, right: 12, top: 6, bottom: 8, containLabel: true },
@@ -167,12 +167,13 @@ export class FinanceChart {
               const value = seriesIndex === 0 ? row.planned : row.actual;
               return value === null
                 ? ''
-                : (seriesIndex === 0 ? 'Planned ' : 'Actual ') + this.money(value, currency);
+                : (seriesIndex === 0 ? $localize`Planned ` : $localize`Actual `) +
+                    this.money(value, currency);
             },
           },
           series: [
             {
-              name: 'Planned',
+              name: $localize`Planned`,
               type: 'bar',
               data: bars.map((row) => row.planned),
               itemStyle: {
@@ -188,7 +189,7 @@ export class FinanceChart {
               barMaxWidth: 11,
             },
             {
-              name: 'Actual',
+              name: $localize`Actual`,
               type: 'bar',
               data: bars.map((row) => row.actual),
               label: {
@@ -196,7 +197,7 @@ export class FinanceChart {
                 position: 'right',
                 color: actual,
                 formatter: ({ dataIndex }: { dataIndex: number }) =>
-                  bars[dataIndex].actual === 0 ? '0.00' : '',
+                  bars[dataIndex].actual === 0 ? this.money(0, null) : '',
               },
               itemStyle: { color: actual },
               barMaxWidth: 11,
@@ -236,7 +237,7 @@ export class FinanceChart {
           show: !singleDate,
           hideOverlap: true,
           color: muted,
-          formatter: (date: number) => formatDate(date, dateFormat, 'en', 'UTC'),
+          formatter: (date: number) => formatDate(date, dateFormat, this.locale, 'UTC'),
         },
       },
       yAxis: {
@@ -252,7 +253,7 @@ export class FinanceChart {
       },
       series: [
         {
-          name: `Net worth · ${currency}`,
+          name: $localize`Net worth · ${currency}:currency:`,
           type: 'line',
           data,
           symbol: 'circle',

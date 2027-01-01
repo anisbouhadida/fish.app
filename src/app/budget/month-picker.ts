@@ -47,6 +47,12 @@ import { currentMonth, previousMonth, validMonth } from './budget-model';
   ],
 })
 export class MonthPicker {
+  protected readonly text = {
+    thisMonth: $localize`This month, `,
+    chooseAnotherMonth: $localize`, choose another month`,
+    chooseAnotherMonthLabel: $localize`Choose another month`,
+  };
+
   readonly selected = input.required<string>();
   readonly disabled = input(false);
   readonly label = input.required<string>();

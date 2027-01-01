@@ -18,7 +18,7 @@ export class Savings {
   readonly saving = computed(() => this.entry().saving() || !!this.report().editor()?.saving());
 
   private readonly reads = resourcePage(
-    () => 'your savings',
+    () => $localize`your savings`,
     () => this.retry(),
     {
       error: () => this.entry().destinations.error(),

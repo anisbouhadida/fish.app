@@ -25,6 +25,21 @@ import { HoldingRow } from './holding-form';
   styleUrl: './new-holding.scss',
 })
 export class NewHolding {
+  protected readonly text = {
+    newLiability: $localize`New liability`,
+    newAsset: $localize`New asset`,
+    accountName: $localize`Account name`,
+    businessName: $localize`Business name`,
+    name: $localize`Name`,
+    amountOwed: $localize`Amount owed`,
+    totalValue: $localize`Total value`,
+    valueOfYourStake: $localize`Value of your stake`,
+    balance: $localize`Balance`,
+    saving: $localize`Saving…`,
+    saveLiability: $localize`Save liability`,
+    saveAsset: $localize`Save asset`,
+  };
+
   readonly groupId = input<string>();
   readonly groupSubmitted = input(false);
   readonly row = input.required<HoldingRow>();

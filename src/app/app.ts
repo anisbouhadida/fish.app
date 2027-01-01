@@ -56,17 +56,17 @@ export class App {
   protected readonly entrySubject = computed(() => {
     const entry = this.entryPage();
     return {
-      profile: 'your profile',
-      settings: 'your settings',
-      overview: 'your overview',
-      worth: 'your net worth',
-      balances: 'your balances',
-      history: 'your net worth history',
-      receipt: 'your saved review',
-      plan: 'your budget',
-      actuals: 'your actuals',
-      savings: 'your savings',
-      emergency: 'your emergency fund',
+      profile: $localize`your profile`,
+      settings: $localize`your settings`,
+      overview: $localize`your overview`,
+      worth: $localize`your net worth`,
+      balances: $localize`your balances`,
+      history: $localize`your net worth history`,
+      receipt: $localize`your saved review`,
+      plan: $localize`your budget`,
+      actuals: $localize`your actuals`,
+      savings: $localize`your savings`,
+      emergency: $localize`your emergency fund`,
     }[entry.kind];
   });
   protected readonly startupError = signal(false);

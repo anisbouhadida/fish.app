@@ -6,7 +6,7 @@
     [view]="view()"
     [saving]="!!editor()?.saving()"
   >
-    <div role="group" aria-label="Savings currency" class="saveunits">
+    <div role="group" i18n-aria-label aria-label="Savings currency" class="saveunits">
       @for (c of preferences.visible(); track c) {
         <button type="button" [attr.aria-pressed]="unit() === c" (click)="selectCurrency(c)">
           {{ c }}
@@ -18,13 +18,13 @@
 @if (snapshot(); as plan) {
   @if (view() === 'emergency') {
     <div class="savingsMonthHeading fundMonth">
-      <h2>Coverage month</h2>
-      <app-month-picker [selected]="month()" label="Coverage month" />
+      <h2 i18n>Coverage month</h2>
+      <app-month-picker [selected]="month()" i18n-label label="Coverage month" />
     </div>
     @if (mismatch()) {
       <section class="historicalBudget">
-        <h2>No {{ unit() }} budget for {{ month() | date: 'MMMM y' }}</h2>
-        <p>
+        <h2 i18n>No {{ unit() }} budget for {{ month() | date: 'MMMM y' }}</h2>
+        <p i18n>
           This month’s expenses are in {{ plan.currency }}. Switch to {{ plan.currency }} to see
           emergency fund coverage.
         </p>
@@ -39,16 +39,19 @@
       }
     } @else if (!plan.version && !canStart()) {
       <section class="historicalBudget">
-        <h2>No budget for {{ month() | date: 'MMMM y' }}</h2>
-        <p>Choose a month with a budget to see your emergency fund coverage.</p>
+        <h2 i18n>No budget for {{ month() | date: 'MMMM y' }}</h2>
+        <p i18n>Choose a month with a budget to see your emergency fund coverage.</p>
       </section>
     } @else {
       <section>
-        <app-silk-state heading="How long would your savings last?">
-          Add an expense you’d still pay if your income stopped, such as rent. Then choose which
-          savings you’d use to cover it.
+        <app-silk-state i18n-heading heading="How long would your savings last?">
+          <ng-container i18n
+            >Add an expense you’d still pay if your income stopped, such as rent. Then choose which
+            savings you’d use to cover it.</ng-container
+          >
           <div>
             <a
+              i18n
               matButton="filled"
               routerLink="/budget"
               [queryParams]="{ month: month() }"
@@ -56,7 +59,9 @@
               >Add an expense</a
             >
           </div>
-          <p>You can estimate coverage using planned expenses before reporting any spending.</p>
+          <p i18n>
+            You can estimate coverage using planned expenses before reporting any spending.
+          </p>
         </app-silk-state>
       </section>
     }

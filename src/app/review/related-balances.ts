@@ -62,6 +62,21 @@ export interface Member {
   styleUrl: './related-balances.scss',
 })
 export class RelatedBalances {
+  protected readonly text = {
+    noBalance: $localize`No balance`,
+    closed: $localize`Closed `,
+    closedLabel: $localize`Closed · `,
+    noEarlierBalance: $localize`No earlier balance`,
+    finalBalance: $localize`Final balance`,
+    newAmountOwed: $localize`New amount owed`,
+    newBalance: $localize`New balance`,
+    balanceChange: $localize`balance change`,
+    balanceChanges: $localize`balance changes`,
+    checking: $localize`Checking…`,
+    retrySave: $localize`Retry save`,
+    saveTogether: $localize`Save together`,
+  };
+
   readonly original = input.required<HoldingRow>();
   readonly positions = input.required<Holding[]>();
   readonly currency = input.required<Currency>();
@@ -231,7 +246,7 @@ export class RelatedBalances {
     const trigger = event.currentTarget as HTMLElement;
     this.query.set('');
     const ref = this.dialog.open<Holding | 'asset' | 'debt'>(this.picker(), {
-      ariaLabel: 'Include another balance',
+      ariaLabel: $localize`Include another balance`,
       ariaModal: true,
       restoreFocus: trigger,
       width: '38rem',
@@ -301,7 +316,7 @@ export class RelatedBalances {
   }
   protected identity(member: Member) {
     const source = member.row.source;
-    if (!source) return member.debt ? 'New liability' : 'New asset';
+    if (!source) return member.debt ? $localize`New liability` : $localize`New asset`;
     return [source.name, this.references().get(source.holding_id)].filter(Boolean).join(' · ');
   }
 
@@ -527,7 +542,7 @@ export class RelatedBalances {
     if (!this.pending()) {
       if (this.currentDay() !== today()) {
         this.refresh();
-        this.error.set('The day changed. Review the updated balances before saving.');
+        this.error.set($localize`The day changed. Review the updated balances before saving.`);
         return;
       }
       this.submitted.set(true);
@@ -543,7 +558,7 @@ export class RelatedBalances {
         (this.closures().length > 0 && !this.confirmedClosures()) ||
         this.members().some((m) => this.requiresConfirmation(m) && !m.confirm)
       ) {
-        this.error.set('Check every balance and confirm the changes before saving.');
+        this.error.set($localize`Check every balance and confirm the changes before saving.`);
         this.focus('[aria-invalid=true], .review-confirmation:not(:checked), .group-error');
         return;
       }
@@ -573,9 +588,10 @@ export class RelatedBalances {
       if (!committed && error instanceof GroupRejected) {
         this.pending.set(null);
         this.errorRow.set(error.row ?? '');
-        this.error.set(error.message + '. Review the balances before saving again.');
+        this.error.set(groupErrorMessage(error.message));
         this.conflict.set(true);
-      } else this.error.set('Could not confirm the save. Retry or cancel to check the result.');
+      } else
+        this.error.set($localize`Could not confirm the save. Retry or cancel to check the result.`);
       this.focus('.group-error');
     } finally {
       this.setBusy(false);
@@ -594,7 +610,7 @@ export class RelatedBalances {
     try {
       await this.finish((await this.groups.cancel(request.id, request.intent)) ?? undefined);
     } catch {
-      this.error.set('Could not confirm cancellation. Try Cancel again.');
+      this.error.set($localize`Could not confirm cancellation. Try Cancel again.`);
       this.focus('.group-error');
     } finally {
       this.setBusy(false);
@@ -625,5 +641,42 @@ export class RelatedBalances {
     afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
       injector: this.injector,
     });
+  }
+
+  protected excludeLabel(name: string) {
+    return $localize`Exclude ${name}:name:`;
+  }
+  protected actionForLabel(name: string) {
+    return $localize`Action for ${name}:name:`;
+  }
+  protected savedEntryForLabel(name: string) {
+    return $localize`Saved entry for ${name}:name:`;
+  }
+}
+
+// Match server identifiers in English and show the user a localized recovery action.
+function groupErrorMessage(reason: string) {
+  switch (reason) {
+    case 'Closure conflicts with savings activity':
+      return $localize`A holding must stay open through its last month of recorded savings. Check the closure date.`;
+    case 'Invalid closure':
+    case 'Confirm closure':
+      return $localize`Check the closure date and final balance. A later valuation or closure may already exist.`;
+    case 'Confirm unchanged balance':
+      return $localize`Confirm the unchanged balance before saving.`;
+    case 'Invalid gold weight':
+      return $localize`Enter a positive weight in grams with up to three decimal places.`;
+    case 'Confirm gold weight value':
+      return $localize`Confirm the total value for the changed gold weight.`;
+    case 'Total exceeds the supported amount':
+      return $localize`The total exceeds the supported amount.`;
+    case 'Reserve designation changed':
+      return $localize`The emergency reserve changed. Check the amounts before saving again.`;
+    case 'Balance group changed':
+    case 'Holding balance changed':
+    case 'Saved balance changed':
+      return $localize`A balance changed. Refresh and check the amounts before saving again.`;
+    default:
+      return $localize`Check the balances before saving again.`;
   }
 }

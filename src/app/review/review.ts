@@ -19,7 +19,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { injectMoney } from '../shared/money-display';
-import { formatAmount, type Currency } from '../shared/money';
+import { type Currency } from '../shared/money';
 import { amountDue, netWorth, Valuation } from '../shared/net-worth';
 import { HistoryService } from '../dashboard/history-service';
 import { createHolding, HoldingRow, rebuildHolding, reviewItem, today } from './holding-form';
@@ -86,6 +86,28 @@ interface Draft {
   templateUrl: './review.html',
 })
 export class Review {
+  protected readonly text = {
+    closedOn: $localize`Closed on`,
+    valuationDate: $localize`Valuation date`,
+    finalBalance: $localize`Final balance`,
+    balance: $localize`Balance`,
+    savedReview: $localize`Saved review`,
+    balances: $localize`Balances`,
+    history: $localize`History`,
+    item: $localize`item`,
+    items: $localize`items`,
+    carriedFrom: $localize`Carried from`,
+    valued: $localize`Valued`,
+    missing: $localize`Missing`,
+    whatYouOwe: $localize`What you owe`,
+    whatYouOwn: $localize`What you own`,
+    aCreditCardBalanceLoan: $localize`A credit card balance, loan or mortgage.`,
+    aBankAccountCashInvestments: $localize`A bank account, cash, investments or property.`,
+    liability: $localize`Liability`,
+    asset: $localize`Asset`,
+    holding: $localize`Holding`,
+  };
+
   private readonly service = inject(ReviewService);
   private readonly history = inject(HistoryService);
   private readonly destroyRef = inject(DestroyRef);
@@ -162,7 +184,10 @@ export class Review {
       rows.find((row) => row.holding_id === draft.row.source?.holding_id) ??
       rows.find((row) => row.action !== 'reference')!;
     const count = rows.filter((row) => row.action !== 'reference').length;
-    const message = count === 1 ? 'One balance saved' : count + ' balances saved together';
+    const message =
+      count === 1
+        ? $localize`One balance saved`
+        : $localize`${count}:count: balances saved together`;
     this.status.set(message + '.');
     if (
       focus.action !== 'close' &&
@@ -176,7 +201,6 @@ export class Review {
   protected readonly reviewId = signal<string | undefined>(undefined);
   protected readonly description = holdingDescription;
   protected readonly debts = debts;
-  protected readonly format = formatAmount;
   protected readonly money = injectMoney();
   protected readonly goldWeight = displayGoldWeight;
   protected readonly amountDue = amountDue;
@@ -184,9 +208,9 @@ export class Review {
   private readonly router = inject(Router);
   protected readonly view = signal<'balances' | 'breakdown' | 'history'>('breakdown');
   protected readonly subject = computed(() => {
-    if (this.reviewId()) return 'your saved review';
-    if (this.view() === 'history') return 'your net worth history';
-    return this.view() === 'balances' ? 'your balances' : 'your net worth';
+    if (this.reviewId()) return $localize`your saved review`;
+    if (this.view() === 'history') return $localize`your net worth history`;
+    return this.view() === 'balances' ? $localize`your balances` : $localize`your net worth`;
   });
 
   private readonly historyRead = resourcePage(
@@ -267,19 +291,19 @@ export class Review {
   );
   protected readonly sections = computed(() => [
     {
-      title: 'Assets',
-      action: 'Add asset',
+      title: $localize`Assets`,
+      action: $localize`Add asset`,
       debt: false,
-      empty: 'Add cash, accounts, investments, gold or property.',
+      empty: $localize`Add cash, accounts, investments, gold or property.`,
       rows: this.active().filter(
         (item) => item.currency === this.currency() && !(item.category in debts),
       ),
     },
     {
-      title: 'Liabilities',
-      action: 'Add liability',
+      title: $localize`Liabilities`,
+      action: $localize`Add liability`,
       debt: true,
-      empty: 'Add credit balances, loans or other amounts you owe.',
+      empty: $localize`Add credit balances, loans or other amounts you owe.`,
       rows: this.active().filter(
         (item) => item.currency === this.currency() && item.category in debts,
       ),
@@ -339,7 +363,7 @@ export class Review {
     return (
       !this.saving() &&
       !this.relatedBusy() &&
-      (!this.draft() || window.confirm('Discard your unsaved holding edits?'))
+      (!this.draft() || window.confirm($localize`Discard your unsaved holding edits?`))
     );
   }
 
@@ -425,13 +449,13 @@ export class Review {
         this.draft.set({ ...draft, row: this.rebuildRow(draft, source, previousDate) });
         this.conflict.set(true);
         this.saveError.set(
-          'The day changed and this balance has a newer entry. Refresh and review your edit.',
+          $localize`The day changed and this balance has a newer entry. Refresh and review your edit.`,
         );
         this.focusAfterRender('app-update-holding .reconcile');
         return false;
       }
       this.draft.set({ ...draft, row: this.rebuildRow(draft, current, previousDate) });
-      this.saveError.set('The day changed. Check the valuation date and save again.');
+      this.saveError.set($localize`The day changed. Check the valuation date and save again.`);
       this.focusAfterRender(
         draft.row.source
           ? 'app-update-holding input[name=valuationDate], app-update-holding input[name=closedOn]'
@@ -439,7 +463,8 @@ export class Review {
       );
       return false;
     } catch {
-      if (stillEditing()) this.saveError.set('Could not refresh today’s balances. Try again.');
+      if (stillEditing())
+        this.saveError.set($localize`Could not refresh today’s balances. Try again.`);
       return false;
     } finally {
       if (this.isCurrent(request)) this.saving.set(false);
@@ -554,7 +579,7 @@ export class Review {
     const name = draft.row.form.controls.name.value.trim();
     this.firstSave.set({
       currency,
-      message: name.length <= 18 ? name + ' saved.' : 'Balance saved.',
+      message: name.length <= 18 ? $localize`${name}:name: saved.` : $localize`Balance saved.`,
     });
     this.clearDraft();
     this.saving.set(false);
@@ -591,12 +616,12 @@ export class Review {
         this.positions.set(items);
         if (outcome)
           this.status.set(
-            this.holdingName(outcome.holding_id, 'This holding') + ' was already saved.',
+            $localize`${this.holdingName(outcome.holding_id, $localize`This holding`)}:name: was already saved.`,
           );
       } catch {
         if (this.isCurrent(request)) {
           this.saveError.set(
-            'Could not confirm cancellation. Check your connection and choose Cancel again.',
+            $localize`Could not confirm cancellation. Check your connection and choose Cancel again.`,
           );
           this.focusAfterRender(
             'app-new-holding .actions button:first-child, app-update-holding .actions button:first-child',
@@ -676,10 +701,10 @@ export class Review {
       }
       this.status.set(
         item.is_closure
-          ? name + ' moved to Closed holdings.'
+          ? $localize`${name}:name: moved to Closed holdings.`
           : outcome.affects_current === false
-            ? 'Earlier balance saved for ' + name + '.'
-            : name + ' saved.',
+            ? $localize`Earlier balance saved for ${name}:name:.`
+            : $localize`${name}:name: saved.`,
       );
       if (!item.is_closure) {
         this.savedRow.set({
@@ -690,7 +715,8 @@ export class Review {
             items.length === 1 &&
             savedCurrency === this.currency() &&
             outcome.affects_current !== false,
-          message: outcome.affects_current === false ? 'Earlier balance saved' : 'Saved',
+          message:
+            outcome.affects_current === false ? $localize`Earlier balance saved` : $localize`Saved`,
         });
       }
       this.restoreFocus(draft, outcome.holding_id, item.is_closure);
@@ -705,7 +731,7 @@ export class Review {
       this.saveError.set(
         !writeConfirmed && error instanceof ReviewValidationError
           ? error.message
-          : 'Could not confirm the save. Retry to check the result, or cancel to refresh before editing.',
+          : $localize`Could not confirm the save. Retry to check the result, or cancel to refresh before editing.`,
       );
       if (!writeConfirmed && error instanceof ReviewValidationError && error.field === 'stale') {
         this.conflict.set(true);
@@ -715,7 +741,7 @@ export class Review {
         } catch {
           if (this.isCurrent(request))
             this.saveError.set(
-              'This holding changed. Reconnect and refresh the balance before saving again.',
+              $localize`This holding changed. Reconnect and refresh the balance before saving again.`,
             );
         }
       }
@@ -752,7 +778,9 @@ export class Review {
       this.positions.set(items);
       const current = items.find((i) => i.holding_id === draft.row.source?.holding_id);
       if (!current || (current.is_closure && !draft.row.source.is_closure)) {
-        this.saveError.set('This holding is closed or unavailable. Cancel to leave your edit.');
+        this.saveError.set(
+          $localize`This holding is closed or unavailable. Cancel to leave your edit.`,
+        );
         return;
       }
       const row = this.rebuildRow(draft, current, previousDate);
@@ -766,7 +794,8 @@ export class Review {
           ']',
       );
     } catch {
-      if (this.isCurrent(request)) this.saveError.set('Could not refresh the balance. Try again.');
+      if (this.isCurrent(request))
+        this.saveError.set($localize`Could not refresh the balance. Try again.`);
     } finally {
       if (this.isCurrent(request)) this.saving.set(false);
     }

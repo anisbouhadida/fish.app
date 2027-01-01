@@ -29,6 +29,12 @@ const popoverPositions: ConnectedPosition[] = [
   styleUrl: './net-worth-indicators.scss',
 })
 export class NetWorthIndicators {
+  protected readonly text = {
+    unavailable: $localize`Unavailable`,
+    noAssetsToCompare: $localize`No assets to compare`,
+    shareOfAssetsLeftAfter: $localize`Share of assets left after debts`,
+  };
+
   readonly totals = input.required<ReturnType<typeof netWorth>>();
   readonly loading = input(false);
   readonly currency = input.required<Currency>();

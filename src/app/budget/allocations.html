@@ -1,14 +1,14 @@
 <div class="section-heading">
-  <h2>Allocations</h2>
+  <h2 i18n>Allocations</h2>
   <button class="add-allocation" matButton="text" type="button" (click)="add()">
-    <span aria-hidden="true">＋</span> Add allocation
+    <span aria-hidden="true">＋</span> <ng-container i18n>Add allocation</ng-container>
   </button>
 </div>
 <app-category-pages [pages]="categories" />
 @let repeated = duplicates();
 @if (categories.count()) {
   <div class="allocHead" aria-hidden="true">
-    <span>Category</span><span>Spent</span><span>Planned</span><span></span>
+    <span i18n>Category</span><span i18n>Spent</span><span i18n>Planned</span><span></span>
   </div>
 }
 @for (index of categories.indices(); track lines().at(index)) {
@@ -16,10 +16,10 @@
   @let actual = line.controls.actual.value;
   @let reported = actual !== null;
   @let group = allocationKinds[line.controls.kind.value].group;
-  @let label = line.controls.category.value.trim() || 'New allocation';
+  @let label = line.controls.category.value.trim() || text.newAllocation;
   @let open = expanded().has(line);
   <fieldset class="allocation" [formGroup]="line">
-    <legend class="visually-hidden">Allocation {{ index + 1 }} · {{ label }}</legend>
+    <legend i18n class="visually-hidden">Allocation {{ index + 1 }} · {{ label }}</legend>
     <div class="row" [class.long-amount]="line.controls.planned.value.length > 10">
       <div class="identity">
         <i [attr.data-mark]="group" aria-hidden="true"></i>
@@ -29,22 +29,20 @@
         }
       </div>
       <span class="spentValue" [id]="'spent-' + index">
-        <span class="visually-hidden">Spent </span>
+        <span i18n class="visually-hidden">Spent </span>
         @if (reported) {
           {{ money(actual, null) }}
         } @else {
           <span aria-hidden="true">—</span
           ><span class="visually-hidden">{{
-            line.controls.kind.value === 'savings' ? 'Not applicable' : 'Not reported'
+            line.controls.kind.value === 'savings' ? text.notApplicable : text.notReported
           }}</span>
         }
       </span>
       <div class="field">
         <input
           [id]="'planned-' + index"
-          [attr.aria-label]="
-            'Planned amount for ' + label + ', allocation ' + (index + 1) + ', ' + currency()
-          "
+          [attr.aria-label]="plannedAmountForLabel(label, index + 1, currency())"
           [attr.aria-invalid]="errorField() === 'planned-' + index ? true : null"
           [attr.aria-describedby]="
             errorField() === 'planned-' + index ? 'planned-error-' + index : 'spent-' + index
@@ -65,7 +63,7 @@
       <button
         type="button"
         class="details-toggle"
-        [attr.aria-label]="'Details for ' + label + ', allocation ' + (index + 1)"
+        [attr.aria-label]="detailsForLabel(label, index + 1)"
         [attr.aria-expanded]="open"
         [attr.aria-controls]="'allocation-details-' + index"
         (click)="toggle(line)"
@@ -86,7 +84,8 @@
     <div class="details-fields" [id]="'allocation-details-' + index" [hidden]="!open">
       <div class="field">
         <label
-          >Category<input
+          ><ng-container i18n>Category</ng-container
+          ><input
             [id]="'category-' + index"
             [attr.aria-invalid]="errorField() === 'category-' + index ? true : null"
             [attr.aria-describedby]="
@@ -95,6 +94,7 @@
             [readOnly]="reported"
             name="category"
             formControlName="category"
+            i18n-placeholder
             placeholder="e.g. Groceries"
             required
         /></label>
@@ -105,7 +105,7 @@
         }
       </div>
       <label
-        >Type
+        ><ng-container i18n>Type</ng-container>
         <select name="kind" formControlName="kind">
           @for (kind of kinds; track kind[0]) {
             <option [value]="kind[0]">{{ kind[1].label }}</option>
@@ -114,21 +114,22 @@
       </label>
       @if (!reported) {
         <button
+          i18n
           matButton
           type="button"
-          [attr.aria-label]="'Remove allocation ' + (index + 1)"
+          [attr.aria-label]="removeAllocationLabel(index + 1)"
           (click)="remove(index)"
         >
           Remove
         </button>
       } @else {
-        <small
+        <small i18n
           >The name and type stay linked to reported spending. You can change the planned amount
           above.</small
         >
       }
     </div>
-    <button matButton type="button" class="summary-jump" (click)="summaryRequested.emit()">
+    <button i18n matButton type="button" class="summary-jump" (click)="summaryRequested.emit()">
       View summary and save
     </button>
   </fieldset>

@@ -44,12 +44,12 @@ import type { FishDive } from './fish-dive';
     <div role="status" aria-atomic="true">
       <h1 appPageHeading>
         @if (pendingTitle(); as title) {
-          <span><span class="sr-status">Loading </span>{{ title }}</span>
+          <span><span i18n class="sr-status">Loading </span>{{ title }}</span>
         } @else {
-          <span>We couldn’t load {{ subject() }}</span>
+          <span i18n>We couldn’t load {{ subject() }}</span>
         }
       </h1>
-      <p>Try again now or come back in a few minutes.</p>
+      <p i18n>Try again now or come back in a few minutes.</p>
     </div>
     <button
       matButton="filled"
@@ -59,12 +59,17 @@ import type { FishDive } from './fish-dive';
       [inert]="!!pendingTitle()"
       (click)="tryAgain()"
     >
-      {{ showRetryProgress() ? 'Trying again…' : 'Try again' }}
+      {{ showRetryProgress() ? text.tryingAgain : text.tryAgain }}
     </button>
-    <span class="sr-status" role="status">{{ showRetryProgress() ? 'Trying again…' : '' }}</span>
+    <span class="sr-status" role="status">{{ showRetryProgress() ? text.tryingAgain : '' }}</span>
   `,
 })
 export class LoadError {
+  protected readonly text = {
+    tryingAgain: $localize`Trying again…`,
+    tryAgain: $localize`Try again`,
+  };
+
   readonly subject = input.required<string>();
   readonly pendingTitle = input<string | null>(null);
   readonly retrying = input(false);

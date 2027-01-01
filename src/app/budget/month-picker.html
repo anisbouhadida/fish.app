@@ -6,11 +6,11 @@
       [attr.aria-pressed]="selected() === m"
       (click)="selectMonth(m)"
       [attr.aria-label]="
-        $first ? 'This month, ' + (m + '-01' | date: 'MMMM y') : (m + '-01' | date: 'MMMM y')
+        $first ? text.thisMonth + (m + '-01' | date: 'MMMM y') : (m + '-01' | date: 'MMMM y')
       "
     >
       @if ($first) {
-        This month
+        <ng-container i18n>This month</ng-container>
       } @else {
         <span class="wideMonth">{{ m + '-01' | date: 'MMMM' }}</span><span class="shortMonth">{{
           m + '-01' | date: 'MMM'
@@ -27,15 +27,16 @@
     [attr.aria-pressed]="custom()"
     [attr.aria-label]="
       custom()
-        ? (selected() + '-01' | date: 'MMM y') + ', choose another month'
-        : 'Choose another month'
+        ? (selected() + '-01' | date: 'MMM y') + text.chooseAnotherMonth
+        : text.chooseAnotherMonthLabel
     "
+    i18n-title
     title="Choose another month"
   >
     @if (custom()) {
       {{ selected() + '-01' | date: 'MMM y' }}
     } @else {
-      Choose
+      <ng-container i18n>Choose</ng-container>
     }
     <svg
       aria-hidden="true"
@@ -59,12 +60,13 @@
 >
   <div class="monthPanel">
     <div class="axis">
-      <h3 id="monthHeading">Choose a month</h3>
-      <button type="button" aria-label="Close" (click)="picker.close()">×</button>
+      <h3 i18n id="monthHeading">Choose a month</h3>
+      <button type="button" i18n-aria-label aria-label="Close" (click)="picker.close()">×</button>
     </div>
     <div class="axis yearNav">
       <button
         type="button"
+        i18n-aria-label
         aria-label="Previous year"
         [disabled]="year() === 1"
         (click)="year.set(year() - 1)"
@@ -74,6 +76,7 @@
       <strong aria-live="polite">{{ year() }}</strong>
       <button
         type="button"
+        i18n-aria-label
         aria-label="Next year"
         [disabled]="year() === 9999"
         (click)="year.set(year() + 1)"
@@ -93,7 +96,12 @@
         </button>
       }
     </div>
-    <button class="todayButton" type="button" (click)="picker.close(); selectMonth(todayMonth)">
+    <button
+      i18n
+      class="todayButton"
+      type="button"
+      (click)="picker.close(); selectMonth(todayMonth)"
+    >
       This month · {{ todayMonth + '-01' | date: 'MMM y' }}
     </button>
   </div>

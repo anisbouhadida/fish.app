@@ -117,7 +117,7 @@ export class NetWorthData {
       .map((snapshot, index) => {
         ordinal = receipts[index - 1]?.date === snapshot.date ? ordinal + 1 : 1;
         const repeated = ordinal > 1 || receipts[index + 1]?.date === snapshot.date;
-        return { snapshot, suffix: repeated ? ' · Review ' + ordinal : '' };
+        return { snapshot, suffix: repeated ? $localize` · Review ${ordinal}:number:` : '' };
       })
       .filter((row) => !visible.has(row.snapshot.id))
       .reverse();
@@ -136,7 +136,7 @@ export class NetWorthData {
         const date = point.snapshot.date;
         ordinal = points[index - 1]?.snapshot.date === date ? ordinal + 1 : 1;
         const repeated = ordinal > 1 || points[index + 1]?.snapshot.date === date;
-        return { ...point, suffix: repeated ? ' · Review ' + ordinal : '' };
+        return { ...point, suffix: repeated ? $localize` · Review ${ordinal}:number:` : '' };
       })
       .reverse();
   });

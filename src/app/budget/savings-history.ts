@@ -1,12 +1,12 @@
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, LOCALE_ID, input, linkedSignal, signal } from '@angular/core';
 import { formatDate } from '@angular/common';
 import { type Currency } from '../shared/money';
 import { savingsTotals, type SavingsEntry } from '../shared/savings';
 import { injectMoney } from '../shared/money-display';
 import { currentMonth } from './budget-model';
 
-function axisLabel(amount: number) {
-  return new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 2 }).format(
+function axisLabel(amount: number, locale: string) {
+  return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 2 }).format(
     amount / 100,
   );
 }
@@ -24,7 +24,7 @@ function keyOf(n: number) {
   return String(Math.floor(n / 12)).padStart(4, '0') + '-' + String((n % 12) + 1).padStart(2, '0');
 }
 
-function history(data: SavingsEntry[], period: number) {
+function history(data: SavingsEntry[], period: number, locale: string) {
   const last = monthNumber(
     period === 0 && data.length ? data[data.length - 1].month : currentMonth(),
   );
@@ -33,7 +33,7 @@ function history(data: SavingsEntry[], period: number) {
   const stepSize = months > 34 ? 12 : months > 12 ? 3 : 1;
   const from = Math.floor(first / stepSize) * stepSize;
   const points = Math.floor((last - from) / stepSize) + 1;
-  const labels = (n: number, pattern: string) => formatDate(keyOf(n) + '-01', pattern, 'en-GB');
+  const labels = (n: number, pattern: string) => formatDate(keyOf(n) + '-01', pattern, locale);
   const range = (a: number, b: number) =>
     a === b
       ? labels(a, 'MMM y')
@@ -48,7 +48,7 @@ function history(data: SavingsEntry[], period: number) {
   const series = Array.from({ length: points }, (_, i) => {
     const n = from + i * stepSize;
     const entries = buckets[i];
-    const quarter = 'Q' + ((n % 12) / 3 + 1);
+    const quarter = $localize`Q${(n % 12) / 3 + 1}:quarter:`;
     const label = stepSize === 1 ? labels(n, 'MMM') : stepSize === 3 ? quarter : labels(n, 'y');
     const year = stepSize === 3 && (i === 0 || n % 12 === 0) ? labels(n, 'y') : '';
     const full =
@@ -81,14 +81,14 @@ function history(data: SavingsEntry[], period: number) {
   const ticks = Array.from({ length: up + down + 1 }, (_, i) => ({
     y: (100 * i) / (up + down),
     zero: i === down,
-    text: axisLabel((i - down) * step),
+    text: axisLabel((i - down) * step, locale),
   }));
   return {
     recorded: series.some((point) => point.recorded),
     base,
     ticks,
     stepSize,
-    range: period === 0 && !data.length ? 'No activity' : range(first, last),
+    range: period === 0 && !data.length ? $localize`No activity` : range(first, last),
     series: series.map((r) => ({
       ...r,
       up: (100 * r.contribution) / size,
@@ -104,13 +104,14 @@ function history(data: SavingsEntry[], period: number) {
   styleUrl: './savings-history.scss',
 })
 export class SavingsHistory {
+  private readonly locale = inject(LOCALE_ID);
   readonly rows = input.required<SavingsEntry[]>();
   protected readonly period = inject(SavingsWindow).period;
   protected readonly periods = [
-    { n: 3, label: '3M' },
-    { n: 6, label: '6M' },
-    { n: 12, label: '1Y' },
-    { n: 0, label: 'All' },
+    { n: 3, label: $localize`3M` },
+    { n: 6, label: $localize`6M` },
+    { n: 12, label: $localize`1Y` },
+    { n: 0, label: $localize`All` },
   ];
   protected selectPeriod(value: number) {
     this.active.set(null);
@@ -118,7 +119,7 @@ export class SavingsHistory {
   }
   readonly unit = input.required<Currency>();
   protected readonly money = injectMoney();
-  protected readonly chart = computed(() => history(this.rows(), this.period()));
+  protected readonly chart = computed(() => history(this.rows(), this.period(), this.locale));
   protected readonly tabIndex = linkedSignal({ source: this.chart, computation: () => 0 });
   protected readonly active = linkedSignal({
     source: this.chart,
@@ -150,13 +151,13 @@ export class SavingsHistory {
     (e.currentTarget as HTMLElement).parentElement?.querySelectorAll('button')[next]?.focus();
   }
   protected description(r: ReturnType<typeof history>['series'][number]) {
-    if (!r.recorded) return r.full + ', no entries';
+    if (!r.recorded) return $localize`${r.full}:period:, no entries`;
     return [
       r.full,
       this.unit(),
-      'Contributions ' + this.money(r.contribution, null),
-      'Withdrawals ' + this.money(r.withdrawal, null),
-      'Interest ' + this.money(r.interest, null),
+      $localize`Contributions ` + this.money(r.contribution, null),
+      $localize`Withdrawals ` + this.money(r.withdrawal, null),
+      $localize`Interest ` + this.money(r.interest, null),
     ].join(', ');
   }
 }
