@@ -17,12 +17,16 @@ describe('Overview', () => {
   const positions = vi.fn();
   const budget = vi.fn();
   const activity = vi.fn();
+  const destinations = vi.fn();
+  const save = vi.fn();
   beforeEach(async () => {
     daily.mockReset().mockResolvedValue([]);
     positions.mockReset().mockResolvedValue([]);
     history.mockReset();
     budget.mockReset().mockResolvedValue(null);
     activity.mockReset().mockResolvedValue([]);
+    destinations.mockReset().mockResolvedValue([]);
+    save.mockReset();
     const loadActivity = async () =>
       (await activity()).map((row: object) => ({
         name: 'Rainy day',
@@ -44,7 +48,7 @@ describe('Overview', () => {
           },
         ]),
         { provide: Auth, useValue: { session: signal({ user: { id: 'a' } }) } },
-        { provide: SavingsService, useValue: { allActivity: loadActivity } },
+        { provide: SavingsService, useValue: { allActivity: loadActivity, destinations, save } },
         {
           provide: HistoryService,
           useValue: {
@@ -241,6 +245,7 @@ describe('Overview', () => {
     const page = harness.routeNativeElement!;
     const savings = page.querySelector('.pair section:last-child')!;
     expect(savings.textContent).toContain('All-time net savings');
+    expect(savings.querySelector('.empty-action')).toBeNull();
     expect(savings.querySelector('.major')?.textContent).toContain('360.00');
     expect(savings.textContent).not.toContain('DZD');
     expect(page.querySelector('.actual .sum:last-of-type')?.textContent).toContain('EUR 200.00');
@@ -331,7 +336,7 @@ describe('Overview', () => {
     expect(budget).toHaveBeenCalledOnce();
   });
 
-  it('offers two starting actions without artwork and preserves the chosen period and currency', async () => {
+  it('offers balance, activity and budget actions with the selected period and currency', async () => {
     history.mockResolvedValue([]);
     const harness = await RouterTestingHarness.create('/?month=2099-09&currency=DZD');
     await harness.fixture.whenStable();
@@ -341,6 +346,76 @@ describe('Overview', () => {
     expect(page.querySelector('.links a')?.getAttribute('href')).toBe('/review?currency=DZD');
     expect(page.querySelector('.monthly a')?.getAttribute('href')).toBe('/budget?month=2099-09');
     expect(page.querySelector('.monthly a')?.textContent).toContain('Plan September');
+    expect(page.querySelector('.pair .empty-action button')?.textContent?.trim()).toBe(
+      'Record activity',
+    );
+    expect(destinations).not.toHaveBeenCalled();
+  });
+
+  describe('recording savings on Overview', () => {
+    beforeAll(() => {
+      if (typeof HTMLDialogElement.prototype.showModal === 'function') return;
+      HTMLDialogElement.prototype.showModal = function () {
+        this.open = true;
+      };
+      HTMLDialogElement.prototype.close = function () {
+        this.open = false;
+      };
+      return () => {
+        Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+        Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+      };
+    });
+
+    async function openActivity() {
+      history.mockResolvedValue([]);
+      const harness = await RouterTestingHarness.create('/?month=2026-03&currency=DZD');
+      const fixture = harness.fixture;
+      await fixture.whenStable();
+      const page = harness.routeNativeElement!;
+      page.querySelector<HTMLButtonElement>('.pair .empty-action button')!.click();
+      await fixture.whenStable();
+      const dialog = page.querySelector<HTMLDialogElement>('dialog.recording')!;
+      expect(dialog.open).toBe(true);
+      expect(destinations).toHaveBeenCalledWith('2026-03-01');
+      expect(dialog.querySelector('#entryMonth')?.textContent).toContain('March 2026 · DZD');
+      return { fixture, page, dialog };
+    }
+
+    it('offers a first destination and closes without changing the overview', async () => {
+      const { fixture, page, dialog } = await openActivity();
+      expect(dialog.querySelector('a')?.getAttribute('href')).toBe(
+        '/review?view=balances&currency=DZD',
+      );
+      dialog.querySelector<HTMLButtonElement>('.dismiss')!.click();
+      await fixture.whenStable();
+      expect(page.querySelector('dialog.recording')).toBeNull();
+      expect(page.querySelector('.welcome')).toBeTruthy();
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it('refreshes balances and savings after saving in place and focuses the savings heading', async () => {
+      destinations.mockResolvedValue([
+        { holding_id: 'holding', name: 'Rainy day', category: 'cash', currency: 'DZD', amount: 0 },
+      ]);
+      const { fixture, page, dialog } = await openActivity();
+      const destination = dialog.querySelector('select')!;
+      destination.value = 'holding';
+      destination.dispatchEvent(new Event('change'));
+      const amount = dialog.querySelector<HTMLInputElement>('input[name=amount]')!;
+      amount.value = '125';
+      amount.dispatchEvent(new Event('input'));
+      const entry = { month: '2026-03-01', currency: 'DZD', kind: 'contribution', amount: 12500 };
+      activity.mockResolvedValue([entry]);
+      dialog.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+      await fixture.whenStable();
+      expect(save).toHaveBeenCalledWith(expect.objectContaining(entry));
+      expect(history).toHaveBeenCalledTimes(2);
+      expect(page.querySelector('dialog.recording')).toBeNull();
+      const savings = page.querySelector('.pair section:last-child')!;
+      expect(savings.querySelector('.major')?.textContent).toContain('125.00');
+      expect(document.activeElement).toBe(savings.querySelector('h2'));
+    });
   });
 
   it('keeps savings readable during a failed budget request, without inventing a target or starting a plan', async () => {

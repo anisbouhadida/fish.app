@@ -2,11 +2,22 @@ import { resourcePage, type PageRead } from '../../shared/page-read';
 import { PendingAmount } from '../../shared/pending-amount';
 import { NetWorthData } from '../net-worth-data';
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, linkedSignal, resource, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  inject,
+  Injector,
+  linkedSignal,
+  resource,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MonthPicker } from '../../budget/month-picker';
 import { BudgetService } from '../../budget/budget-service';
 import { SavingsService } from '../../budget/savings-service';
+import { SavingsEntryDialog } from '../../budget/savings-entry-dialog';
 import { actualSavings, allSavings } from '../../shared/savings';
 
 import {
@@ -35,10 +46,12 @@ import { Unavailable } from '../../shared/unavailable';
     MatButtonModule,
     DatePipe,
     MonthPicker,
+    SavingsEntryDialog,
   ],
   providers: [BudgetService],
   viewProviders: [NetWorthData],
   selector: 'app-overview',
+  host: { '(window:beforeunload)': 'beforeUnload($event)' },
   templateUrl: './overview.html',
   styleUrl: './overview.scss',
 })
@@ -98,6 +111,43 @@ export class Overview {
       return { entries, EUR: allSavings(entries, 'EUR'), DZD: allSavings(entries, 'DZD') };
     },
   });
+  private readonly injector = inject(Injector);
+  private readonly entry = viewChild(SavingsEntryDialog);
+  protected readonly recording = signal(false);
+
+  protected recordActivity() {
+    this.recording.set(true);
+    afterNextRender(() => this.entry()?.open(), { injector: this.injector });
+  }
+
+  protected activitySaved(heading: HTMLElement) {
+    this.recording.set(false);
+    // A first contribution replaces the button that opened the dialog.
+    heading.focus({ preventScroll: true });
+    this.refreshBalances();
+  }
+
+  protected refreshBalances() {
+    this.savings.reload();
+    this.worth.history.reload();
+  }
+
+  hasPendingEdits() {
+    return !!(this.entry()?.saving() || this.entry()?.dirty());
+  }
+
+  canLeave() {
+    if (this.entry()?.saving()) return false;
+    return !this.entry()?.dirty() || window.confirm('Discard unsaved changes to your savings?');
+  }
+
+  protected beforeUnload(event: BeforeUnloadEvent) {
+    if (this.hasPendingEdits()) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
+
   protected readonly all = computed(() =>
     this.savings.hasValue() ? this.savings.value()[this.worth.currency()] : null,
   );
@@ -163,6 +213,7 @@ export class Overview {
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.recording.set(false);
       const currency = params.get('currency');
       this.worth.requestedCurrency.set(currency === 'EUR' || currency === 'DZD' ? currency : null);
       const month = params.get('month');

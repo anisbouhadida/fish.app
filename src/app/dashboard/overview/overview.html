@@ -93,7 +93,7 @@
             } @else {
               <p>No balances in {{ unit }}</p>
             }
-            <div class="links">
+            <div class="links empty-action">
               <a
                 matButton="filled"
                 routerLink="/review"
@@ -105,7 +105,7 @@
         </section>
         <section>
           <div class="axis">
-            <h2>Savings</h2>
+            <h2 #savingsHeading tabindex="-1">Savings</h2>
             @if (!welcome) {
               <a routerLink="/savings" [queryParams]="{ currency: unit }">View savings</a>
             }
@@ -116,6 +116,16 @@
             <div class="major"><app-unavailable /></div>
           } @else if (!saved.rows.length && !saved.sources.length) {
             <p>No savings recorded yet.</p>
+            <div class="empty-action">
+              <button
+                matButton="filled"
+                type="button"
+                aria-haspopup="dialog"
+                (click)="recordActivity()"
+              >
+                Record activity
+              </button>
+            </div>
           } @else {
             <div class="major">
               <span>{{ unit }}</span> {{ saved.net === null ? '—' : money(saved.net, null) }}
@@ -144,6 +154,16 @@
           }
         </section>
       </div>
+      @if (recording()) {
+        <app-savings-entry-dialog
+          [unit]="unit"
+          [month]="selected() + '-01'"
+          [plan]="budget.hasValue() ? (budget.value()?.plan ?? null) : undefined"
+          (cancelled)="recording.set(false)"
+          (entrySaved)="activitySaved(savingsHeading)"
+          (refresh)="refreshBalances()"
+        />
+      }
       <section class="thisMonth monthly page-detail">
         <div class="axis budgettitle">
           <h2>Monthly budget</h2>

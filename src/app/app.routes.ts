@@ -4,6 +4,7 @@ import { CanDeactivateFn, CanMatchFn, Router, Routes } from '@angular/router';
 import type { Account } from './auth/account/account';
 import type { Budget } from './budget/budget';
 import type { SavingsPage } from './budget/savings-page';
+import type { Overview } from './dashboard/overview/overview';
 import type { Review } from './review/review';
 import { authGuard, signedOutGuard } from './auth/auth-guard';
 
@@ -15,7 +16,7 @@ const redirectSavingsBookmarks: CanMatchFn = (_route, _segments, { queryParamMap
   });
 };
 
-const canLeaveMonth: CanDeactivateFn<Budget | SavingsPage | null> = (
+const canLeaveMonth: CanDeactivateFn<Budget | SavingsPage | Overview | null> = (
   component,
   current,
   _state,
@@ -51,6 +52,8 @@ export const routes: Routes = [
             path: '',
             title: 'Overview · Fish.app',
             component: (await import('./dashboard/overview/overview')).Overview,
+            runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+            canDeactivate: [canLeaveMonth],
           },
         ],
       },

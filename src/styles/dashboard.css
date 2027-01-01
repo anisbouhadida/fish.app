@@ -6,6 +6,7 @@ body:where(:has(.signed-in-header)) {
   --side: 5.6vw;
   --fish-focus: #5047af;
   --page-title-size: 2.55rem;
+  --major-size: clamp(2.5rem, 4.4vw, 4.25rem);
 }
 body:where(:has(.signed-in-header)) {
   min-height: 100vh;
@@ -96,7 +97,7 @@ body .cdk-overlay-pane .explanation {
     0 16px 40px -12px #1d1f3e42;
 }
 body .major {
-  font-size: clamp(2.5rem, 4.4vw, 4.25rem);
+  font-size: var(--major-size);
   font-weight: 550;
   line-height: 1.12;
   letter-spacing: -0.032em;
@@ -146,6 +147,8 @@ body :is(.pair, .trend, .savingsHero, .budgetHero):before {
 }
 body .pair > section {
   min-width: 0;
+  /* Reserve the chart, labels and one responsive amount line in both states. */
+  min-height: calc(13rem + 1.12 * var(--major-size));
   padding: 28px 44px 32px 0;
 }
 body .pair > section + section {
@@ -562,8 +565,14 @@ body .savings-entry {
   body .planrow > section + section {
     border-top: 1px solid var(--line);
   }
+  body .pair > section {
+    min-height: calc(9.8rem + 1.12 * var(--major-size));
+  }
+  body .pair > section + section {
+    /* The stacked savings card has room for a wrapped destination. */
+    min-height: calc(11.875rem + 1.12 * var(--major-size));
+  }
   body .pair .major {
-    font-size: clamp(2rem, 9.8vw, 3.25rem);
     margin: 6px 0;
   }
   body .pair .mini {
@@ -571,6 +580,7 @@ body .savings-entry {
     margin-top: 14px;
   }
   body app-overview .pair {
+    --major-size: clamp(2rem, 9.8vw, 3.25rem);
     margin-top: 14px;
   }
   body .places {
