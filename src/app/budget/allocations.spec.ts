@@ -11,10 +11,11 @@ it('adds, edits and removes an allocation while restoring keyboard focus', async
   await fixture.whenStable();
   const page: HTMLElement = fixture.nativeElement;
   const add = page.querySelector<HTMLButtonElement>('.add-allocation')!;
-  expect(page.querySelector('app-silk-state[data-state=empty]')).toBeTruthy();
+  expect(page.querySelector('h2')?.textContent).toBe('Allocations');
+  expect(add.textContent).toContain('Add allocation');
   add.click();
   await fixture.whenStable();
-  expect(page.querySelector('app-silk-state')).toBeNull();
+  expect(page.querySelector('.add-allocation')).toBe(add);
   const category = page.querySelector<HTMLInputElement>('[formcontrolname=category]')!;
   expect(document.activeElement).toBe(category);
   category.value = 'Groceries';
@@ -23,7 +24,8 @@ it('adds, edits and removes an allocation while restoring keyboard focus', async
   page.querySelector<HTMLButtonElement>('[aria-label="Remove allocation 1"]')!.click();
   await fixture.whenStable();
   expect(lines.length).toBe(0);
-  expect(page.querySelector('app-silk-state[data-state=empty]')).toBeTruthy();
+  expect(page.querySelector('h2')?.textContent).toBe('Allocations');
+  expect(add.textContent).toContain('Add allocation');
   expect(document.activeElement).toBe(add);
 });
 

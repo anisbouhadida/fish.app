@@ -1,7 +1,7 @@
 .section-heading h2 {
   font-size: 1.38rem;
 }
-.section-heading:not(.starting) .add-allocation {
+.section-heading .add-allocation {
   padding-inline: 0;
   min-width: 0;
   border: 0;
@@ -64,7 +64,7 @@ fieldset.allocation + .allocation {
   .section-heading h2 {
     font-size: 1.2rem;
   }
-  .section-heading:not(.starting) .add-allocation {
+  .section-heading .add-allocation {
     font-size: 0.89rem;
   }
 }
@@ -72,7 +72,7 @@ fieldset.allocation + .allocation {
   .section-heading h2 {
     font-size: 1.03rem;
   }
-  .section-heading:not(.starting) .add-allocation {
+  .section-heading .add-allocation {
     font-size: 0.84rem;
   }
 }

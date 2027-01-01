@@ -52,9 +52,6 @@
 .plan-editor .allocation-section {
   padding-top: 16px;
 }
-.starter h2 {
-  font-size: 1.38rem;
-}
 .plan-options summary:hover {
   background: #e7e7f566;
 }
@@ -103,9 +100,6 @@ form.plan-editor.page-summary #plan-summary .summary button[matbutton='filled'] 
   }
   form.plan-editor.page-summary #plan-summary {
     padding-block: 10px calc(10px + env(safe-area-inset-bottom));
-  }
-  .starter h2 {
-    font-size: 1.2rem;
   }
 }
 @media (max-width: 370px) {

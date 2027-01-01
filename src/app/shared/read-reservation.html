@@ -106,43 +106,19 @@
     </section>
   }
   @case ('plan') {
-    <div class="plan">
+    <div class="plan budgetHero compact">
+      <div class="budgetLead">
+        <h2>Left to allocate</h2>
+        <div class="budgetNumber"><span class="bar"></span></div>
+      </div>
       <section>
-        <h2>Pay</h2>
-        <div class="pay-fields">
-          @for (label of ['Expected pay', 'Received pay']; track label) {
-            <div>
-              {{ label }}
-              <div class="field"><span class="bar"></span></div>
-            </div>
+        <h3>Allocations</h3>
+        <div class="bar track"></div>
+        <div class="groups">
+          @for (label of ['Needs', 'Wants', 'Savings']; track label) {
+            <div>{{ label }}<span class="bar"></span></div>
           }
         </div>
-        <div class="options"><span>Pay and tax details</span><span>Targets</span></div>
-        <h2 class="allocations">Allocations</h2>
-        <ng-container
-          [ngTemplateOutlet]="rows"
-          [ngTemplateOutletContext]="{ $implicit: ['Category', 'Type', 'Planned amount'] }"
-        />
-      </section>
-      <section class="plan-summary">
-        <h2>Plan summary</h2>
-        <div class="remainder"><span class="bar"></span></div>
-        <dl>
-          @for (
-            label of [
-              'Pay',
-              'Monthly tax reserve',
-              'Available after reserve',
-              'Planned allocations',
-            ];
-            track label
-          ) {
-            <div>
-              <dt>{{ label }}</dt>
-              <dd><span class="bar"></span></dd>
-            </div>
-          }
-        </dl>
       </section>
     </div>
   }

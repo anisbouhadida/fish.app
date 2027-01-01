@@ -13,13 +13,12 @@ import {
 import { injectMoney } from '../shared/money-display';
 import { FormArray, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { SilkState } from '../shared/silk-state';
 import { allocationKinds, duplicateCategories } from './budget-model';
 import { LineForm, lineForm } from './budget-form';
 
 @Component({
   selector: 'app-allocations',
-  imports: [CategoryPageControls, ReactiveFormsModule, MatButtonModule, SilkState],
+  imports: [CategoryPageControls, ReactiveFormsModule, MatButtonModule],
   templateUrl: './allocations.html',
   host: { '[class.short-viewport]': 'shortViewport()' },
   styleUrls: ['./allocations.scss', './allocation-rows.scss'],

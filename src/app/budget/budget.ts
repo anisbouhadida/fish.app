@@ -25,6 +25,7 @@ import { budgetTargets, targetGroups } from '../shared/budget-targets';
 import { injectMoney } from '../shared/money-display';
 import { pageRead } from '../shared/page-read';
 import { paycheck } from '../shared/paycheck';
+import { SilkState } from '../shared/silk-state';
 import { Allocations } from './allocations';
 import { Actuals } from './actuals';
 import { MonthlyHeader } from './monthly-header';
@@ -50,6 +51,7 @@ import { BudgetConflict, BudgetService } from './budget-service';
     DatePipe,
     RouterLink,
     SaveFeedback,
+    SilkState,
     MonthlyHeader,
     ReactiveFormsModule,
     MatButtonModule,
@@ -62,6 +64,7 @@ import { BudgetConflict, BudgetService } from './budget-service';
   templateUrl: './budget.html',
   styleUrls: [
     './budget.scss',
+    './empty-budget.scss',
     './plan-editor.scss',
     './plan-sheet.scss',
     './allocation-meter.scss',
@@ -105,6 +108,9 @@ export class Budget {
   protected readonly previous = signal<MonthlyPlan | null | undefined>(null);
   protected readonly canCopy = computed(
     () => this.previous() === undefined || !!this.previous()?.lines.length,
+  );
+  protected readonly previousTotal = computed(
+    () => this.previous()?.lines.reduce((total, line) => total + BigInt(line.planned), 0n) ?? 0n,
   );
   protected readonly submitted = signal(false);
   protected readonly version = signal(0);
@@ -183,7 +189,17 @@ export class Budget {
   );
   protected readonly editing = signal(false);
 
-  protected readonly inSheet = computed(() => !!this.version() && this.editing());
+  protected readonly emptyDraft = computed(() => {
+    const { plan } = this.calculation();
+    return (
+      !!plan &&
+      !plan.version &&
+      !plan.lines.length &&
+      plan.expected_pay === null &&
+      plan.received_pay === null &&
+      plan.annual_tax === null
+    );
+  });
   protected readonly sheet = viewChild<ElementRef<HTMLDialogElement>>('sheet');
   protected dismiss(event: Event) {
     event.preventDefault();
@@ -193,7 +209,7 @@ export class Budget {
   protected readonly balanceLabel = computed(() => {
     const pay = this.calculation().pay;
     if (!pay) return 'Plan total unavailable';
-    if (pay.remaining === null) return 'Enter pay';
+    if (pay.remaining === null) return 'Left to allocate';
     if (pay.remaining < 0n) return 'Overallocated';
     return pay.remaining === 0n ? 'Fully allocated' : 'Left to allocate';
   });
@@ -232,16 +248,22 @@ export class Budget {
   }
   protected readonly pointerEntry = signal(false);
   protected editPlan(event: MouseEvent) {
+    if (this.saving()) return;
+    if (!this.copied()) this.copyMessage.set('');
     this.pointerEntry.set(event.detail > 0);
     this.editing.set(true);
     this.saved.set(false);
   }
   protected exitEdit(reset = true) {
     const original = this.snapshot();
-    if (!original || !this.version()) return;
+    if (!original) return;
+    const trigger = this.copied() ? '.copy-plan' : '.create-plan';
     if (reset) {
       if (this.form.dirty && !window.confirm('Discard your unsaved budget edits?')) return;
       this.populate(original);
+      this.copied.set(false);
+      this.copyMessage.set('');
+      this.expenseSource.set(null);
       this.saved.set(false);
       this.saveError.set('');
     }
@@ -251,7 +273,11 @@ export class Budget {
       () =>
         this.host.nativeElement
           .querySelector<HTMLElement>(
-            this.saved() && this.returnView() ? '.returnView' : '.budgetActions button',
+            !this.version()
+              ? trigger
+              : this.saved() && this.returnView()
+                ? '.returnView'
+                : '.budgetActions button',
           )
           ?.focus(),
       { injector: this.injector },
@@ -374,7 +400,7 @@ export class Budget {
     this.submitted.set(false);
   }
 
-  protected async copyPrevious() {
+  protected async copyPrevious(event: MouseEvent) {
     if (this.version() || this.form.dirty || this.saving()) return;
     const destination = this.selected();
     const prior = previousMonth(destination);
@@ -383,14 +409,14 @@ export class Budget {
     this.saving.set(true);
     try {
       const source = this.previous() ?? (await this.service.load(prior + '-01'));
-      if (this.destroyRef.destroyed) return;
+      if (this.destroyRef.destroyed || destination !== this.selected()) return;
+      this.previous.set(source);
       if (!source?.lines.length) {
         this.copyMessage.set(
           'No allocations found for ' + monthLabel + '. Start with a blank plan.',
         );
         return;
       }
-      this.copied.set(true);
       const next = copyPlan(source, destination);
       const currency = this.form.controls.currency.value;
       const changed = currency !== source.currency;
@@ -404,12 +430,11 @@ export class Budget {
         for (const row of this.form.controls.lines.controls) row.controls.planned.reset('');
       }
       this.form.markAsDirty();
+      this.copied.set(true);
       this.copyMessage.set(
         changed
           ? 'Copied categories from ' + monthLabel + '. Enter new amounts in ' + currency + '.'
-          : 'Copied allocations and currency from ' +
-              monthLabel +
-              '. Enter this month’s pay and reserve.',
+          : 'Last month’s categories and planned amounts are ready to edit.',
       );
     } catch {
       this.copyMessage.set(
@@ -417,17 +442,17 @@ export class Budget {
       );
     } finally {
       this.saving.set(false);
-      if (!this.destroyRef.destroyed) {
-        afterNextRender(
-          () => {
-            if (document.activeElement === document.body) {
+      if (!this.destroyRef.destroyed && destination === this.selected()) {
+        if (this.copied()) this.editPlan(event);
+        else
+          afterNextRender(
+            () => {
               this.host.nativeElement
-                .querySelector<HTMLElement>(this.copied() ? '#expected' : '.starter button')
+                .querySelector<HTMLElement>(this.canCopy() ? '.copy-plan' : '.create-plan')
                 ?.focus();
-            }
-          },
-          { injector: this.injector },
-        );
+            },
+            { injector: this.injector },
+          );
       }
     }
   }
@@ -462,8 +487,7 @@ export class Budget {
         blankPlan(this.selected(), this.preferences.main());
       if (this.destroyRef.destroyed || request !== this.request) return;
       this.editing.set(
-        !plan.version ||
-          source === 'edit-budget' ||
+        source === 'edit-budget' ||
           source instanceof EmergencyAllocation ||
           source === 'expense-from-actuals' ||
           source === 'expense-from-emergency',
@@ -491,7 +515,8 @@ export class Budget {
           },
           { injector: this.injector },
         );
-      } else if (!this.view() && !plan.version && plan.month !== '0001-01-01') {
+      }
+      if (!this.view() && !plan.version && plan.month !== '0001-01-01') {
         // An optional lookup must not block editing or fail the current month's read.
         void this.service
           .load(previousMonth(plan.month) + '-01')
@@ -508,7 +533,14 @@ export class Budget {
   }
 
   protected async save() {
-    if (this.loading() || this.saving() || this.loadError() || this.pastWithoutPlan()) return;
+    if (
+      this.loading() ||
+      this.saving() ||
+      this.loadError() ||
+      this.pastWithoutPlan() ||
+      this.emptyDraft()
+    )
+      return;
     this.saveError.set('');
     this.saved.set(false);
     const result = this.calculation();

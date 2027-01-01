@@ -1,3 +1,4 @@
+import { onTestFinished } from 'vitest';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, RouteConfigLoadStart, Router } from '@angular/router';
@@ -40,6 +41,17 @@ describe('Navigation between editors', () => {
     await harness.fixture.whenStable();
     if (from === '/review?view=balances') {
       harness.routeNativeElement!.querySelector<HTMLButtonElement>('.update')!.click();
+      await harness.fixture.whenStable();
+    } else {
+      if (!HTMLDialogElement.prototype.showModal) {
+        HTMLDialogElement.prototype.showModal = function () {
+          this.open = true;
+        };
+        onTestFinished(() => {
+          Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+        });
+      }
+      harness.routeNativeElement!.querySelector<HTMLButtonElement>('.create-plan')!.click();
       await harness.fixture.whenStable();
     }
     const input = harness.routeNativeElement!.querySelector<HTMLInputElement>(selector)!;

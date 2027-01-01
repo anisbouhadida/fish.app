@@ -1,22 +1,7 @@
-<div class="section-heading" [class.starting]="!lines().length">
-  @if (!lines().length) {
-    <app-silk-state [heading]="'Expenses · ' + currency()">
-      How much do you plan to spend on rent or groceries?
-    </app-silk-state>
-  } @else {
-    <h2>Allocations</h2>
-  }
-  <button
-    class="add-allocation"
-    [matButton]="lines().length ? 'text' : 'filled'"
-    type="button"
-    (click)="add()"
-  >
-    @if (lines().length) {
-      <span aria-hidden="true">＋</span> Add allocation
-    } @else {
-      Add an expense
-    }
+<div class="section-heading">
+  <h2>Allocations</h2>
+  <button class="add-allocation" matButton="text" type="button" (click)="add()">
+    <span aria-hidden="true">＋</span> Add allocation
   </button>
 </div>
 <app-category-pages [pages]="categories" />

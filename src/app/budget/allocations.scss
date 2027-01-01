@@ -9,15 +9,6 @@
 h2 {
   margin: 0;
 }
-.section-heading.starting {
-  gap: var(--space-4);
-  border-block: 1px solid var(--fish-divider);
-  padding-block: var(--space-6);
-  @media (max-width: 43rem) {
-    flex-direction: column;
-    align-items: start;
-  }
-}
 .allocation {
   border: 0;
   border-bottom: 1px solid var(--fish-divider);

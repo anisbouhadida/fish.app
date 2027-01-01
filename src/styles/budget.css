@@ -184,7 +184,7 @@ body form.plan-editor .editor .allocation-section {
   padding: 22px 0 28px 30px;
   min-width: 0;
 }
-body form.plan-editor :is(.starter, .section-heading) {
+body form.plan-editor .section-heading {
   margin-bottom: 12px;
 }
 body .incomePanel .pay-fields,

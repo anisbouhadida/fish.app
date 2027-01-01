@@ -1,13 +1,3 @@
-.starter {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-}
-.starter {
-  flex-wrap: wrap;
-  justify-content: space-between;
-}
 h2,
 p {
   margin: 0;
@@ -42,15 +32,9 @@ input {
 input[inputmode='decimal'] {
   text-align: right;
 }
-.starter {
-  min-height: var(--control-height);
-}
 [role='alert'],
 .remaining.over {
   color: var(--fish-error);
-}
-.starter [role='status'] {
-  flex-basis: 100%;
 }
 .field-error {
   display: block;
@@ -63,13 +47,6 @@ input[inputmode='decimal'] {
   align-self: start;
 }
 
-.plan-editor {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(17rem, 26%);
-  align-items: start;
-  gap: var(--space-8);
-  border-top: 1px solid var(--fish-ink);
-}
 .pay-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -122,9 +99,6 @@ summary {
   width: 100%;
 }
 @media (max-width: 56rem) {
-  .plan-editor {
-    display: block;
-  }
   .plan-summary {
     top: auto;
     bottom: 0;
@@ -168,9 +142,10 @@ summary {
   position: static;
 }
 
-.first-pay {
-  margin: 0 0 var(--space-4);
-  line-height: 1.5;
+.draft-hint {
+  margin: 0 0 14px;
+  font-size: 0.94rem;
+  line-height: 1.45;
 }
 
 @media (width > 56rem) {
